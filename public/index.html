@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mein NoName</title>
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/drawers.css">
+</head>
+<body>
+
+<!-- ── HEADER ─────────────────────────────────────────────────── -->
+<header id="main-header">
+    <nav class="header-nav">
+        <a href="#" class="logo">NoName</a>
+        <div class="nav-links" id="nav-links"></div>
+        <div class="header-actions">
+            <button class="user-btn" id="user-btn" onclick="toggleAuthDrawer()">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.35"/>
+                    <path d="M2 14c0-3.314 2.686-5 6-5s6 1.686 6 5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                </svg>
+                <span id="user-name-badge" class="user-badge hidden"></span>
+            </button>
+            <button class="cart-btn" id="cart-btn" onclick="toggleCart()">
+                <svg width="18" height="17" viewBox="0 0 18 17" fill="none">
+                    <path d="M1 1h2.5l2.2 8.5a1 1 0 00.97.75h6.86a1 1 0 00.97-.76l1.5-5.49H4.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="7" cy="14.5" r="1.2" fill="currentColor"/>
+                    <circle cx="13.5" cy="14.5" r="1.2" fill="currentColor"/>
+                </svg>
+                <span id="cart-count" class="cart-count hidden">0</span>
+            </button>
+        </div>
+    </nav>
+</header>
+
+<!-- ── AUTH DRAWER ─────────────────────────────────────────────── -->
+<div id="auth-backdrop" class="hidden" onclick="toggleAuthDrawer()"></div>
+<aside id="auth-drawer" class="auth-closed">
+
+    <!-- LOGIN -->
+    <div id="auth-view-login" class="auth-view">
+        <div class="drawer-header">
+            <h2>Anmelden</h2>
+            <button class="drawer-close" onclick="toggleAuthDrawer()">
+                <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </button>
+        </div>
+        <div class="auth-form-body">
+            <div class="auth-field">
+                <label>E-Mail</label>
+                <input type="email" id="login-email" placeholder="deine@email.de">
+            </div>
+            <div class="auth-field">
+                <label>Passwort</label>
+                <input type="password" id="login-passwort" placeholder="••••••••">
+            </div>
+            <p id="login-fehler" class="auth-fehler hidden"></p>
+            <button class="btn-primary full-width" onclick="login()">Anmelden</button>
+            <p class="auth-switch">Noch kein Konto? <span onclick="zeigeRegister()">Jetzt registrieren ›</span></p>
+            <div class="auth-divider"></div>
+            <p class="auth-hint">Admin-Test: <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="dbbabfb6b2b59ba8b3b4abf5bfbe">[email&#160;protected]</a> / admin123</p>
+        </div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="auth-view-register" class="auth-view hidden">
+        <div class="drawer-header">
+            <h2>Registrieren</h2>
+            <button class="drawer-close" onclick="toggleAuthDrawer()">
+                <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </button>
+        </div>
+        <div class="auth-form-body">
+            <div class="auth-field">
+                <label>Name</label>
+                <input type="text" id="reg-name" placeholder="Max Mustermann">
+            </div>
+            <div class="auth-field">
+                <label>E-Mail</label>
+                <input type="email" id="reg-email" placeholder="deine@email.de">
+            </div>
+            <div class="auth-field">
+                <label>Passwort</label>
+                <input type="password" id="reg-passwort" placeholder="••••••••">
+            </div>
+            <p id="reg-fehler" class="auth-fehler hidden"></p>
+            <button class="btn-primary full-width" onclick="register()">Konto erstellen</button>
+            <p class="auth-switch">Bereits registriert? <span onclick="zeigeLogin()">Anmelden ›</span></p>
+        </div>
+    </div>
+
+    <!-- USER (eingeloggt) -->
+    <div id="auth-view-user" class="auth-view hidden">
+        <div class="drawer-header">
+            <h2 id="user-greeting">Hallo!</h2>
+            <button class="drawer-close" onclick="toggleAuthDrawer()">
+                <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </button>
+        </div>
+        <div class="user-tabs">
+            <button class="user-tab active" onclick="wechsleTab(this,'tab-wishlist')">Wunschliste</button>
+            <button class="user-tab" onclick="wechsleTab(this,'tab-orders')">Bestellungen</button>
+            <button class="user-tab" id="tab-admin-btn" onclick="wechsleTab(this,'tab-admin')" style="display:none">Admin</button>
+        </div>
+        <div id="tab-wishlist" class="user-tab-content"><div id="wishlist-items"></div></div>
+        <div id="tab-orders"   class="user-tab-content hidden"><div id="order-items"></div></div>
+        <div id="tab-admin"    class="user-tab-content hidden">
+            <div style="padding:1rem 0;">
+                <button class="btn-primary" onclick="oeffneAdmin()">Admin-Panel öffnen →</button>
+            </div>
+        </div>
+        <div style="padding:1rem 2rem 2rem;border-top:1px solid var(--border);margin-top:auto;">
+            <button class="btn-logout" onclick="logout()">Abmelden</button>
+        </div>
+    </div>
+
+</aside>
+
+<!-- ── WARENKORB DRAWER ─────────────────────────────────────────── -->
+<div id="cart-backdrop" class="hidden" onclick="toggleCart()"></div>
+<aside id="cart-drawer" class="cart-closed">
+    <div class="drawer-header">
+        <h2>Warenkorb</h2>
+        <button class="drawer-close" onclick="toggleCart()">
+            <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+    </div>
+    <div id="cart-items"></div>
+
+    <div id="cart-footer" class="hidden">
+        <div class="cart-total-row">
+            <span>Zwischensumme</span>
+            <span id="cart-total" class="cart-total-price"></span>
+        </div>
+        <button class="btn-zur-kasse" onclick="zeigeCheckout()">
+            Zur Kasse
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M3 7h8M7 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+    </div>
+
+    <div id="checkout-panel" class="checkout-panel checkout-hidden">
+        <div class="checkout-handle" onclick="verbergeCheckout()">
+            <div class="checkout-handle-bar"></div>
+            <span>Zurück zum Warenkorb</span>
+        </div>
+        <div class="checkout-body">
+            <p class="checkout-title">Zahlung auswählen</p>
+            <div class="checkout-total-row">
+                <span>Gesamt</span>
+                <span id="checkout-total" class="checkout-total-price"></span>
+            </div>
+            <button class="pay-btn pay-apple" onclick="bezahlen('apple')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                Apple Pay
+            </button>
+            <div class="pay-divider"><span>oder</span></div>
+            <button class="pay-btn pay-card" onclick="bezahlen('card')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                Kreditkarte
+            </button>
+            <button class="pay-btn pay-paypal" onclick="bezahlen('paypal')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7.076 21.337H4.012a.641.641 0 01-.633-.74L5.32 3.337a.664.664 0 01.656-.537h5.035c2.774 0 4.515 1.309 4.515 3.504 0 2.716-2.278 4.596-5.268 4.596H7.996l-.92 10.437zm8.923-12.273c.162-.015.325-.023.489-.023 2.19 0 3.644 1.054 3.644 2.967 0 2.394-1.956 3.987-4.78 3.987h-1.52l-.666 5.343h-3.1l1.74-12.274h4.193z"/></svg>
+                PayPal
+            </button>
+            <p class="checkout-hinweis">Dies ist eine Demo – keine echte Zahlung.</p>
+        </div>
+    </div>
+</aside>
+
+<!-- ── ADMIN PANEL ──────────────────────────────────────────────── -->
+<div id="admin-panel" class="hidden">
+    <div class="admin-inner">
+        <div class="admin-header">
+            <h2>Admin – Artikel verwalten</h2>
+            <button class="drawer-close" onclick="schliesseAdmin()">
+                <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </button>
+        </div>
+        <div class="admin-tabs">
+            <button class="admin-tab active" onclick="wechsleAdminTab(this,'admin-tab-artikel')">Artikel</button>
+            <button class="admin-tab" onclick="wechsleAdminTab(this,'admin-tab-users')">Nutzer</button>
+            <button class="admin-tab" onclick="wechsleAdminTab(this,'admin-tab-orders')">Bestellungen</button>
+        </div>
+        <div id="admin-tab-artikel" class="admin-tab-content">
+            <div class="admin-neu-form">
+                <h3>Neuer Artikel</h3>
+                <div class="admin-form-grid">
+                    <select id="admin-kat" class="admin-input"><option value="">Kategorie wählen</option></select>
+                    <input id="admin-name"  class="admin-input" placeholder="Name">
+                    <input id="admin-desc"  class="admin-input" placeholder="Beschreibung">
+                    <input id="admin-preis" class="admin-input" type="number" step="0.01" placeholder="Preis">
+                    <input id="admin-farbe" class="admin-input" placeholder="Farbe z.B. #FF0000">
+                </div>
+                <button class="btn-primary" onclick="artikelHinzufuegen()">Artikel hinzufügen</button>
+            </div>
+            <div id="admin-artikel-liste"></div>
+        </div>
+        <div id="admin-tab-users"  class="admin-tab-content hidden"><div id="admin-users-liste"></div></div>
+        <div id="admin-tab-orders" class="admin-tab-content hidden"><div id="admin-orders-liste"></div></div>
+    </div>
+</div>
+
+<!-- ── GRID OVERLAY ────────────────────────────────────────────── -->
+<div id="grid-overlay" class="hidden" style="pointer-events:none" onclick="if(event.target===this)closeGrid()">
+    <div class="grid-overlay-inner">
+        <div class="grid-overlay-header">
+            <h2 id="grid-overlay-title"></h2>
+            <button class="drawer-close" onclick="closeGrid()">
+                <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </button>
+        </div>
+        <div id="grid-overlay-items" class="grid-full"></div>
+    </div>
+</div>
+
+<!-- ── MAIN ────────────────────────────────────────────────────── -->
+<main>
+    <section class="hero-section">
+        <p class="hero-label">Neue Kollektion</p>
+        <h1 class="hero-title">Zeitloser Stil.<br>Jeden Tag.</h1>
+        <p class="hero-sub">Entdecke unsere Kollektion – designed für das echte Leben.</p>
+        <div class="hero-actions">
+            <a href="#kat-tshirts" class="btn-primary">Jetzt shoppen</a>
+            <a href="#kat-jacken"  class="btn-ghost">Jacken entdecken</a>
+        </div>
+    </section>
+    <div id="kategorien-container" class="kategorien-wrapper"></div>
+</main>
+
+<!-- ── FOOTER ──────────────────────────────────────────────────── -->
+<footer class="site-footer">
+    <div class="footer-inner">
+        <div class="footer-brand">
+            <span class="footer-logo">NoName</span>
+            <p class="footer-tagline">Zeitloser Stil. Jeden Tag.</p>
+        </div>
+        <div class="footer-links">
+            <div class="footer-col">
+                <h4>Shop</h4>
+                <a href="#kat-tshirts">T-Shirts</a>
+                <a href="#kat-hosen">Hosen</a>
+                <a href="#kat-jacken">Jacken</a>
+                <a href="#kat-schuhe">Schuhe</a>
+                <a href="#kat-caps">Caps &amp; Hüte</a>
+                <a href="#kat-pullover">Pullover</a>
+            </div>
+            <div class="footer-col">
+                <h4>Service</h4>
+                <a href="#">Versand</a>
+                <a href="#">Rückgabe</a>
+                <a href="#">Größentabelle</a>
+                <a href="#">Kontakt</a>
+            </div>
+            <div class="footer-col">
+                <h4>Unternehmen</h4>
+                <a href="#">Über uns</a>
+                <a href="#">Nachhaltigkeit</a>
+                <a href="#">Impressum</a>
+                <a href="#">Datenschutz</a>
+            </div>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <span>© 2026 NoName. Alle Rechte vorbehalten.</span>
+        <div class="footer-bottom-links">
+            <a href="#">AGB</a>
+            <a href="#">Datenschutz</a>
+            <a href="#">Cookies</a>
+        </div>
+    </div>
+</footer>
+
+<!-- JS: Reihenfolge wichtig – main zuerst (globaler State), dann Module -->
+<script src="js/main.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/admin.js"></script>
+
+</body>
+</html>
