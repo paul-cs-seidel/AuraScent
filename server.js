@@ -19,15 +19,40 @@ const adminRoutes    = require('./src/routes/adminRoutes');
 const app = express();
 
 app.use(express.json());
+
+// Sicherheits-Header
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+});
+
 app.use(express.static('public'));
 
 app.use(session({
     store:             new FileStore({ path: './sessions', ttl: 86400, retries: 0 }),
-    secret:            'shop-secret-2024',
+    secret:            process.env.SESSION_SECRET || 'shop-secret-dev-only',
     resave:            false,
     saveUninitialized: false,
-    cookie:            { maxAge: 86400000 } // 24h
+    cookie:            { maxAge: 86400000, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' }
 }));
+
+// CSRF-Schutz (strikte Origin-Prüfung)
+app.use('/api', (req, res, next) => {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+    const origin = req.get('origin');
+    const host = req.get('host');
+    if (origin) {
+        try {
+            const originHost = new URL(origin).host;
+            if (originHost !== host) return res.status(403).json({ fehler: 'Anfrage abgelehnt' });
+        } catch {
+            return res.status(403).json({ fehler: 'Anfrage abgelehnt' });
+        }
+    }
+    next();
+});
 
 // ── API ROUTEN ─────────────────────────────────────────────────
 app.use('/api/auth',       authRoutes);

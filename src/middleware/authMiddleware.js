@@ -1,5 +1,4 @@
-const { db, generateSalt, hashPassword} = require('../database');
-const {Router} = require("express");
+const { db } = require('../database');
 
 function istEingeloggt(req, res, next) {
     if (!req.session.userId)

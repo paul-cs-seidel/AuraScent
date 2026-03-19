@@ -1,7 +1,13 @@
+let checkoutOriginalHTML = '';
+
 // ── WARENKORB LADEN ───────────────────────────────────────────
 async function ladeWarenkorb() {
-    const wk = await fetch('/api/warenkorb').then(r => r.json());
-    renderWarenkorb(wk);
+    try {
+        const wk = await fetch('/api/warenkorb').then(r => r.json());
+        renderWarenkorb(wk);
+    } catch (e) {
+        console.error('Warenkorb laden fehlgeschlagen:', e);
+    }
 }
 
 // ── WARENKORB RENDERN ─────────────────────────────────────────
@@ -34,25 +40,26 @@ function renderWarenkorb(wk) {
 
     wk.forEach(item => {
         const div = document.createElement('div');
-        div.className    = 'cart-item';
-        div.dataset.name = item.name;
+        div.className       = 'cart-item';
+        div.dataset.variante = item.id;
 
-        // Name aufteilen: "Artikelname (Größe, Farbe)"
-        const match       = item.name.match(/^(.*?)(?:\s*\(([^,]+),\s*(.+)\))?$/);
-        const artikelName = match ? match[1] : item.name;
-        const groesse     = match?.[2] || '';
-        const farbInfo    = match?.[3] || '';
-        const encodedName = item.name.replace(/'/g, '\\x27');
+        // Größen sortieren
+        const GROESSEN_ORDER = ['XS','S','M','L','XL','XXL','37','38','39','40','41','42','43','44','45','46','47','48','One Size'];
+        const sortiert = (item.geschwister || []).slice().sort((a, b) => {
+            const ia = GROESSEN_ORDER.indexOf(a.groesse);
+            const ib = GROESSEN_ORDER.indexOf(b.groesse);
+            return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+        });
 
-        const groessenOpts = ['XS', 'S', 'M', 'L', 'XL', 'XXL'].map(g =>
-            `<button class="cart-groesse-opt ${g === groesse ? 'aktiv' : ''}"
-                onclick="aenderCartGroesse(${item.id},'${encodedName}','${farbInfo}','${artikelName.replace(/'/g, '\\x27')}','${g}')">${g}</button>`
+        const groessenOpts = sortiert.map(g =>
+            `<button class="cart-groesse-opt ${g.groesse === item.groesse ? 'aktiv' : ''}"
+                onclick="aenderCartGroesse(${item.id},${g.id})">${g.groesse}</button>`
         ).join('');
 
         div.innerHTML = `
-            <div class="cart-item-color" style="background:${farbInfo || '#DDDDE0'}"></div>
+            <div class="cart-item-color" style="background:${safeColor(item.farbe)}"></div>
             <div class="cart-item-info">
-                <div class="cart-item-name">${artikelName}</div>
+                <div class="cart-item-name">${escapeHtml(item.artikel_name)}</div>
                 <div class="cart-item-details">
                     <div class="cart-groesse-row">${groessenOpts}</div>
                 </div>
@@ -60,11 +67,10 @@ function renderWarenkorb(wk) {
             <div class="cart-item-right">
                 <span class="cart-item-preis">€ ${(item.preis * item.menge).toFixed(2)}</span>
                 <div class="cart-menge-ctrl">
-                    <button class="cart-menge-btn" onclick="aenderCartMenge(${item.id},'${encodedName}',-1)">−</button>
+                    <button class="cart-menge-btn" onclick="aenderCartMenge(${item.id},-1)">−</button>
                     <span class="cart-menge-zahl">${item.menge}</span>
-                    <button class="cart-menge-btn" onclick="aenderCartMenge(${item.id},'${encodedName}',+1)">+</button>
+                    <button class="cart-menge-btn" onclick="aenderCartMenge(${item.id},+1)">+</button>
                 </div>
-                <button class="cart-remove" onclick="entfernen(${item.id},'${encodedName}')">✕</button>
             </div>
         `;
         items.appendChild(div);
@@ -89,18 +95,16 @@ function toggleCart() {
     }
 }
 
-// ── ARTIKEL ENTFERNEN (optimistisch) ─────────────────────────
-function entfernen(id, name) {
-    const items    = document.getElementById('cart-items');
-    let entfernt   = false;
+// ── ARTIKEL ENTFERNEN (mit Animation) ─────────────────────────
+function entfernenAnimiert(varianteId) {
+    const items = document.getElementById('cart-items');
 
     items.querySelectorAll('.cart-item').forEach(zeile => {
-        if (!entfernt && zeile.dataset.name === name) {
+        if (parseInt(zeile.dataset.variante) === varianteId) {
             zeile.style.transition = 'opacity 0.15s ease, transform 0.15s ease';
             zeile.style.opacity    = '0';
             zeile.style.transform  = 'translateX(20px)';
             setTimeout(() => zeile.remove(), 150);
-            entfernt = true;
         }
     });
 
@@ -112,39 +116,39 @@ function entfernen(id, name) {
         }
     }, 160);
 
-    fetch(`/api/warenkorb/${id}?name=${encodeURIComponent(name || '')}`, { method: 'DELETE' })
-        .then(() => ladeWarenkorb());
+    fetch(`/api/warenkorb/${varianteId}`, { method: 'DELETE' })
+        .then(() => setTimeout(ladeWarenkorb, 200))
+        .catch(e => console.error('Entfernen fehlgeschlagen:', e));
 }
 
 // ── MENGE ÄNDERN ─────────────────────────────────────────────
-async function aenderCartMenge(id, name, delta) {
+async function aenderCartMenge(varianteId, delta) {
+    if (delta === -1) {
+        const zeile = document.querySelector(`.cart-item[data-variante="${varianteId}"]`);
+        const mengeEl = zeile?.querySelector('.cart-menge-zahl');
+        const aktMenge = parseInt(mengeEl?.textContent || '1');
+        if (aktMenge <= 1) {
+            if (!confirm('Artikel aus dem Warenkorb entfernen?')) return;
+            entfernenAnimiert(varianteId);
+            return;
+        }
+    }
     await fetch('/api/warenkorb', {
         method:  'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ id, name, delta })
+        body:    JSON.stringify({ variante_id: varianteId, delta })
     });
     ladeWarenkorb();
 }
 
 // ── GRÖßE ÄNDERN ─────────────────────────────────────────────
-async function aenderCartGroesse(id, alterName, farbe, artikelName, neueGroesse) {
-    const neuerName = `${artikelName} (${neueGroesse}, ${farbe})`;
-    const alterNameDecoded = alterName.replace(/\\x27/g, "'");
-    if (alterNameDecoded === neuerName) return;
-
-    const wk   = await fetch('/api/warenkorb').then(r => r.json());
-    const item  = wk.find(i => i.id === id && i.name === alterNameDecoded);
-    const menge = item?.menge || 1;
-
-    await fetch(`/api/warenkorb/${id}?name=${encodeURIComponent(alterNameDecoded)}`, { method: 'DELETE' });
-
-    for (let i = 0; i < menge; i++) {
-        await fetch('/api/warenkorb', {
-            method:  'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body:    JSON.stringify({ id, name: neuerName, preis: item?.preis || 0 })
-        });
-    }
+async function aenderCartGroesse(alteVarianteId, neueVarianteId) {
+    if (alteVarianteId === neueVarianteId) return;
+    await fetch('/api/warenkorb/groesse', {
+        method:  'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ variante_id: alteVarianteId, neue_variante_id: neueVarianteId })
+    });
     ladeWarenkorb();
 }
 
@@ -163,12 +167,20 @@ function verbergeCheckout() {
 }
 
 async function bezahlen(methode) {
+    const panel = document.getElementById('checkout-panel');
+    if (!checkoutOriginalHTML) checkoutOriginalHTML = panel.innerHTML;
     const btn = document.querySelector(`.pay-${methode}`);
     if (btn) { btn.style.opacity = '0.6'; btn.style.pointerEvents = 'none'; }
 
     await new Promise(r => setTimeout(r, 900));
 
-    const res = await fetch('/api/bestellen', { method: 'POST' }).then(r => r.json());
+    const res = await fetch('/api/bestellen', { method: 'POST' }).then(r => r.json()).catch(() => null);
+
+    if (!res) {
+        if (btn) { btn.style.opacity = ''; btn.style.pointerEvents = ''; }
+        alert('Verbindungsfehler. Bitte erneut versuchen.');
+        return;
+    }
 
     if (res.erfolg) {
         const labels = { apple: 'Apple Pay', card: 'Kreditkarte', paypal: 'PayPal' };
@@ -187,6 +199,8 @@ async function bezahlen(methode) {
 }
 
 function nachBestellung() {
+    const panel = document.getElementById('checkout-panel');
+    if (checkoutOriginalHTML) panel.innerHTML = checkoutOriginalHTML;
     verbergeCheckout();
     ladeWarenkorb();
     setTimeout(() => toggleCart(), 300);

@@ -23,28 +23,41 @@ router.get('/wishlist', istEingeloggt, (req, res) => {
     const items = db.prepare(`
         SELECT a.*, w.id as wishlist_id
         FROM wishlist w
-                 JOIN artikel a ON a.id = w.artikel_id
+        JOIN artikel a ON a.id = w.artikel_id
         WHERE w.user_id = ?
-    `).all(req.session.userId).map(a => ({ ...a, farben: JSON.parse(a.farben) }));
+    `).all(req.session.userId).map(a => {
+        const varianten = db.prepare('SELECT * FROM artikel_varianten WHERE artikel_id = ?').all(a.id);
+        const farben = [...new Set(varianten.map(v => v.farbe))];
+        return { ...a, farben, preis: Math.min(...varianten.map(v => v.preis)) };
+    });
     res.json(items);
 });
 
 // POST /api/user/wishlist (toggle)
 router.post('/wishlist', istEingeloggt, (req, res) => {
     const { artikel_id } = req.body;
-    try {
+    if (!Number.isInteger(artikel_id) || artikel_id < 1)
+        return res.status(400).json({ fehler: 'Ungültige Artikel-ID' });
+
+    const exists = db.prepare('SELECT id FROM wishlist WHERE user_id = ? AND artikel_id = ?')
+        .get(req.session.userId, artikel_id);
+    if (exists) {
+        db.prepare('DELETE FROM wishlist WHERE id = ?').run(exists.id);
+        res.json({ erfolg: true, aktion: 'entfernt' });
+    } else {
+        const artikel = db.prepare('SELECT id FROM artikel WHERE id = ?').get(artikel_id);
+        if (!artikel) return res.status(404).json({ fehler: 'Artikel nicht gefunden' });
         db.prepare('INSERT INTO wishlist (user_id,artikel_id) VALUES (?,?)').run(req.session.userId, artikel_id);
         res.json({ erfolg: true, aktion: 'hinzugefügt' });
-    } catch {
-        db.prepare('DELETE FROM wishlist WHERE user_id = ? AND artikel_id = ?').run(req.session.userId, artikel_id);
-        res.json({ erfolg: true, aktion: 'entfernt' });
     }
 });
 
 // DELETE /api/user/wishlist/:id
 router.delete('/wishlist/:id', istEingeloggt, (req, res) => {
+    const id = parseInt(req.params.id);
+    if (!Number.isInteger(id) || id < 1) return res.status(400).json({ fehler: 'Ungültige ID' });
     db.prepare('DELETE FROM wishlist WHERE user_id = ? AND artikel_id = ?')
-        .run(req.session.userId, parseInt(req.params.id));
+        .run(req.session.userId, id);
     res.json({ erfolg: true });
 });
 

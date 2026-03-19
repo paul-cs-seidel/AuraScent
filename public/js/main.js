@@ -4,9 +4,30 @@ let aktiveFarben   = {};
 let currentUser    = null;
 let wishlistIds    = new Set();
 
+// ── HELPERS ────────────────────────────────────────────────────
+function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function safeColor(c) {
+    return /^#[0-9A-Fa-f]{6}$/.test(c) ? c : '#CCCCCC';
+}
+
+async function apiFetch(url, opts) {
+    const r = await fetch(url, opts);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+}
+
 // ── INIT ───────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
-    alleKategorien = await fetch('/api/kategorien').then(r => r.json());
+    try {
+        alleKategorien = await apiFetch('/api/kategorien');
+    } catch (e) {
+        console.error('Kategorien laden fehlgeschlagen:', e);
+        alleKategorien = [];
+    }
     renderNav();
     renderAlles();
     ladeWarenkorb();

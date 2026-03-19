@@ -1,41 +1,68 @@
 const { Router } = require('express');
-const { db } = require('../database');
+const { db, GROESSEN_MAP } = require('../database');
 const { istAdmin } = require('../middleware/authMiddleware');
 
 const router = Router();
 
 router.use(istAdmin);
 
-// Alle Artikel
+// Alle Artikel (mit Varianten-Anzahl und Min-Preis)
 router.get('/artikel', (req, res) => {
     const artikel = db.prepare(`
-        SELECT a.*, k.name as kategorie_name
+        SELECT a.*, k.name as kategorie_name, k.groessen_typ,
+               (SELECT COUNT(*) FROM artikel_varianten WHERE artikel_id = a.id) as varianten_count,
+               (SELECT MIN(preis) FROM artikel_varianten WHERE artikel_id = a.id) as preis
         FROM artikel a
         JOIN kategorien k ON k.id = a.kategorie_id
-    `).all().map(a => ({ ...a, farben: JSON.parse(a.farben) }));
+    `).all();
     res.json(artikel);
 });
 
-// Artikel hinzufügen
+// Artikel hinzufügen (generiert automatisch Varianten)
 router.post('/artikel', (req, res) => {
     const { kategorie_id, name, beschreibung, preis, farben } = req.body;
-    const { lastInsertRowid: id } = db.prepare(
-        'INSERT INTO artikel (kategorie_id,name,beschreibung,preis,farben) VALUES (?,?,?,?,?)'
-    ).run(kategorie_id, name, beschreibung, preis, JSON.stringify(farben || ['#CCCCCC']));
-    res.json({ erfolg: true, id });
+    if (!kategorie_id || !name || !preis)
+        return res.status(400).json({ fehler: 'kategorie_id, name und preis erforderlich' });
+
+    if (typeof name !== 'string' || name.length > 255)
+        return res.status(400).json({ fehler: 'Ungültiger Artikelname' });
+    if (typeof preis !== 'number' || isNaN(preis) || preis <= 0 || preis > 99999)
+        return res.status(400).json({ fehler: 'Ungültiger Preis' });
+    if (beschreibung && (typeof beschreibung !== 'string' || beschreibung.length > 1000))
+        return res.status(400).json({ fehler: 'Ungültige Beschreibung' });
+
+    const hexRegex = /^#[0-9A-Fa-f]{6}$/;
+    const colors = (Array.isArray(farben) && farben.length) ? farben : ['#CCCCCC'];
+    if (!colors.every(f => typeof f === 'string' && hexRegex.test(f)))
+        return res.status(400).json({ fehler: 'Ungültiges Farbformat (erwartet #RRGGBB)' });
+
+    const kat = db.prepare('SELECT groessen_typ FROM kategorien WHERE id = ?').get(kategorie_id);
+    if (!kat) return res.status(404).json({ fehler: 'Kategorie nicht gefunden' });
+
+    try {
+        const { lastInsertRowid: id } = db.prepare(
+            'INSERT INTO artikel (kategorie_id,name,beschreibung) VALUES (?,?,?)'
+        ).run(kategorie_id, name.trim(), (beschreibung || '').trim());
+
+        const groessen = GROESSEN_MAP[kat.groessen_typ] || ['One Size'];
+        const insV = db.prepare('INSERT INTO artikel_varianten (artikel_id,farbe,groesse,preis,bestand) VALUES (?,?,?,?,?)');
+        for (const farbe of colors) {
+            for (const groesse of groessen) {
+                insV.run(id, farbe, groesse, preis, 10);
+            }
+        }
+
+        res.json({ erfolg: true, id });
+    } catch (err) {
+        res.status(500).json({ fehler: 'Artikel konnte nicht erstellt werden.' });
+    }
 });
 
-// Artikel bearbeiten
-router.put('/artikel/:id', (req, res) => {
-    const { name, beschreibung, preis, farben } = req.body;
-    db.prepare('UPDATE artikel SET name=?,beschreibung=?,preis=?,farben=? WHERE id=?')
-        .run(name, beschreibung, preis, JSON.stringify(farben), parseInt(req.params.id));
-    res.json({ erfolg: true });
-});
-
-// Artikel löschen
+// Artikel löschen (CASCADE löscht Varianten)
 router.delete('/artikel/:id', (req, res) => {
-    db.prepare('DELETE FROM artikel WHERE id = ?').run(parseInt(req.params.id));
+    const id = parseInt(req.params.id);
+    if (!Number.isInteger(id) || id < 1) return res.status(400).json({ fehler: 'Ungültige ID' });
+    db.prepare('DELETE FROM artikel WHERE id = ?').run(id);
     res.json({ erfolg: true });
 });
 

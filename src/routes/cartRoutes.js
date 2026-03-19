@@ -3,45 +3,99 @@ const { db } = require('../database');
 
 const router = Router();
 
-// Warenkorb anzeigen
+// Helper: Session speichern, dann antworten
+function saveAndRespond(req, res, data) {
+    req.session.save(() => res.json(data));
+}
+
+// Warenkorb anzeigen (mit vollen Varianten-Details)
 router.get('/', (req, res) => {
-    res.json(req.session.warenkorb || []);
+    const wk = req.session.warenkorb || [];
+    if (!wk.length) return res.json([]);
+
+    const result = wk.map(item => {
+        const v = db.prepare(`
+            SELECT v.*, a.name as artikel_name, a.beschreibung, a.id as artikel_id, k.groessen_typ
+            FROM artikel_varianten v
+            JOIN artikel a ON a.id = v.artikel_id
+            JOIN kategorien k ON k.id = a.kategorie_id
+            WHERE v.id = ?
+        `).get(item.variante_id);
+        if (!v) return null;
+        const geschwister = db.prepare(
+            'SELECT id, groesse FROM artikel_varianten WHERE artikel_id = ? AND farbe = ?'
+        ).all(v.artikel_id, v.farbe);
+        return { ...v, menge: item.menge, geschwister };
+    }).filter(Boolean);
+
+    res.json(result);
 });
 
-// Artikel hinzufügen
+// Artikel hinzufügen (per variante_id)
 router.post('/', (req, res) => {
-    const { id, name, preis } = req.body;
-    if (!id || !name || preis === undefined)
-        return res.status(400).json({ fehler: 'id, name und preis erforderlich' });
+    const { variante_id, menge } = req.body;
+    if (!Number.isInteger(variante_id) || variante_id < 1)
+        return res.status(400).json({ fehler: 'variante_id erforderlich' });
 
+    const variante = db.prepare('SELECT * FROM artikel_varianten WHERE id = ?').get(variante_id);
+    if (!variante) return res.status(404).json({ fehler: 'Variante nicht gefunden' });
+
+    const parsedMenge = parseInt(menge);
+    const addMenge = Number.isInteger(parsedMenge) ? Math.max(1, Math.min(10, parsedMenge)) : 1;
     const wk = req.session.warenkorb || [];
-    const ex = wk.find(i => i.id === id && i.name === name);
-    ex ? ex.menge++ : wk.push({ id, name, preis, menge: 1 });
+    const ex = wk.find(i => i.variante_id === variante_id);
+    if (ex) {
+        ex.menge = Math.min(10, ex.menge + addMenge);
+    } else {
+        wk.push({ variante_id, menge: addMenge });
+    }
     req.session.warenkorb = wk;
-    res.json({ erfolg: true });
+    saveAndRespond(req, res, { erfolg: true });
 });
 
 // Menge ändern
 router.patch('/', (req, res) => {
-    const { id, name, delta } = req.body;
-    const wk   = req.session.warenkorb || [];
-    const item = wk.find(i => i.id === id && i.name === name);
+    const { variante_id, delta } = req.body;
+    if (!Number.isInteger(variante_id) || !Number.isInteger(delta) || Math.abs(delta) > 10)
+        return res.status(400).json({ fehler: 'Ungültige Parameter' });
+    const wk = req.session.warenkorb || [];
+    const item = wk.find(i => i.variante_id === variante_id);
     if (item) {
-        item.menge = Math.max(1, item.menge + delta);
+        item.menge = Math.max(1, Math.min(10, item.menge + delta));
         req.session.warenkorb = wk;
     }
-    res.json({ erfolg: true });
+    saveAndRespond(req, res, { erfolg: true });
+});
+
+// Größe ändern (Variante tauschen)
+router.put('/groesse', (req, res) => {
+    const { variante_id, neue_variante_id } = req.body;
+    if (!variante_id || !neue_variante_id)
+        return res.status(400).json({ fehler: 'variante_id und neue_variante_id erforderlich' });
+
+    const neueVariante = db.prepare('SELECT id FROM artikel_varianten WHERE id = ?').get(neue_variante_id);
+    if (!neueVariante) return res.status(404).json({ fehler: 'Neue Variante nicht gefunden' });
+
+    const wk = req.session.warenkorb || [];
+    const item = wk.find(i => i.variante_id === variante_id);
+    const existing = wk.find(i => i.variante_id === neue_variante_id);
+
+    if (item && existing && item !== existing) {
+        existing.menge = Math.min(10, existing.menge + item.menge);
+        req.session.warenkorb = wk.filter(i => i.variante_id !== variante_id);
+    } else if (item) {
+        item.variante_id = neue_variante_id;
+        req.session.warenkorb = wk;
+    }
+    saveAndRespond(req, res, { erfolg: true });
 });
 
 // Artikel entfernen
-router.delete('/:id', (req, res) => {
-    const { name } = req.query;
-    req.session.warenkorb = (req.session.warenkorb || []).filter(i => {
-        if (i.id !== parseInt(req.params.id)) return true;
-        if (name && i.name !== name)            return true;
-        return false;
-    });
-    res.json({ erfolg: true });
+router.delete('/:variante_id', (req, res) => {
+    const vid = parseInt(req.params.variante_id);
+    if (!Number.isInteger(vid) || vid < 1) return res.status(400).json({ fehler: 'Ungültige ID' });
+    req.session.warenkorb = (req.session.warenkorb || []).filter(i => i.variante_id !== vid);
+    saveAndRespond(req, res, { erfolg: true });
 });
 
 module.exports = router;

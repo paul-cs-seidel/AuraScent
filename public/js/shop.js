@@ -1,6 +1,10 @@
 // ── KARTE STATE ───────────────────────────────────────────────
-const karteState = {}; // itemId → { farbe, groesse, menge }
-const GROESSEN   = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const karteState = {}; // itemId → { farbe, groesse, menge, groessenTyp }
+const GROESSEN_MAP = {
+    kleidung:        ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+    schuhe:          ['37','38','39','40','41','42','43','44','45','46','47','48'],
+    einheitsgroesse: ['One Size']
+};
 
 // ── ALLES RENDERN ─────────────────────────────────────────────
 function renderAlles() {
@@ -38,7 +42,7 @@ function erstelleKatSektion(kat) {
     const header = document.createElement('div');
     header.className = 'kat-header';
     header.innerHTML = `
-        <h2 class="kat-titel">${kat.name}</h2>
+        <h2 class="kat-titel">${escapeHtml(kat.name)}</h2>
         <span class="show-all-link" onclick="openGrid('${kat.slug}')">Alle anzeigen ›</span>
     `;
 
@@ -66,7 +70,7 @@ function erstelleKatSektion(kat) {
                 <div class="more-dot"></div>
             </div>
         </div>
-        <span class="more-karte-label">Alle ${kat.name}<br>anzeigen</span>
+        <span class="more-karte-label">Alle ${escapeHtml(kat.name)}<br>anzeigen</span>
     `;
     track.appendChild(more);
 
@@ -99,11 +103,11 @@ function erstelleKarte(item, katSlug) {
     const karte = document.createElement('div');
     karte.className = 'produkt-karte';
 
-    karteState[item.id] = { farbe: null, groesse: null, menge: 1 };
+    if (!karteState[item.id]) karteState[item.id] = { farbe: null, groesse: null, menge: 1, groessenTyp: item.groessen_typ || 'kleidung' };
 
     const farbpunkte = item.farben.map((f, i) => `
         <div class="farb-dot ${i === 0 ? 'active' : ''}"
-             style="background:${f}"
+             style="background:${safeColor(f)}"
              onclick="farbWechsel(event,${item.id},${i},'${item.farben.join('|')}')"
              title="Farbe ${i + 1}">
         </div>
@@ -111,11 +115,11 @@ function erstelleKarte(item, katSlug) {
 
     karte.innerHTML = `
         <div class="karte-bild" id="bild-wrap-${item.id}">
-            <div class="karte-bild-inner" style="background:${aktivFarbe};"></div>
+            <div class="karte-bild-inner" style="background:${safeColor(aktivFarbe)};"></div>
         </div>
         <div class="karte-farben" id="farben-${item.id}">${farbpunkte}</div>
-        <div class="karte-name">${item.name}</div>
-        <div class="karte-desc">${item.beschreibung}</div>
+        <div class="karte-name">${escapeHtml(item.name)}</div>
+        <div class="karte-desc">${escapeHtml(item.beschreibung)}</div>
         <div class="karte-spacer"></div>
         <div class="karte-preis">€ ${item.preis.toFixed(2)}</div>
         <div class="karte-actions">
@@ -133,7 +137,7 @@ function erstelleKarte(item, katSlug) {
                             </button>
                             <div class="merge-popup hidden" id="popup-farbe-${item.id}">
                                 ${item.farben.map((f, i) => `
-                                    <div class="merge-farb-opt" style="background:${f}"
+                                    <div class="merge-farb-opt" style="background:${safeColor(f)}"
                                          onclick="waehleFarbe(${item.id},${i},'${item.farben.join('|')}')">
                                     </div>
                                 `).join('')}
@@ -145,7 +149,7 @@ function erstelleKarte(item, katSlug) {
                                 <span class="merge-pill-label" id="pill-groesse-label-${item.id}">Größe</span>
                             </button>
                             <div class="merge-popup hidden" id="popup-groesse-${item.id}">
-                                ${GROESSEN.map(g => `
+                                ${(GROESSEN_MAP[item.groessen_typ] || ['One Size']).map(g => `
                                     <button class="merge-groesse-opt" onclick="waehleGroesse(${item.id},'${g}')">${g}</button>
                                 `).join('')}
                             </div>
@@ -202,9 +206,12 @@ function mergeExpand(itemId) {
     const expanded  = document.getElementById(`merge-expanded-${itemId}`);
 
     if (!karteState[itemId]) {
-        karteState[itemId] = { farbe: null, groesse: null, menge: 1 };
+        karteState[itemId] = { farbe: null, groesse: null, menge: 1, groessenTyp: 'kleidung' };
     } else {
         karteState[itemId].menge = 1;
+    }
+    if (karteState[itemId].groessenTyp === 'einheitsgroesse') {
+        karteState[itemId].groesse = 'One Size';
     }
 
     document.getElementById(`pill-farbe-label-${itemId}`).textContent  = karteState[itemId].farbe   ? '' : 'Farbe';
@@ -292,6 +299,13 @@ function waehleFarbe(itemId, index, farbenStr) {
     const bwInner = bw?.querySelector('.karte-bild-inner');
     if (bwInner) bwInner.style.background = farbe;
     closeAllMergePopups(itemId);
+    if (karteState[itemId].groessenTyp === 'einheitsgroesse') {
+        karteState[itemId].groesse = 'One Size';
+        document.getElementById(`pill-groesse-label-${itemId}`).textContent = 'One Size';
+        const popup = document.getElementById(`popup-groesse-${itemId}`);
+        if (popup) popup.querySelectorAll('.merge-groesse-opt')
+            .forEach(btn => btn.classList.add('aktiv'));
+    }
     updateCartBtn(itemId);
 }
 
@@ -326,12 +340,14 @@ async function mergeKaufen(itemId) {
         artikel = kat.artikel.find(a => a.id === itemId);
         if (artikel) break;
     }
-    if (!artikel) return;
+    if (!artikel) { console.warn('mergeKaufen: Artikel nicht gefunden', itemId); return; }
 
     const state = karteState[itemId];
-    if (!state?.farbe || !state?.groesse) return;
+    if (!state?.farbe || !state?.groesse) { console.warn('mergeKaufen: Farbe/Größe fehlt', state); return; }
 
-    const label   = `${artikel.name} (${state.groesse}, ${state.farbe})`;
+    const variante = artikel.varianten.find(v => v.farbe === state.farbe && v.groesse === state.groesse);
+    if (!variante) { console.warn('mergeKaufen: Variante nicht gefunden', { farbe: state.farbe, groesse: state.groesse, varianten: artikel.varianten.length }); return; }
+
     const cartBtn = document.getElementById(`merge-cart-btn-${itemId}`);
 
     if (cartBtn) {
@@ -343,11 +359,13 @@ async function mergeKaufen(itemId) {
     }
 
     try {
-        await fetch('/api/warenkorb', {
+        const res = await fetch('/api/warenkorb', {
             method:  'POST',
             headers: { 'Content-Type': 'application/json' },
-            body:    JSON.stringify({ id: itemId, name: label, preis: artikel.preis })
+            body:    JSON.stringify({ variante_id: variante.id, menge: state.menge })
         });
+        const data = await res.json();
+        console.log('Warenkorb Antwort:', data);
     } catch (err) {
         console.error('Warenkorb Fehler:', err);
     }
@@ -355,7 +373,8 @@ async function mergeKaufen(itemId) {
     const btn = document.getElementById('cart-btn');
     if (btn) { btn.style.transform = 'scale(1.25)'; setTimeout(() => btn.style.transform = '', 200); }
 
-    karteState[itemId] = { farbe: null, groesse: null, menge: 1 };
+    const gt = state.groessenTyp || 'kleidung';
+    karteState[itemId] = { farbe: null, groesse: null, menge: 1, groessenTyp: gt };
     setTimeout(() => mergeCollapse(itemId), 650);
     await ladeWarenkorb();
 }
@@ -402,6 +421,7 @@ function closeGrid() {
     overlay.classList.add('hidden');
     overlay.style.pointerEvents = 'none';
     document.body.style.overflow = '';
+    document.getElementById('grid-overlay-items').innerHTML = '';
 }
 
 // ── ACCORDION HIGHLIGHT ───────────────────────────────────────
@@ -428,16 +448,16 @@ function erstelleHighlight(kat1, kat2) {
         eintrag.className = 'accordion-item' + (i === 0 ? ' offen' : '');
         eintrag.innerHTML = `
             <div class="accordion-item-header">
-                <div class="accordion-item-meta">${item.katName}</div>
-                <div class="accordion-item-name">${item.name}</div>
+                <div class="accordion-item-meta">${escapeHtml(item.katName)}</div>
+                <div class="accordion-item-name">${escapeHtml(item.name)}</div>
                 <svg class="accordion-chevron" width="12" height="7" viewBox="0 0 12 7" fill="none">
                     <path d="M1 1l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
             </div>
             <div class="accordion-item-body">
-                <p class="accordion-item-text">${item.beschreibung}</p>
+                <p class="accordion-item-text">${escapeHtml(item.beschreibung)}</p>
                 <div class="accordion-farben">
-                    ${item.farben.map(f => `<div class="accordion-farbdot" style="background:${f}"></div>`).join('')}
+                    ${item.farben.map(f => `<div class="accordion-farbdot" style="background:${safeColor(f)}"></div>`).join('')}
                 </div>
                 <span class="accordion-link" onclick="openGrid('${item.katSlug}')">Alle ${item.katName} anzeigen ›</span>
             </div>
@@ -472,7 +492,7 @@ function erstelleHighlight(kat1, kat2) {
 function renderAccordionVisual(container, aktivItem) {
     container.style.transition = 'background 0.4s ease, opacity 0.2s ease';
     container.style.opacity    = '0.7';
-    container.style.background = aktivItem.farben[0];
+    container.style.background = safeColor(aktivItem.farben[0]);
 
     const nameEl  = container.querySelector('.acc-visual-name');
     const preisEl = container.querySelector('.acc-visual-preis');
@@ -489,16 +509,16 @@ function erstelleWideHighlight(kat) {
     section.className = 'wide-highlight-section';
     const heights    = ['65%', '85%', '100%', '80%', '60%'];
     const shapesHTML = kat.artikel.slice(0, 5).map((item, i) =>
-        `<div class="wide-hl-shape" style="height:${heights[i]};background:${item.farben[0]};"></div>`
+        `<div class="wide-hl-shape" style="height:${heights[i]};background:${safeColor(item.farben[0])};"></div>`
     ).join('');
     section.innerHTML = `
         <div class="wide-highlight-card"
              style="background:${kat.slug === 'jacken' ? '#F0EEF5' : (kat.highlight_farbe || '#E8F0F5')};"
              onclick="openGrid('${kat.slug}')">
             <div class="wide-hl-content">
-                <div class="wide-hl-eyebrow">${kat.name}</div>
-                <h2 class="wide-hl-title">${kat.highlight_titel || kat.name}</h2>
-                <p class="wide-hl-text">${kat.highlight_text || ''}</p>
+                <div class="wide-hl-eyebrow">${escapeHtml(kat.name)}</div>
+                <h2 class="wide-hl-title">${escapeHtml(kat.highlight_titel || kat.name)}</h2>
+                <p class="wide-hl-text">${escapeHtml(kat.highlight_text || '')}</p>
                 <span class="wide-hl-link">Alle anzeigen ›</span>
             </div>
             <div class="wide-hl-visual">${shapesHTML}</div>

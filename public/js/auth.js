@@ -1,9 +1,11 @@
 // ── USER LADEN ────────────────────────────────────────────────
 async function ladeCurrentUser() {
-    const { user } = await fetch('/api/auth/me').then(r => r.json());
-    currentUser = user;
+    try {
+        const { user } = await apiFetch('/api/auth/me');
+        currentUser = user;
+    } catch (e) { currentUser = null; }
     aktualisiereUserUI();
-    if (user) await ladeWishlist();
+    if (currentUser) await ladeWishlist();
 }
 
 function aktualisiereUserUI() {
@@ -66,10 +68,17 @@ async function login() {
     const passwort = document.getElementById('login-passwort').value;
     const fehler   = document.getElementById('login-fehler');
 
-    const res = await fetch('/api/auth/login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, passwort })
-    }).then(r => r.json());
+    let res;
+    try {
+        res = await apiFetch('/api/auth/login', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, passwort })
+        });
+    } catch (e) {
+        fehler.textContent = 'Verbindungsfehler. Bitte erneut versuchen.';
+        fehler.classList.remove('hidden');
+        return;
+    }
 
     if (!res.erfolg) {
         fehler.textContent = res.meldung;
@@ -89,10 +98,17 @@ async function register() {
     const passwort = document.getElementById('reg-passwort').value;
     const fehler   = document.getElementById('reg-fehler');
 
-    const res = await fetch('/api/auth/register', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, passwort })
-    }).then(r => r.json());
+    let res;
+    try {
+        res = await apiFetch('/api/auth/register', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, passwort })
+        });
+    } catch (e) {
+        fehler.textContent = 'Verbindungsfehler. Bitte erneut versuchen.';
+        fehler.classList.remove('hidden');
+        return;
+    }
 
     if (!res.erfolg) {
         fehler.textContent = res.meldung;
@@ -134,9 +150,11 @@ function herzSVG(aktiv) {
 
 async function ladeWishlist() {
     if (!currentUser) return;
-    const items = await fetch('/api/user/wishlist').then(r => r.json());
-    wishlistIds = new Set(items.map(i => i.id));
-    aktualisiereHerzen();
+    try {
+        const items = await fetch('/api/user/wishlist').then(r => r.json());
+        wishlistIds = new Set(items.map(i => i.id));
+        aktualisiereHerzen();
+    } catch (e) { console.error('Wishlist laden fehlgeschlagen:', e); }
 }
 
 async function wishlistToggle(event, artikelId) {
@@ -176,9 +194,9 @@ async function ladeWishlistView() {
         const div = document.createElement('div');
         div.className = 'user-list-item';
         div.innerHTML = `
-            <div class="user-list-farbe" style="background:${item.farben[0]}"></div>
+            <div class="user-list-farbe" style="background:${safeColor(item.farben[0])}"></div>
             <div class="user-list-info" onclick="springeZuArtikel(${item.id})" style="cursor:pointer">
-                <div class="user-list-name">${item.name}</div>
+                <div class="user-list-name">${escapeHtml(item.name)}</div>
                 <div class="user-list-preis">€ ${item.preis.toFixed(2)}</div>
                 <div class="user-list-link">Zum Artikel ›</div>
             </div>
@@ -220,7 +238,10 @@ function springeZuArtikel(artikelId) {
 // ── BESTELLHISTORIE ───────────────────────────────────────────
 async function ladeOrdersView() {
     const container    = document.getElementById('order-items');
-    const bestellungen = await fetch('/api/user/bestellungen/meine').then(r => r.json());
+    let bestellungen;
+    try {
+        bestellungen = await fetch('/api/user/bestellungen/meine').then(r => r.json());
+    } catch { container.innerHTML = '<p class="user-leer">Laden fehlgeschlagen.</p>'; return; }
 
     if (!bestellungen.length) {
         container.innerHTML = '<p class="user-leer">Noch keine Bestellungen.</p>';
@@ -239,7 +260,7 @@ async function ladeOrdersView() {
             <div class="order-artikel">
                 ${b.artikel.map(a => `
                     <div class="order-artikel-zeile">
-                        <span>${a.artikel_name} ×${a.menge}</span>
+                        <span>${escapeHtml(a.artikel_name)}${a.groesse ? ' · ' + escapeHtml(a.groesse) : ''} ×${a.menge}</span>
                         <span>€ ${(a.preis * a.menge).toFixed(2)}</span>
                     </div>
                 `).join('')}

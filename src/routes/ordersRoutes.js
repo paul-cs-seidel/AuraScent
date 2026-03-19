@@ -1,6 +1,5 @@
 const { Router } = require('express');
 const { db } = require('../database');
-const { istEingeloggt } = require('../middleware/authMiddleware');
 
 const router = Router();
 
@@ -10,20 +9,58 @@ router.post('/', (req, res) => {
     if (!wk.length)
         return res.json({ erfolg: false, meldung: 'Warenkorb ist leer!' });
 
-    const gesamt = wk.reduce((s, i) => s + i.preis * i.menge, 0);
-    const userId = req.session.userId || null;
+    try {
+        // Preise serverseitig ermitteln
+        let gesamt = 0;
+        const positionen = wk.map(item => {
+            const v = db.prepare(`
+                SELECT v.*, a.name as artikel_name
+                FROM artikel_varianten v
+                JOIN artikel a ON a.id = v.artikel_id
+                WHERE v.id = ?
+            `).get(item.variante_id);
+            if (!v) return null;
+            gesamt += v.preis * item.menge;
+            return { v, menge: item.menge };
+        }).filter(Boolean);
 
-    const { lastInsertRowid: bid } = db.prepare(
-        'INSERT INTO bestellungen (user_id,datum,gesamt) VALUES (?,?,?)'
-    ).run(userId, new Date().toLocaleDateString('de-DE'), gesamt);
+        if (!positionen.length)
+            return res.json({ erfolg: false, meldung: 'Keine gültigen Artikel im Warenkorb.' });
 
-    const ins = db.prepare(
-        'INSERT INTO bestellung_artikel (bestellung_id,artikel_name,preis,menge) VALUES (?,?,?,?)'
-    );
-    wk.forEach(i => ins.run(bid, i.name, i.preis, i.menge));
+        // Atomare Transaktion: Bestand prüfen + reduzieren + Bestellung anlegen
+        const bestellen = db.transaction(() => {
+            // Bestand prüfen und reduzieren (atomar)
+            const updateBestand = db.prepare(
+                'UPDATE artikel_varianten SET bestand = bestand - ? WHERE id = ? AND bestand >= ?'
+            );
+            for (const p of positionen) {
+                const result = updateBestand.run(p.menge, p.v.id, p.menge);
+                if (!result.changes) {
+                    throw new Error(`"${p.v.artikel_name}" ist nicht mehr in ausreichender Menge verfügbar.`);
+                }
+            }
 
-    req.session.warenkorb = [];
-    res.json({ erfolg: true, bestellungId: bid });
+            const userId = req.session.userId || null;
+            const { lastInsertRowid: bid } = db.prepare(
+                'INSERT INTO bestellungen (user_id,datum,gesamt) VALUES (?,?,?)'
+            ).run(userId, new Date().toISOString().split('T')[0], gesamt);
+
+            const ins = db.prepare(
+                'INSERT INTO bestellung_artikel (bestellung_id,variante_id,artikel_name,farbe,groesse,preis,menge) VALUES (?,?,?,?,?,?,?)'
+            );
+            for (const p of positionen) {
+                ins.run(bid, p.v.id, p.v.artikel_name, p.v.farbe, p.v.groesse, p.v.preis, p.menge);
+            }
+
+            return bid;
+        });
+
+        const bid = bestellen();
+        req.session.warenkorb = [];
+        req.session.save(() => res.json({ erfolg: true, bestellungId: bid }));
+    } catch (err) {
+        res.json({ erfolg: false, meldung: err.message || 'Bestellung fehlgeschlagen.' });
+    }
 });
 
 module.exports = router;
