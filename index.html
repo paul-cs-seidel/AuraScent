@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoName Shop</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="container header__inner">
+      <a href="#" class="header__logo" onclick="showPage('shop')">🛍️ NoName Shop</a>
+      <nav class="header__nav">
+        <a href="#" onclick="showPage('shop')" class="nav-link" id="nav-shop">Shop</a>
+        <button class="cart-btn" onclick="showPage('cart')" id="cart-toggle" aria-label="Warenkorb öffnen">
+          🛒 Warenkorb
+          <span class="cart-badge" id="cart-count">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Shop Page -->
+  <main id="page-shop" class="page active">
+    <div class="container">
+      <section class="hero">
+        <h1 class="hero__title">Willkommen im NoName Shop</h1>
+        <p class="hero__subtitle">Entdecke unsere Produkte zu fairen Preisen</p>
+      </section>
+
+      <section class="products-section">
+        <h2 class="section-title">Unsere Produkte</h2>
+        <div class="product-grid" id="product-grid">
+          <!-- Products rendered by JS -->
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Cart Page -->
+  <main id="page-cart" class="page">
+    <div class="container">
+      <h1 class="page-title">Warenkorb</h1>
+      <div id="cart-content">
+        <!-- Cart rendered by JS -->
+      </div>
+    </div>
+  </main>
+
+  <!-- Checkout Page -->
+  <main id="page-checkout" class="page">
+    <div class="container">
+      <h1 class="page-title">Kasse</h1>
+      <div class="checkout-layout">
+        <form class="checkout-form" id="checkout-form" novalidate>
+          <fieldset class="form-section">
+            <legend class="form-section__title">📦 Lieferadresse</legend>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="first-name">Vorname *</label>
+                <input type="text" id="first-name" name="firstName" placeholder="Max" autocomplete="given-name" />
+                <span class="field-error" id="error-firstName"></span>
+              </div>
+              <div class="form-group">
+                <label for="last-name">Nachname *</label>
+                <input type="text" id="last-name" name="lastName" placeholder="Mustermann" autocomplete="family-name" />
+                <span class="field-error" id="error-lastName"></span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="email">E-Mail-Adresse *</label>
+              <input type="email" id="email" name="email" placeholder="max@beispiel.de" autocomplete="email" />
+              <span class="field-error" id="error-email"></span>
+            </div>
+            <div class="form-group">
+              <label for="street">Straße und Hausnummer *</label>
+              <input type="text" id="street" name="street" placeholder="Musterstraße 1" autocomplete="street-address" />
+              <span class="field-error" id="error-street"></span>
+            </div>
+            <div class="form-row">
+              <div class="form-group form-group--small">
+                <label for="zip">PLZ *</label>
+                <input type="text" id="zip" name="zip" placeholder="12345" autocomplete="postal-code" maxlength="5" />
+                <span class="field-error" id="error-zip"></span>
+              </div>
+              <div class="form-group">
+                <label for="city">Stadt *</label>
+                <input type="text" id="city" name="city" placeholder="Musterstadt" autocomplete="address-level2" />
+                <span class="field-error" id="error-city"></span>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="form-section">
+            <legend class="form-section__title">💳 Zahlungsart</legend>
+            <div class="payment-options">
+              <label class="payment-option">
+                <input type="radio" name="payment" value="credit-card" checked />
+                <span class="payment-option__icon">💳</span>
+                <span class="payment-option__label">Kreditkarte</span>
+              </label>
+              <label class="payment-option">
+                <input type="radio" name="payment" value="paypal" />
+                <span class="payment-option__icon">🅿️</span>
+                <span class="payment-option__label">PayPal</span>
+              </label>
+              <label class="payment-option">
+                <input type="radio" name="payment" value="invoice" />
+                <span class="payment-option__icon">🧾</span>
+                <span class="payment-option__label">Rechnung</span>
+              </label>
+            </div>
+            <span class="field-error" id="error-payment"></span>
+          </fieldset>
+
+          <div id="credit-card-fields" class="form-section credit-card-section">
+            <div class="form-group">
+              <label for="card-number">Kartennummer *</label>
+              <input type="text" id="card-number" name="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19" autocomplete="cc-number" />
+              <span class="field-error" id="error-cardNumber"></span>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="card-expiry">Ablaufdatum *</label>
+                <input type="text" id="card-expiry" name="cardExpiry" placeholder="MM/JJ" maxlength="5" autocomplete="cc-exp" />
+                <span class="field-error" id="error-cardExpiry"></span>
+              </div>
+              <div class="form-group form-group--small">
+                <label for="card-cvv">CVV *</label>
+                <input type="text" id="card-cvv" name="cardCvv" placeholder="123" maxlength="4" autocomplete="cc-csc" />
+                <span class="field-error" id="error-cardCvv"></span>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn--primary btn--full" id="submit-order">
+            Bestellung aufgeben
+          </button>
+        </form>
+
+        <aside class="order-summary" id="order-summary">
+          <!-- Order summary rendered by JS -->
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <!-- Order Confirmation Page -->
+  <main id="page-confirmation" class="page">
+    <div class="container">
+      <div class="confirmation">
+        <div class="confirmation__icon">✅</div>
+        <h1 class="confirmation__title">Bestellung erfolgreich!</h1>
+        <p class="confirmation__text">Vielen Dank für deine Bestellung. Du erhältst in Kürze eine Bestätigungsmail.</p>
+        <p class="confirmation__order-id" id="confirmation-order-id"></p>
+        <button class="btn btn--primary" onclick="showPage('shop'); clearCart();">Weiter einkaufen</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
