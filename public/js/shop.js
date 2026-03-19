@@ -24,11 +24,19 @@ function renderAlles() {
     });
 
     setTimeout(() => {
-        document.querySelectorAll('.kat-sektion, .accordion-section, .wide-highlight-section').forEach(el => {
+        const revealEls = document.querySelectorAll('.kat-sektion, .accordion-section, .wide-highlight-section');
+        revealEls.forEach(el => {
             el.style.opacity    = '0';
-            el.style.transform  = 'translateY(20px)';
-            el.style.transition = 'opacity 0.55s ease, transform 0.55s ease';
+            el.style.transform  = 'translateY(40px)';
+            el.style.transition = 'none';
             observer.observe(el);
+        });
+
+        // Karten innerhalb der Slider verstecken
+        document.querySelectorAll('.slider-track .produkt-karte, .slider-track .more-karte').forEach(card => {
+            card.style.opacity    = '0';
+            card.style.transform  = 'translateY(30px)';
+            card.style.transition = 'none';
         });
     }, 100);
 }
@@ -383,21 +391,33 @@ async function mergeKaufen(itemId) {
 function slide(slug, dir) {
     const track = document.getElementById(`track-${slug}`);
     if (!track) return;
-    const karte   = track.querySelector('.produkt-karte');
+    const karte = track.querySelector('.produkt-karte');
     if (!karte) return;
-    const gap     = parseFloat(getComputedStyle(track).gap) || 24;
-    smoothScroll(track, track.scrollLeft + dir * (karte.offsetWidth + gap), 400);
+    const gap   = parseFloat(getComputedStyle(track).gap) || 32;
+    const step  = karte.offsetWidth + gap;
+    const ziel  = Math.round((track.scrollLeft + dir * step) / step) * step;
+    smoothScroll(track, ziel, 750);
 }
 
 function smoothScroll(el, ziel, dauer) {
     const start   = el.scrollLeft;
     const distanz = ziel - start;
-    const t0      = performance.now();
+    if (!distanz) return;
+
+    // Snap während der Animation deaktivieren, sonst springt der Browser
+    el.style.scrollSnapType = 'none';
+
+    const t0 = performance.now();
     function step(now) {
         const p    = Math.min((now - t0) / dauer, 1);
-        const ease = 1 - Math.pow(1 - p, 3);
+        const ease = 1 - Math.pow(1 - p, 4.5);
         el.scrollLeft = start + distanz * ease;
-        if (p < 1) requestAnimationFrame(step);
+        if (p < 1) {
+            requestAnimationFrame(step);
+        } else {
+            // Snap nach der Animation wieder aktivieren
+            el.style.scrollSnapType = 'x mandatory';
+        }
     }
     requestAnimationFrame(step);
 }

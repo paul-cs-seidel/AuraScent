@@ -46,15 +46,46 @@ function renderNav() {
     });
 }
 
-// ── SCROLL REVEAL ─────────────────────────────────────────────
+// ── SCROLL REVEAL (Apple-Style staggered) ────────────────────
 const observer = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-        if (e.isIntersecting) {
-            e.target.style.opacity   = '1';
-            e.target.style.transform = 'translateY(0)';
+    const visible = entries.filter(e => e.isIntersecting);
+    visible.forEach((e, i) => {
+        const el = e.target;
+        const delay = i * 120;
+        setTimeout(() => {
+            el.style.transition = 'opacity 0.9s cubic-bezier(0.25, 0.1, 0.25, 1), transform 0.9s cubic-bezier(0.25, 0.1, 0.25, 1)';
+            el.style.opacity    = '1';
+            el.style.transform  = 'translateY(0)';
+        }, delay);
+        observer.unobserve(el);
+
+        // Slider-Track während der Animation sperren
+        const track = el.querySelector('.slider-track');
+        if (track) {
+            track.style.overflowX = 'hidden';
+            track.style.pointerEvents = 'none';
+        }
+
+        // Karten innerhalb der Sektion nacheinander einblenden
+        const cards = el.querySelectorAll('.slider-track .produkt-karte, .slider-track .more-karte');
+        cards.forEach((card, ci) => {
+            setTimeout(() => {
+                card.style.transition = 'opacity 0.7s cubic-bezier(0.25, 0.1, 0.25, 1), transform 0.7s cubic-bezier(0.25, 0.1, 0.25, 1)';
+                card.style.opacity    = '1';
+                card.style.transform  = 'translateY(0)';
+            }, delay + 200 + ci * 100);
+        });
+
+        // Track nach letzter Karten-Animation wieder freigeben
+        if (track) {
+            const totalTime = delay + 200 + cards.length * 100 + 700;
+            setTimeout(() => {
+                track.style.overflowX = 'auto';
+                track.style.pointerEvents = '';
+            }, totalTime);
         }
     });
-}, { threshold: 0.08 });
+}, { threshold: 0.03 });
 
 // ── GLOBALER CLICK: Merge-Popups schließen ────────────────────
 document.addEventListener('click', (e) => {
