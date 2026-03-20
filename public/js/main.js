@@ -48,6 +48,142 @@ function findeSlideshowArtikel(name, marke) {
     return null;
 }
 
+// ── DRAG HELPERS ───────────────────────────────────────────────
+function setupVerticalDrag(handleId, innerId, overlayId, opts = {}) {
+    const handle = document.getElementById(handleId);
+    if (!handle) return;
+    const { closeThreshold = 100, onClose, expandThreshold, onExpand, isOverlayBg,
+            upTransition = 'transform 0.5s cubic-bezier(.22,1,.36,1), height 0.5s cubic-bezier(.22,1,.36,1)' } = opts;
+    let startY = 0, dy = 0, dragging = false, baseH = 0;
+
+    handle.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.modal-bar-close')) return;
+        dragging = true; startY = e.clientY; dy = 0;
+        const inner = document.getElementById(innerId);
+        baseH = inner.getBoundingClientRect().height;
+        handle.setPointerCapture(e.pointerId);
+        inner.style.transition = 'none';
+        inner.style.height = baseH + 'px';
+        e.preventDefault();
+    });
+
+    handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        dy = e.clientY - startY;
+        const inner = document.getElementById(innerId);
+        const overlay = document.getElementById(overlayId);
+        if (dy > 0) {
+            inner.style.transform = `translateY(${dy}px)`;
+            inner.style.height = baseH + 'px';
+            if (overlay) {
+                if (isOverlayBg) overlay.style.background = `rgba(0,0,0,${Math.max(0, 0.45 - dy / 600)})`;
+                else overlay.style.opacity = String(Math.max(0, 1 - dy / 300));
+            }
+        } else {
+            inner.style.transform = 'translateY(0)';
+            inner.style.height = (baseH + Math.abs(dy) * 0.3) + 'px';
+        }
+    });
+
+    handle.addEventListener('pointerup', () => {
+        if (!dragging) return;
+        dragging = false;
+        const inner = document.getElementById(innerId);
+        const overlay = document.getElementById(overlayId);
+        inner.style.transition = upTransition;
+        if (overlay) {
+            if (isOverlayBg) { overlay.style.transition = 'background 0.3s ease'; overlay.style.background = ''; }
+            else { overlay.style.transition = 'opacity 0.3s ease'; overlay.style.opacity = ''; }
+        }
+        if (dy > closeThreshold) {
+            inner.style.height = baseH + 'px';
+            if (onClose) onClose(inner, overlay);
+        } else if (expandThreshold && dy < -expandThreshold && onExpand) {
+            inner.style.height = '';
+            inner.style.transform = 'translateY(0)';
+            onExpand();
+        } else {
+            inner.style.height = baseH + 'px';
+            inner.style.transform = 'translateY(0)';
+            setTimeout(() => { inner.style.height = ''; }, 500);
+        }
+    });
+
+    handle.addEventListener('pointercancel', () => {
+        dragging = false;
+        const inner = document.getElementById(innerId);
+        inner.style.transition = 'transform 0.3s var(--ease), height 0.3s var(--ease)';
+        inner.style.transform = 'translateY(0)';
+        inner.style.height = '';
+        const overlay = document.getElementById(overlayId);
+        if (overlay) {
+            if (isOverlayBg) overlay.style.background = '';
+            else overlay.style.opacity = '';
+        }
+    });
+}
+
+function setupHorizontalDrag(handleId, drawerId, backdropId, opts = {}) {
+    const handle = document.getElementById(handleId);
+    if (!handle) return;
+    const { closeThreshold = 100, onClose } = opts;
+    let startX = 0, dx = 0, dragging = false, baseW = 0;
+
+    handle.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.modal-bar-close, .drawer-close')) return;
+        dragging = true; startX = e.clientX; dx = 0;
+        const drawer = document.getElementById(drawerId);
+        baseW = drawer.getBoundingClientRect().width;
+        handle.setPointerCapture(e.pointerId);
+        drawer.style.transition = 'none';
+        drawer.style.width = baseW + 'px';
+        e.preventDefault();
+    });
+
+    handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        dx = e.clientX - startX;
+        const drawer = document.getElementById(drawerId);
+        const backdrop = document.getElementById(backdropId);
+        if (dx > 0) {
+            drawer.style.transform = `translateX(${dx}px)`;
+            drawer.style.width = baseW + 'px';
+            if (backdrop) backdrop.style.opacity = String(Math.max(0, 1 - dx / 300));
+        } else {
+            drawer.style.transform = 'translateX(0)';
+            drawer.style.width = (baseW + Math.abs(dx) * 0.25) + 'px';
+        }
+    });
+
+    handle.addEventListener('pointerup', () => {
+        if (!dragging) return;
+        dragging = false;
+        const drawer = document.getElementById(drawerId);
+        const backdrop = document.getElementById(backdropId);
+        drawer.style.transition = 'transform 0.5s cubic-bezier(.22,1,.36,1), width 0.5s cubic-bezier(.22,1,.36,1)';
+        if (backdrop) { backdrop.style.transition = 'opacity 0.3s ease'; backdrop.style.opacity = ''; }
+        if (dx > closeThreshold) {
+            drawer.style.width = baseW + 'px';
+            drawer.style.transform = 'translateX(100%)';
+            if (onClose) onClose(drawer, backdrop);
+        } else {
+            drawer.style.width = baseW + 'px';
+            drawer.style.transform = 'translateX(0)';
+            setTimeout(() => { drawer.style.width = ''; }, 500);
+        }
+    });
+
+    handle.addEventListener('pointercancel', () => {
+        dragging = false;
+        const drawer = document.getElementById(drawerId);
+        drawer.style.transition = 'transform 0.3s var(--ease), width 0.3s var(--ease)';
+        drawer.style.transform = 'translateX(0)';
+        drawer.style.width = '';
+        const backdrop = document.getElementById(backdropId);
+        if (backdrop) backdrop.style.opacity = '';
+    });
+}
+
 // ── SVG ICONS ──────────────────────────────────────────────────
 const ICON_CART = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
     <path d="M1 1h2l2.4 7.4a1 1 0 00.96.6h6.28a1 1 0 00.96-.74l1.2-4.26H4"
@@ -142,15 +278,26 @@ const observer = new IntersectionObserver(entries => {
     });
 }, { threshold: 0.03 });
 
-// ── GLOBALER CLICK: Merge-Popups schließen ────────────────────
+// ── GLOBALE EVENT-HANDLER ──────────────────────────────────────
 document.addEventListener('click', (e) => {
-    if (!e.target.closest('.merge-pill-wrap') && !e.target.closest('.merge-popup')) {
+    if (!e.target.closest('.merge-pill-wrap') && !e.target.closest('.merge-popup'))
         document.querySelectorAll('.merge-popup').forEach(p => p.classList.add('hidden'));
-    }
-    // Suche schließen bei Klick außerhalb
-    if (!e.target.closest('#search-dropdown') && !e.target.closest('#search-btn')) {
+    if (!e.target.closest('#search-dropdown') && !e.target.closest('#search-btn'))
         schliesseSearch();
+    if (e.target.id === 'pm-backdrop') closeProduktModal();
+    if (e.target.id === 'info-backdrop') closeInfoModal();
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (aktuellesModalArtikelId) {
+        const modal = document.getElementById('produkt-modal');
+        if (modal.classList.contains('pm-full')) pmToPeek();
+        else closeProduktModal();
+        return;
     }
+    const infoModal = document.getElementById('info-modal');
+    if (infoModal && !infoModal.classList.contains('hidden')) closeInfoModal();
 });
 
 // ── PRODUKT MODAL ─────────────────────────────────────────────
@@ -169,7 +316,7 @@ function openProduktModal(artikelId) {
 
     if (isOpen) {
         document.getElementById('pm-scroll').scrollTo({ top: 0, behavior: 'smooth' });
-        if (modal.classList.contains('pm-full')) pmPopulateGrid();
+        if (modal.classList.contains('pm-full')) pmToPeek();
     } else {
         document.getElementById('pm-grid-section').classList.add('hidden');
         modal.classList.remove('hidden', 'pm-full');
@@ -411,96 +558,13 @@ function updateModalBild(itemId, konzentration) {
 
 // Drag-Handle
 document.addEventListener('DOMContentLoaded', () => {
-    const handle = document.getElementById('pm-drag-handle');
-    if (!handle) return;
-
-    let startY = 0, currentY = 0, isDragging = false, baseHeight = 0;
-
-    handle.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.modal-bar-close')) return;
-        isDragging = true;
-        startY = e.clientY;
-        currentY = 0;
-        const inner = document.getElementById('pm-inner');
-        baseHeight = inner.getBoundingClientRect().height;
-        handle.setPointerCapture(e.pointerId);
-        inner.style.transition = 'none';
-        inner.style.height = baseHeight + 'px';
-        e.preventDefault();
+    setupVerticalDrag('pm-drag-handle', 'pm-inner', 'pm-backdrop', {
+        closeThreshold: 100,
+        expandThreshold: 60,
+        upTransition: 'transform 0.5s cubic-bezier(.22,1,.36,1), height 0.5s cubic-bezier(.22,1,.36,1), border-radius 0.4s var(--ease)',
+        onClose: () => closeProduktModal(),
+        onExpand: () => { if (document.getElementById('produkt-modal').classList.contains('pm-peek')) pmExpandFull(); }
     });
-
-    handle.addEventListener('pointermove', (e) => {
-        if (!isDragging) return;
-        const delta = e.clientY - startY;
-        currentY = delta;
-        const inner    = document.getElementById('pm-inner');
-        const backdrop = document.getElementById('pm-backdrop');
-        if (delta > 0) {
-            // Dragging down — slide container down, stays anchored at bottom
-            inner.style.transform = `translateY(${delta}px)`;
-            inner.style.height = baseHeight + 'px';
-            backdrop.style.opacity = String(Math.max(0, 1 - delta / 300));
-        } else {
-            // Dragging up — grow height (rubber-band), container stays at bottom edge
-            const rubber = Math.abs(delta) * 0.3;
-            inner.style.transform = 'translateY(0)';
-            inner.style.height = (baseHeight + rubber) + 'px';
-        }
-    });
-
-    handle.addEventListener('pointerup', () => {
-        if (!isDragging) return;
-        isDragging = false;
-        const inner    = document.getElementById('pm-inner');
-        const modal    = document.getElementById('produkt-modal');
-        const backdrop = document.getElementById('pm-backdrop');
-
-        inner.style.transition = 'transform 0.5s cubic-bezier(.22,1,.36,1), height 0.5s cubic-bezier(.22,1,.36,1), border-radius 0.4s var(--ease)';
-        backdrop.style.transition = 'opacity 0.3s ease';
-        backdrop.style.opacity = '';
-
-        if (currentY > 100) {
-            inner.style.height = baseHeight + 'px';
-            closeProduktModal();
-        } else if (currentY < -60 && modal.classList.contains('pm-peek')) {
-            // Snap to full — clear inline height, let CSS class take over
-            inner.style.height = '';
-            inner.style.transform = 'translateY(0)';
-            pmExpandFull();
-        } else {
-            // Bounce back to base height
-            inner.style.height = baseHeight + 'px';
-            inner.style.transform = 'translateY(0)';
-            // Clean up inline height after animation
-            setTimeout(() => { inner.style.height = ''; }, 500);
-        }
-    });
-
-    handle.addEventListener('pointercancel', () => {
-        isDragging = false;
-        const inner = document.getElementById('pm-inner');
-        inner.style.transition = 'transform 0.3s var(--ease), height 0.3s var(--ease)';
-        inner.style.transform  = 'translateY(0)';
-        inner.style.height = '';
-        document.getElementById('pm-backdrop').style.opacity = '';
-    });
-});
-
-// Backdrop-Klick schließt Modal
-document.addEventListener('click', (e) => {
-    if (e.target.id === 'pm-backdrop') closeProduktModal();
-});
-
-// Escape schließt Modal
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && aktuellesModalArtikelId) {
-        const modal = document.getElementById('produkt-modal');
-        if (modal.classList.contains('pm-full')) {
-            pmToPeek();
-        } else {
-            closeProduktModal();
-        }
-    }
 });
 
 // ── INFO MODAL ────────────────────────────────────────────────
@@ -992,229 +1056,46 @@ function closeInfoModal() {
     }, 350);
 }
 
-// Backdrop + Escape für Info-Modal
-document.addEventListener('click', (e) => {
-    if (e.target.id === 'info-backdrop') closeInfoModal();
-});
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-        const m = document.getElementById('info-modal');
-        if (m && !m.classList.contains('hidden')) closeInfoModal();
-    }
-});
-
 // Info-Modal Drag
 document.addEventListener('DOMContentLoaded', () => {
-    const handle = document.getElementById('info-drag-handle');
-    if (!handle) return;
-
-    let startY = 0, currentY = 0, isDragging = false, baseH = 0;
-
-    handle.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.modal-bar-close')) return;
-        isDragging = true;
-        startY = e.clientY;
-        currentY = 0;
-        const inner = document.getElementById('info-inner');
-        baseH = inner.getBoundingClientRect().height;
-        handle.setPointerCapture(e.pointerId);
-        inner.style.transition = 'none';
-        inner.style.height = baseH + 'px';
-        e.preventDefault();
-    });
-
-    handle.addEventListener('pointermove', (e) => {
-        if (!isDragging) return;
-        const delta = e.clientY - startY;
-        currentY = delta;
-        const inner    = document.getElementById('info-inner');
-        const backdrop = document.getElementById('info-backdrop');
-        if (delta > 0) {
-            inner.style.transform = `translateY(${delta}px)`;
-            inner.style.height = baseH + 'px';
-            backdrop.style.opacity = String(Math.max(0, 1 - delta / 300));
-        } else {
-            const rubber = Math.abs(delta) * 0.3;
-            inner.style.transform = 'translateY(0)';
-            inner.style.height = (baseH + rubber) + 'px';
-        }
-    });
-
-    handle.addEventListener('pointerup', () => {
-        if (!isDragging) return;
-        isDragging = false;
-        const inner    = document.getElementById('info-inner');
-        const backdrop = document.getElementById('info-backdrop');
-        inner.style.transition = 'transform 0.5s cubic-bezier(.22,1,.36,1), height 0.5s cubic-bezier(.22,1,.36,1)';
-        backdrop.style.transition = 'opacity 0.3s ease';
-        backdrop.style.opacity = '';
-
-        if (currentY > 100) {
-            inner.style.height = baseH + 'px';
-            closeInfoModal();
-        } else {
-            inner.style.height = baseH + 'px';
-            inner.style.transform = 'translateY(0)';
-            setTimeout(() => { inner.style.height = ''; }, 500);
-        }
-    });
-
-    handle.addEventListener('pointercancel', () => {
-        isDragging = false;
-        const inner = document.getElementById('info-inner');
-        inner.style.transition = 'transform 0.3s var(--ease), height 0.3s var(--ease)';
-        inner.style.transform  = 'translateY(0)';
-        inner.style.height = '';
-        document.getElementById('info-backdrop').style.opacity = '';
+    setupVerticalDrag('info-drag-handle', 'info-inner', 'info-backdrop', {
+        closeThreshold: 100,
+        onClose: () => closeInfoModal()
     });
 });
 
 // ── WARENKORB DRAG ────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-    const cartHandle = document.getElementById('cart-drag-handle');
-    if (!cartHandle) return;
-
-    let startX = 0, deltaX = 0, dragging = false, baseW = 0;
-
-    cartHandle.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.modal-bar-close, .drawer-close')) return;
-        dragging = true;
-        startX = e.clientX;
-        deltaX = 0;
-        const drawer = document.getElementById('cart-drawer');
-        baseW = drawer.getBoundingClientRect().width;
-        cartHandle.setPointerCapture(e.pointerId);
-        drawer.style.transition = 'none';
-        drawer.style.width = baseW + 'px';
-        e.preventDefault();
-    });
-
-    cartHandle.addEventListener('pointermove', (e) => {
-        if (!dragging) return;
-        deltaX = e.clientX - startX;
-        const drawer   = document.getElementById('cart-drawer');
-        const backdrop = document.getElementById('cart-backdrop');
-        if (deltaX > 0) {
-            // Dragging right — slide away, stays at right edge
-            drawer.style.transform = `translateX(${deltaX}px)`;
-            drawer.style.width = baseW + 'px';
-            backdrop.style.opacity = String(Math.max(0, 1 - deltaX / 300));
-        } else {
-            // Dragging left — rubber-band width growth
-            const rubber = Math.abs(deltaX) * 0.25;
-            drawer.style.transform = 'translateX(0)';
-            drawer.style.width = (baseW + rubber) + 'px';
-        }
-    });
-
-    cartHandle.addEventListener('pointerup', () => {
-        if (!dragging) return;
-        dragging = false;
-        const drawer   = document.getElementById('cart-drawer');
-        const backdrop = document.getElementById('cart-backdrop');
-        drawer.style.transition   = 'transform 0.5s cubic-bezier(.22,1,.36,1), width 0.5s cubic-bezier(.22,1,.36,1)';
-        backdrop.style.transition = 'opacity 0.3s ease';
-        backdrop.style.opacity    = '';
-
-        if (deltaX > 100) {
-            drawer.style.width = baseW + 'px';
-            drawer.style.transform = 'translateX(100%)';
+    setupHorizontalDrag('cart-drag-handle', 'cart-drawer', 'cart-backdrop', {
+        closeThreshold: 100,
+        onClose: (drawer, backdrop) => {
             setTimeout(() => {
                 drawer.classList.replace('cart-open', 'cart-closed');
-                backdrop.classList.add('hidden');
+                if (backdrop) backdrop.classList.add('hidden');
                 drawer.style.transition = '';
                 drawer.style.transform  = '';
                 drawer.style.width      = '';
                 document.body.style.overflow = '';
             }, 350);
-        } else {
-            // Bounce back
-            drawer.style.width = baseW + 'px';
-            drawer.style.transform = 'translateX(0)';
-            setTimeout(() => { drawer.style.width = ''; }, 500);
         }
-    });
-
-    cartHandle.addEventListener('pointercancel', () => {
-        dragging = false;
-        const drawer = document.getElementById('cart-drawer');
-        drawer.style.transition = 'transform 0.3s var(--ease), width 0.3s var(--ease)';
-        drawer.style.transform  = 'translateX(0)';
-        drawer.style.width      = '';
-        document.getElementById('cart-backdrop').style.opacity = '';
     });
 });
 
 // ── GRID OVERLAY DRAG ─────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-    const gridHandle = document.getElementById('grid-drag-handle');
-    if (!gridHandle) return;
-
-    let startY = 0, deltaY = 0, dragging = false, baseH = 0;
-
-    gridHandle.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.modal-bar-close')) return;
-        dragging = true;
-        startY = e.clientY;
-        deltaY = 0;
-        const inner = document.getElementById('grid-overlay-inner');
-        baseH = inner.getBoundingClientRect().height;
-        gridHandle.setPointerCapture(e.pointerId);
-        inner.style.transition = 'none';
-        inner.style.height = baseH + 'px';
-        e.preventDefault();
-    });
-
-    gridHandle.addEventListener('pointermove', (e) => {
-        if (!dragging) return;
-        deltaY = e.clientY - startY;
-        const inner   = document.getElementById('grid-overlay-inner');
-        const overlay = document.getElementById('grid-overlay');
-        if (deltaY > 0) {
-            inner.style.transform = `translateY(${deltaY}px)`;
-            inner.style.height = baseH + 'px';
-            overlay.style.background = `rgba(0,0,0,${Math.max(0, 0.45 - deltaY / 600)})`;
-        } else {
-            const rubber = Math.abs(deltaY) * 0.25;
-            inner.style.transform = 'translateY(0)';
-            inner.style.height = (baseH + rubber) + 'px';
-        }
-    });
-
-    gridHandle.addEventListener('pointerup', () => {
-        if (!dragging) return;
-        dragging = false;
-        const inner   = document.getElementById('grid-overlay-inner');
-        const overlay = document.getElementById('grid-overlay');
-        inner.style.transition   = 'transform 0.5s cubic-bezier(.22,1,.36,1), height 0.5s cubic-bezier(.22,1,.36,1)';
-        overlay.style.transition = 'background 0.3s ease';
-        overlay.style.background = '';
-
-        if (deltaY > 120) {
-            inner.style.height = baseH + 'px';
+    setupVerticalDrag('grid-drag-handle', 'grid-overlay-inner', 'grid-overlay', {
+        closeThreshold: 120,
+        isOverlayBg: true,
+        onClose: (inner, overlay) => {
             inner.style.transform = 'translateY(100%)';
             setTimeout(() => {
                 closeGrid();
-                inner.style.transition   = '';
-                inner.style.transform    = '';
-                inner.style.height       = '';
-                overlay.style.transition = '';
+                inner.style.transition = '';
+                inner.style.transform  = '';
+                inner.style.height     = '';
+                if (overlay) overlay.style.transition = '';
             }, 400);
-        } else {
-            // Bounce back
-            inner.style.height = baseH + 'px';
-            inner.style.transform = 'translateY(0)';
-            setTimeout(() => { inner.style.height = ''; }, 500);
         }
-    });
-
-    gridHandle.addEventListener('pointercancel', () => {
-        dragging = false;
-        const inner = document.getElementById('grid-overlay-inner');
-        inner.style.transition = 'transform 0.3s var(--ease), height 0.3s var(--ease)';
-        inner.style.transform  = 'translateY(0)';
-        inner.style.height = '';
-        document.getElementById('grid-overlay').style.background = '';
     });
 });
 

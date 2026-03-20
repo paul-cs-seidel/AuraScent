@@ -1,4 +1,5 @@
 let checkoutOriginalHTML = '';
+const ML_ORDER = ['30ml','50ml','75ml','100ml','150ml','200ml'];
 
 // ── WARENKORB LADEN ───────────────────────────────────────────
 async function ladeWarenkorb() {
@@ -43,7 +44,6 @@ function renderWarenkorb(wk) {
         div.className       = 'cart-item';
         div.dataset.variante = item.id;
 
-        const ML_ORDER = ['30ml','50ml','75ml','100ml','150ml','200ml'];
         const sortiert = (item.geschwister || []).slice().sort((a, b) => {
             const ia = ML_ORDER.indexOf(a.ml);
             const ib = ML_ORDER.indexOf(b.ml);
