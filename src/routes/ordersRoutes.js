@@ -14,9 +14,11 @@ router.post('/', (req, res) => {
         let gesamt = 0;
         const positionen = wk.map(item => {
             const v = db.prepare(`
-                SELECT v.*, a.name as artikel_name
+                SELECT v.id, v.konzentration_id, v.ml, v.preis, v.bestand,
+                       ak.konzentration, a.name as artikel_name
                 FROM artikel_varianten v
-                JOIN artikel a ON a.id = v.artikel_id
+                JOIN artikel_konzentrationen ak ON ak.id = v.konzentration_id
+                JOIN artikel a ON a.id = ak.artikel_id
                 WHERE v.id = ?
             `).get(item.variante_id);
             if (!v) return null;

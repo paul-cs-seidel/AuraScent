@@ -1,7 +1,10 @@
 // ── ADMIN PANEL ───────────────────────────────────────────────
+let adminArtikelDetail = null; // currently viewed article
+
 async function oeffneAdmin() {
     document.getElementById('admin-panel').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
+    adminZeigeListenView();
     await Promise.all([
         ladeAdminArtikel(),
         ladeAdminKategorien(),
@@ -13,6 +16,7 @@ async function oeffneAdmin() {
 function schliesseAdmin() {
     document.getElementById('admin-panel').classList.add('hidden');
     document.body.style.overflow = '';
+    adminArtikelDetail = null;
 }
 
 function wechsleAdminTab(btn, tabId) {
@@ -20,9 +24,30 @@ function wechsleAdminTab(btn, tabId) {
     document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.add('hidden'));
     btn.classList.add('active');
     document.getElementById(tabId).classList.remove('hidden');
+    if (tabId === 'admin-tab-artikel') adminZeigeListenView();
 }
 
-// ── ARTIKEL ───────────────────────────────────────────────────
+// ── VIEWS ─────────────────────────────────────────────────────
+function adminZeigeListenView() {
+    document.getElementById('admin-artikel-listen-view').classList.remove('hidden');
+    document.getElementById('admin-artikel-detail-view').classList.add('hidden');
+    adminArtikelDetail = null;
+}
+
+async function adminZeigeDetailView(id) {
+    let data;
+    try {
+        data = await fetch(`/api/admin/artikel/${id}`).then(r => r.json());
+    } catch { return alert('Fehler beim Laden.'); }
+    if (data.fehler) return alert(data.fehler);
+    adminArtikelDetail = data;
+
+    document.getElementById('admin-artikel-listen-view').classList.add('hidden');
+    document.getElementById('admin-artikel-detail-view').classList.remove('hidden');
+    adminRenderDetail();
+}
+
+// ── ARTIKEL LISTE ─────────────────────────────────────────────
 async function ladeAdminArtikel() {
     const container = document.getElementById('admin-artikel-liste');
     let artikel;
@@ -32,17 +57,18 @@ async function ladeAdminArtikel() {
     container.innerHTML = `
         <table class="admin-table">
             <thead>
-                <tr><th>ID</th><th>Name</th><th>Kategorie</th><th>Preis ab</th><th>Varianten</th><th>Aktion</th></tr>
+                <tr><th>ID</th><th>Name</th><th>Marke</th><th>Kategorie</th><th>Preis ab</th><th>Varianten</th><th>Aktion</th></tr>
             </thead>
             <tbody>
                 ${artikel.map(a => `
-                    <tr>
+                    <tr class="admin-row-clickable" onclick="adminZeigeDetailView(${a.id})">
                         <td>${a.id}</td>
-                        <td>${escapeHtml(a.name)}</td>
+                        <td><strong>${escapeHtml(a.name)}</strong></td>
+                        <td>${escapeHtml(a.marke || '')}</td>
                         <td>${escapeHtml(a.kategorie_name)}</td>
                         <td>€ ${a.preis ? a.preis.toFixed(2) : '-'}</td>
                         <td>${a.varianten_count || 0}</td>
-                        <td><button class="admin-del-btn" onclick="artikelLoeschen(${a.id})">Löschen</button></td>
+                        <td><button class="admin-del-btn" onclick="event.stopPropagation();artikelLoeschen(${a.id})">Löschen</button></td>
                     </tr>
                 `).join('')}
             </tbody>
@@ -55,7 +81,7 @@ async function ladeAdminKategorien() {
     try {
         kats = await fetch('/api/admin/kategorien').then(r => r.json());
     } catch { return; }
-    const sel  = document.getElementById('admin-kat');
+    const sel = document.getElementById('admin-kat');
     sel.innerHTML = '<option value="">Kategorie wählen</option>';
     kats.forEach(k => sel.innerHTML += `<option value="${k.id}">${escapeHtml(k.name)}</option>`);
 }
@@ -70,23 +96,195 @@ async function artikelHinzufuegen() {
 
     if (!kat_id || !name || !preis) return alert('Pflichtfelder ausfüllen!');
 
-    await fetch('/api/admin/artikel', {
+    const res = await fetch('/api/admin/artikel', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ kategorie_id: parseInt(kat_id), name, marke, beschreibung: desc, preis, konzentration: konz })
-    });
+    }).then(r => r.json());
 
     ['admin-name', 'admin-marke', 'admin-desc', 'admin-preis'].forEach(id =>
         document.getElementById(id).value = ''
     );
     await ladeAdminArtikel();
-    alert('Artikel hinzugefügt! Seite neu laden um ihn im Shop zu sehen.');
+    if (res.id) adminZeigeDetailView(res.id);
 }
 
 async function artikelLoeschen(id) {
     if (!confirm('Artikel wirklich löschen?')) return;
     await fetch(`/api/admin/artikel/${id}`, { method: 'DELETE' });
+    adminZeigeListenView();
     await ladeAdminArtikel();
 }
+
+// ── DETAIL VIEW ───────────────────────────────────────────────
+function adminRenderDetail() {
+    const a = adminArtikelDetail;
+    if (!a) return;
+    const container = document.getElementById('admin-artikel-detail');
+    container.innerHTML = `
+        <div class="admin-detail-head">
+            <div>
+                <h3>${escapeHtml(a.name)}</h3>
+                <span class="admin-detail-meta">${escapeHtml(a.marke || '')} · ${escapeHtml(a.kategorie_name)} · ${escapeHtml(a.geschlecht)}</span>
+            </div>
+            <button class="admin-del-btn" onclick="artikelLoeschen(${a.id})">Artikel löschen</button>
+        </div>
+
+        <div class="admin-section">
+            <h4>Grunddaten bearbeiten</h4>
+            <div class="admin-form-grid">
+                <input id="ad-name" class="admin-input" placeholder="Name" value="${escapeHtml(a.name)}">
+                <input id="ad-marke" class="admin-input" placeholder="Marke" value="${escapeHtml(a.marke || '')}">
+                <input id="ad-duftfamilie" class="admin-input" placeholder="Duftfamilie" value="${escapeHtml(a.duftfamilie || '')}">
+                <select id="ad-geschlecht" class="admin-input">
+                    ${['Herren', 'Damen', 'Unisex'].map(g => `<option ${g === a.geschlecht ? 'selected' : ''}>${g}</option>`).join('')}
+                </select>
+            </div>
+            <button class="btn-primary admin-btn-sm" onclick="adminSaveGrunddaten()">Speichern</button>
+        </div>
+
+        <div class="admin-section">
+            <div class="admin-section-head">
+                <h4>Konzentrationen</h4>
+                <button class="btn-primary admin-btn-sm" onclick="adminNeueKonzentration()">+ Konzentration</button>
+            </div>
+            <div id="admin-konz-list">
+                ${a.konzentrationen.map(k => adminRenderKonzCard(k)).join('')}
+            </div>
+        </div>
+    `;
+}
+
+function adminRenderKonzCard(k) {
+    const variantenHTML = k.varianten.map(v => `
+        <div class="admin-var-row" id="admin-var-${v.id}">
+            <span class="admin-var-ml">${escapeHtml(v.ml)}</span>
+            <input type="number" step="0.01" class="admin-input admin-input-sm" value="${v.preis}" onchange="adminSaveVariante(${v.id}, 'preis', parseFloat(this.value))">
+            <input type="number" class="admin-input admin-input-sm" value="${v.bestand}" onchange="adminSaveVariante(${v.id}, 'bestand', parseInt(this.value))">
+            <button class="admin-x-btn" onclick="adminDeleteVariante(${v.id},${k.id})" title="Variante löschen">&times;</button>
+        </div>
+    `).join('');
+
+    return `
+        <div class="admin-konz-card" id="admin-konz-${k.id}">
+            <div class="admin-konz-head">
+                <h5>${escapeHtml(k.konzentration)}</h5>
+                <button class="admin-x-btn admin-x-red" onclick="adminDeleteKonz(${k.id})" title="Konzentration löschen">&times;</button>
+            </div>
+
+            <div class="admin-konz-bild-row">
+                ${k.bild_url
+                    ? `<img src="${escapeHtml(k.bild_url)}" class="admin-konz-thumb" alt="">`
+                    : `<div class="admin-konz-thumb admin-konz-thumb-empty">Kein Bild</div>`}
+                <input type="text" class="admin-input admin-input-grow" id="admin-konz-bild-${k.id}" placeholder="Bild-URL" value="${escapeHtml(k.bild_url || '')}">
+            </div>
+
+            <textarea class="admin-input admin-textarea" id="admin-konz-desc-${k.id}" placeholder="Beschreibung">${escapeHtml(k.beschreibung || '')}</textarea>
+
+            <div class="admin-form-grid admin-form-grid-3">
+                <input class="admin-input" id="admin-konz-kopf-${k.id}" placeholder="Kopfnoten" value="${escapeHtml(k.kopfnoten || '')}">
+                <input class="admin-input" id="admin-konz-herz-${k.id}" placeholder="Herznoten" value="${escapeHtml(k.herznoten || '')}">
+                <input class="admin-input" id="admin-konz-basis-${k.id}" placeholder="Basisnoten" value="${escapeHtml(k.basisnoten || '')}">
+            </div>
+
+            <button class="btn-primary admin-btn-sm" onclick="adminSaveKonz(${k.id})">Konzentration speichern</button>
+
+            <div class="admin-var-section">
+                <div class="admin-var-header">
+                    <span>ml</span><span>Preis (€)</span><span>Bestand</span><span></span>
+                </div>
+                ${variantenHTML}
+                <div class="admin-var-add">
+                    <select class="admin-input admin-input-sm" id="admin-new-ml-${k.id}">
+                        ${ML_OPTIONEN.map(ml => `<option value="${ml}">${ml}</option>`).join('')}
+                    </select>
+                    <input type="number" step="0.01" class="admin-input admin-input-sm" id="admin-new-preis-${k.id}" placeholder="Preis">
+                    <button class="btn-primary admin-btn-sm" onclick="adminAddVariante(${k.id})">+</button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// ── SAVE HANDLERS ─────────────────────────────────────────────
+async function adminSaveGrunddaten() {
+    const id = adminArtikelDetail?.id;
+    if (!id) return;
+    const res = await fetch(`/api/admin/artikel/${id}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            name: document.getElementById('ad-name').value.trim(),
+            marke: document.getElementById('ad-marke').value.trim(),
+            duftfamilie: document.getElementById('ad-duftfamilie').value.trim(),
+            geschlecht: document.getElementById('ad-geschlecht').value
+        })
+    }).then(r => r.json());
+    if (res.erfolg) {
+        await adminZeigeDetailView(id);
+        await ladeAdminArtikel();
+    }
+}
+
+async function adminSaveKonz(kid) {
+    const res = await fetch(`/api/admin/konzentrationen/${kid}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            beschreibung: document.getElementById(`admin-konz-desc-${kid}`).value,
+            kopfnoten: document.getElementById(`admin-konz-kopf-${kid}`).value,
+            herznoten: document.getElementById(`admin-konz-herz-${kid}`).value,
+            basisnoten: document.getElementById(`admin-konz-basis-${kid}`).value,
+            bild_url: document.getElementById(`admin-konz-bild-${kid}`).value
+        })
+    }).then(r => r.json());
+    if (res.erfolg) await adminZeigeDetailView(adminArtikelDetail.id);
+}
+
+async function adminDeleteKonz(kid) {
+    if (!confirm('Konzentration und alle zugehörigen Varianten löschen?')) return;
+    await fetch(`/api/admin/konzentrationen/${kid}`, { method: 'DELETE' });
+    await adminZeigeDetailView(adminArtikelDetail.id);
+}
+
+async function adminNeueKonzentration() {
+    const konz = prompt('Konzentration wählen:\n1 = Eau de Cologne\n2 = Eau de Toilette\n3 = Eau de Parfum\n4 = Parfum\n5 = Elixir\n6 = Extrait de Parfum');
+    const map = { '1': 'Eau de Cologne', '2': 'Eau de Toilette', '3': 'Eau de Parfum', '4': 'Parfum', '5': 'Elixir', '6': 'Extrait de Parfum' };
+    const name = map[konz] || konz;
+    if (!name) return;
+
+    const res = await fetch('/api/admin/konzentrationen', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ artikel_id: adminArtikelDetail.id, konzentration: name })
+    }).then(r => r.json());
+    if (res.fehler) return alert(res.fehler);
+    await adminZeigeDetailView(adminArtikelDetail.id);
+}
+
+async function adminSaveVariante(vid, feld, wert) {
+    if (isNaN(wert)) return;
+    await fetch(`/api/admin/varianten/${vid}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [feld]: wert })
+    });
+}
+
+async function adminDeleteVariante(vid, kid) {
+    await fetch(`/api/admin/varianten/${vid}`, { method: 'DELETE' });
+    await adminZeigeDetailView(adminArtikelDetail.id);
+}
+
+async function adminAddVariante(kid) {
+    const ml = document.getElementById(`admin-new-ml-${kid}`).value;
+    const preis = parseFloat(document.getElementById(`admin-new-preis-${kid}`).value);
+    if (!ml || !preis || preis <= 0) return alert('ml und Preis ausfüllen!');
+
+    const res = await fetch('/api/admin/varianten', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ konzentration_id: kid, ml, preis })
+    }).then(r => r.json());
+    if (res.fehler) return alert(res.fehler);
+    await adminZeigeDetailView(adminArtikelDetail.id);
+}
+
+const ML_OPTIONEN = ['30ml', '50ml', '75ml', '100ml', '150ml', '200ml'];
 
 // ── NUTZER ────────────────────────────────────────────────────
 async function ladeAdminUsers() {

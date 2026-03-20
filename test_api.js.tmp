@@ -1,0 +1,20 @@
+const http = require('http');
+http.get('http://localhost:3000/api/kategorien', (res) => {
+    let data = '';
+    res.on('data', c => data += c);
+    res.on('end', () => {
+        const d = JSON.parse(data);
+        const s = d[0].artikel[0];
+        console.log('Name:', s.name);
+        console.log('beschreibung:', s.beschreibung?.substring(0, 50));
+        console.log('bild_url:', s.bild_url ? 'present' : 'null');
+        console.log('kopfnoten:', s.kopfnoten);
+        console.log('konzentrationen:', s.konzentrationen);
+        console.log('konz_details keys:', Object.keys(s.konz_details || {}));
+        console.log('varianten count:', s.varianten?.length);
+        console.log('first variante:', JSON.stringify(s.varianten?.[0]));
+        console.log('\n--- Variante has konzentration?', !!s.varianten?.[0]?.konzentration);
+        console.log('--- Variante has bild_url?', !!s.varianten?.[0]?.bild_url);
+        console.log('--- Variante has konzentration_id?', !!s.varianten?.[0]?.konzentration_id);
+    });
+}).on('error', e => console.error('Server not running?', e.message));

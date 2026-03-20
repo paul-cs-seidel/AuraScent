@@ -7,21 +7,16 @@ const db = new Database('shop.db');
 // Fremdschlüssel aktivieren
 db.pragma('foreign_keys = ON');
 
-// ── MIGRATION: Parfüm-Schema erkennen ──────────────────────────
-const hasKonz = db.prepare("SELECT COUNT(*) as c FROM pragma_table_info('artikel_varianten') WHERE name='konzentration'").get();
-if (!hasKonz || hasKonz.c === 0) {
+// ── MIGRATION: Konzentrations-Tabelle erkennen ─────────────────
+const hasKonzTable = db.prepare("SELECT COUNT(*) as c FROM sqlite_master WHERE type='table' AND name='artikel_konzentrationen'").get();
+if (!hasKonzTable || hasKonzTable.c === 0) {
     db.exec('DROP TABLE IF EXISTS bestellung_artikel');
     db.exec('DROP TABLE IF EXISTS bestellungen');
     db.exec('DROP TABLE IF EXISTS wishlist');
     db.exec('DROP TABLE IF EXISTS artikel_varianten');
+    db.exec('DROP TABLE IF EXISTS artikel_konzentrationen');
     db.exec('DROP TABLE IF EXISTS artikel');
     db.exec('DROP TABLE IF EXISTS kategorien');
-}
-
-// ── MIGRATION: geschlecht-Spalte hinzufügen ────────────────────
-const hasGeschlecht = db.prepare("SELECT COUNT(*) as c FROM pragma_table_info('artikel') WHERE name='geschlecht'").get();
-if (hasGeschlecht && hasGeschlecht.c === 0) {
-    try { db.exec("ALTER TABLE artikel ADD COLUMN geschlecht TEXT NOT NULL DEFAULT 'Unisex'"); } catch(e) {}
 }
 
 // ── TABELLEN ───────────────────────────────────────────────────
@@ -39,26 +34,32 @@ db.exec(`CREATE TABLE IF NOT EXISTS artikel (
     kategorie_id INTEGER NOT NULL,
     name         TEXT NOT NULL,
     marke        TEXT NOT NULL DEFAULT '',
-    beschreibung TEXT,
     duftfamilie  TEXT,
     geschlecht   TEXT NOT NULL DEFAULT 'Unisex',
-    kopfnoten    TEXT,
-    herznoten    TEXT,
-    basisnoten   TEXT,
-    bild_url     TEXT,
     FOREIGN KEY (kategorie_id) REFERENCES kategorien(id)
 )`);
 
-db.exec(`CREATE TABLE IF NOT EXISTS artikel_varianten (
+db.exec(`CREATE TABLE IF NOT EXISTS artikel_konzentrationen (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     artikel_id    INTEGER NOT NULL,
     konzentration TEXT NOT NULL,
-    ml            TEXT NOT NULL,
-    preis         REAL NOT NULL,
-    bestand       INTEGER NOT NULL DEFAULT 10,
+    beschreibung  TEXT,
+    kopfnoten     TEXT,
+    herznoten     TEXT,
+    basisnoten    TEXT,
     bild_url      TEXT,
-    UNIQUE(artikel_id, konzentration, ml),
+    UNIQUE(artikel_id, konzentration),
     FOREIGN KEY (artikel_id) REFERENCES artikel(id) ON DELETE CASCADE
+)`);
+
+db.exec(`CREATE TABLE IF NOT EXISTS artikel_varianten (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    konzentration_id INTEGER NOT NULL,
+    ml               TEXT NOT NULL,
+    preis            REAL NOT NULL,
+    bestand          INTEGER NOT NULL DEFAULT 10,
+    UNIQUE(konzentration_id, ml),
+    FOREIGN KEY (konzentration_id) REFERENCES artikel_konzentrationen(id) ON DELETE CASCADE
 )`);
 
 db.exec(`CREATE TABLE IF NOT EXISTS users (

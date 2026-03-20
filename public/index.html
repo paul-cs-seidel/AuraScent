@@ -206,25 +206,33 @@
             <button class="admin-tab" onclick="wechsleAdminTab(this,'admin-tab-orders')">Bestellungen</button>
         </div>
         <div id="admin-tab-artikel" class="admin-tab-content">
-            <div class="admin-neu-form">
-                <h3>Neuer Artikel</h3>
-                <div class="admin-form-grid">
-                    <select id="admin-kat" class="admin-input"><option value="">Kategorie wählen</option></select>
-                    <input id="admin-name"  class="admin-input" placeholder="Name">
-                    <input id="admin-marke"  class="admin-input" placeholder="Marke">
-                    <input id="admin-desc"  class="admin-input" placeholder="Beschreibung">
-                    <input id="admin-preis" class="admin-input" type="number" step="0.01" placeholder="Preis">
-                    <select id="admin-konz" class="admin-input">
-                        <option value="Eau de Toilette">Eau de Toilette</option>
-                        <option value="Eau de Parfum" selected>Eau de Parfum</option>
-                        <option value="Parfum">Parfum</option>
-                        <option value="Elixir">Elixir</option>
-                        <option value="Extrait">Extrait</option>
-                    </select>
+            <!-- LISTEN VIEW -->
+            <div id="admin-artikel-listen-view">
+                <div class="admin-neu-form">
+                    <h3>Neuer Artikel</h3>
+                    <div class="admin-form-grid">
+                        <select id="admin-kat" class="admin-input"><option value="">Kategorie wählen</option></select>
+                        <input id="admin-name"  class="admin-input" placeholder="Name">
+                        <input id="admin-marke"  class="admin-input" placeholder="Marke">
+                        <input id="admin-desc"  class="admin-input" placeholder="Beschreibung">
+                        <input id="admin-preis" class="admin-input" type="number" step="0.01" placeholder="Preis">
+                        <select id="admin-konz" class="admin-input">
+                            <option value="Eau de Toilette">Eau de Toilette</option>
+                            <option value="Eau de Parfum" selected>Eau de Parfum</option>
+                            <option value="Parfum">Parfum</option>
+                            <option value="Elixir">Elixir</option>
+                            <option value="Extrait de Parfum">Extrait de Parfum</option>
+                        </select>
+                    </div>
+                    <button class="btn-primary" onclick="artikelHinzufuegen()">Artikel hinzufügen</button>
                 </div>
-                <button class="btn-primary" onclick="artikelHinzufuegen()">Artikel hinzufügen</button>
+                <div id="admin-artikel-liste"></div>
             </div>
-            <div id="admin-artikel-liste"></div>
+            <!-- DETAIL VIEW -->
+            <div id="admin-artikel-detail-view" class="hidden">
+                <button class="admin-back-btn" onclick="adminZeigeListenView();ladeAdminArtikel()">← Zurück zur Liste</button>
+                <div id="admin-artikel-detail"></div>
+            </div>
         </div>
         <div id="admin-tab-users"  class="admin-tab-content hidden"><div id="admin-users-liste"></div></div>
         <div id="admin-tab-orders" class="admin-tab-content hidden"><div id="admin-orders-liste"></div></div>

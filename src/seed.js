@@ -5,23 +5,24 @@ function seed() {
     if (anzahl.c > 0) return;
 
     const insK = db.prepare('INSERT INTO kategorien (name,slug,highlight_titel,highlight_text,highlight_farbe) VALUES (?,?,?,?,?)');
-    const insA = db.prepare('INSERT INTO artikel (kategorie_id,name,marke,beschreibung,duftfamilie,geschlecht,kopfnoten,herznoten,basisnoten,bild_url) VALUES (?,?,?,?,?,?,?,?,?,?)');
-    const insV = db.prepare('INSERT INTO artikel_varianten (artikel_id,konzentration,ml,preis,bestand,bild_url) VALUES (?,?,?,?,?,?)');
+    const insA = db.prepare('INSERT INTO artikel (kategorie_id,name,marke,duftfamilie,geschlecht) VALUES (?,?,?,?,?)');
+    const insKonz = db.prepare('INSERT INTO artikel_konzentrationen (artikel_id,konzentration,beschreibung,kopfnoten,herznoten,basisnoten,bild_url) VALUES (?,?,?,?,?,?,?)');
+    const insV = db.prepare('INSERT INTO artikel_varianten (konzentration_id,ml,preis,bestand) VALUES (?,?,?,?)');
 
     /**
      * addParfum(katId, data)
      * data: { name, marke, beschreibung, duftfamilie, geschlecht, kopf, herz, basis,
-     *         varianten: [{ konz, mls: { '50ml': preis, ... }, bild: 'url' }] }
-     * Varianten-level bild: jede Konzentration kann ihr eigenes Bild haben.
-     * Artikel-level bild_url = erstes verfügbares Variantenbild (Fallback für Karte).
+     *         varianten: [{ konz, mls: { '50ml': preis, ... }, bild: 'url',
+     *                       beschreibung?, kopf?, herz?, basis? }] }
+     * Jede Konzentration kann eigene Beschreibung/Noten/Bild haben.
+     * Falls nicht angegeben, werden die Artikel-Werte verwendet.
      */
     function addParfum(katId, d) {
-        // Erstes Variantenbild als Artikel-Standardbild
-        const erstBild = d.varianten.find(v => v.bild)?.bild || d.bild || null;
-        const aid = insA.run(katId, d.name, d.marke, d.beschreibung, d.duftfamilie || '', d.geschlecht || 'Unisex', d.kopf || '', d.herz || '', d.basis || '', erstBild).lastInsertRowid;
+        const aid = insA.run(katId, d.name, d.marke, d.duftfamilie || '', d.geschlecht || 'Unisex').lastInsertRowid;
         for (const v of d.varianten) {
+            const kid = insKonz.run(aid, v.konz, v.beschreibung || d.beschreibung || '', v.kopf || d.kopf || '', v.herz || d.herz || '', v.basis || d.basis || '', v.bild || d.bild || null).lastInsertRowid;
             for (const [ml, preis] of Object.entries(v.mls)) {
-                insV.run(aid, v.konz, ml, preis, 10, v.bild || null);
+                insV.run(kid, ml, preis, 10);
             }
         }
         return aid;

@@ -15,15 +15,18 @@ router.get('/', (req, res) => {
 
     const result = wk.map(item => {
         const v = db.prepare(`
-            SELECT v.*, a.name as artikel_name, a.marke, a.beschreibung, a.id as artikel_id, a.bild_url as artikel_bild_url
+            SELECT v.id, v.konzentration_id, v.ml, v.preis, v.bestand,
+                   ak.konzentration, ak.bild_url, ak.bild_url as artikel_bild_url, ak.artikel_id,
+                   a.name as artikel_name, a.marke
             FROM artikel_varianten v
-            JOIN artikel a ON a.id = v.artikel_id
+            JOIN artikel_konzentrationen ak ON ak.id = v.konzentration_id
+            JOIN artikel a ON a.id = ak.artikel_id
             WHERE v.id = ?
         `).get(item.variante_id);
         if (!v) return null;
         const geschwister = db.prepare(
-            'SELECT id, ml FROM artikel_varianten WHERE artikel_id = ? AND konzentration = ?'
-        ).all(v.artikel_id, v.konzentration);
+            'SELECT id, ml FROM artikel_varianten WHERE konzentration_id = ?'
+        ).all(v.konzentration_id);
         return { ...v, menge: item.menge, geschwister };
     }).filter(Boolean);
 

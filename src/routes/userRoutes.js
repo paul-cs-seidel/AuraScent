@@ -26,9 +26,23 @@ router.get('/wishlist', istEingeloggt, (req, res) => {
         JOIN artikel a ON a.id = w.artikel_id
         WHERE w.user_id = ?
     `).all(req.session.userId).map(a => {
-        const varianten = db.prepare('SELECT * FROM artikel_varianten WHERE artikel_id = ?').all(a.id);
-        const konzentrationen = [...new Set(varianten.map(v => v.konzentration))];
-        return { ...a, konzentrationen, preis: Math.min(...varianten.map(v => v.preis)) };
+        const konzList = db.prepare('SELECT * FROM artikel_konzentrationen WHERE artikel_id = ? ORDER BY id').all(a.id);
+        const firstKonz = konzList[0] || {};
+        const varianten = [];
+        for (const kz of konzList) {
+            const vars = db.prepare('SELECT * FROM artikel_varianten WHERE konzentration_id = ?').all(kz.id);
+            for (const v of vars) {
+                varianten.push({ ...v, konzentration: kz.konzentration, bild_url: kz.bild_url });
+            }
+        }
+        const konzentrationen = konzList.map(kz => kz.konzentration);
+        return {
+            ...a,
+            beschreibung: firstKonz.beschreibung || '',
+            bild_url: firstKonz.bild_url || null,
+            konzentrationen,
+            preis: varianten.length ? Math.min(...varianten.map(v => v.preis)) : 0
+        };
     });
     res.json(items);
 });
