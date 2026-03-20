@@ -87,21 +87,22 @@ async function ladeAdminKategorien() {
 }
 
 async function artikelHinzufuegen() {
-    const kat_id = document.getElementById('admin-kat').value;
-    const name   = document.getElementById('admin-name').value.trim();
-    const marke  = document.getElementById('admin-marke').value.trim();
-    const desc   = document.getElementById('admin-desc').value.trim();
-    const preis  = parseFloat(document.getElementById('admin-preis').value);
-    const konz   = document.getElementById('admin-konz').value || 'Eau de Parfum';
+    const kat_id      = document.getElementById('admin-kat').value;
+    const name        = document.getElementById('admin-name').value.trim();
+    const marke       = document.getElementById('admin-marke').value.trim();
+    const duftfamilie = document.getElementById('admin-duft').value.trim();
+    const geschlecht  = document.getElementById('admin-geschlecht').value;
 
-    if (!kat_id || !name || !preis) return alert('Pflichtfelder ausfüllen!');
+    if (!kat_id || !name) return alert('Kategorie und Name sind Pflichtfelder!');
 
     const res = await fetch('/api/admin/artikel', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kategorie_id: parseInt(kat_id), name, marke, beschreibung: desc, preis, konzentration: konz })
+        body: JSON.stringify({ kategorie_id: parseInt(kat_id), name, marke, duftfamilie, geschlecht })
     }).then(r => r.json());
 
-    ['admin-name', 'admin-marke', 'admin-desc', 'admin-preis'].forEach(id =>
+    if (res.fehler) return alert(res.fehler);
+
+    ['admin-name', 'admin-marke', 'admin-duft'].forEach(id =>
         document.getElementById(id).value = ''
     );
     await ladeAdminArtikel();

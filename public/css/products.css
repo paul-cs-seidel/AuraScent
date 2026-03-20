@@ -225,9 +225,10 @@
 
 .karte-actions {
     display:     flex;
-    align-items: stretch;
+    align-items: center;
     gap:         0.6rem;
     overflow:    visible;
+    height:      44px;
 }
 
 /* ── MEHR-KARTE ──────────────────────────────────────────────── */
@@ -692,13 +693,33 @@
 
 /* Modal responsive */
 @media (max-width: 900px) {
-    .pm-hero      { flex-direction: column; gap: 1.5rem; padding: 0.5rem 1.5rem 1.5rem; }
-    .pm-hero-img  { flex: none; width: 100%; max-width: 360px; }
+    .pm-hero         { gap: 1.5rem; padding: 0.5rem 1.5rem 1.5rem; }
+    .pm-hero-img     { flex: 0 0 40%; }
+    .pm-hero-name    { font-size: 1.5rem; }
+    .pm-hero-desc    { font-size: 0.85rem; }
+    .pm-detail-row   { font-size: 0.78rem; }
+    .pm-hero-preis   { font-size: 1.1rem; }
     .pm-grid-section { padding: 1.5rem; }
-    .pm-grid      { grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+    .pm-grid         { grid-template-columns: repeat(2, 1fr); gap: 1rem; }
     .pm-grid .produkt-karte { padding: 1rem; }
+    .karte-actions:has(.merge-expanded:not(.hidden)) .herz-btn { display: none; }
 }
-@media (max-width: 480px) {
-    .pm-grid      { grid-template-columns: 1fr; }
-    .pm-hero-img  { max-width: 100%; }
+@media (max-width: 600px) {
+    .pm-hero         { gap: 1rem; padding: 0.5rem 1rem 1.5rem; }
+    .pm-hero-img     { flex: 0 0 35%; }
+    .pm-hero-img-main { aspect-ratio: 3 / 4; border-radius: 12px; }
+    .pm-hero-thumbs  { display: none; }
+    .pm-hero-name    { font-size: 1.25rem; }
+    .pm-hero-marke   { font-size: 0.65rem; }
+    .pm-hero-desc    { font-size: 0.8rem; margin-bottom: 0.6rem; }
+    .pm-hero-details { margin-bottom: 0.8rem; padding-top: 0.5rem; }
+    .pm-detail-row   { font-size: 0.72rem; padding: 0.2rem 0; }
+    .pm-hero-preis   { font-size: 1rem; margin-bottom: 0.6rem; }
+    .pm-grid         { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .pm-grid .produkt-karte { padding: 0.75rem; }
+}
+@media (max-width: 400px) {
+    .pm-hero-img     { flex: 0 0 30%; }
+    .pm-hero-name    { font-size: 1.1rem; }
+    .pm-grid         { grid-template-columns: 1fr; }
 }

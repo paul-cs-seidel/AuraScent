@@ -1191,3 +1191,23 @@ function sucheNavigiere(artikelId) {
     schliesseSearch();
     openProduktModal(artikelId);
 }
+
+// ── NAV SCROLL FADE INDICATOR ─────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+    const navLinks = document.getElementById('nav-links');
+    const navFade  = document.getElementById('nav-fade');
+    const wrap     = navLinks?.closest('.nav-links-wrap');
+    if (!navLinks || !navFade || !wrap) return;
+
+    function updateFade() {
+        const atEnd = navLinks.scrollLeft + navLinks.clientWidth >= navLinks.scrollWidth - 2;
+        navFade.classList.toggle('hidden', atEnd);
+        const mask = atEnd ? 'none' : 'linear-gradient(to right, black 88%, transparent 100%)';
+        wrap.style.maskImage = mask;
+        wrap.style.webkitMaskImage = mask;
+    }
+
+    navLinks.addEventListener('scroll', updateFade, { passive: true });
+    window.addEventListener('resize', updateFade);
+    setTimeout(updateFade, 200);
+});

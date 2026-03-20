@@ -21,14 +21,30 @@
 
 .logo { font-size: 1rem; font-weight: 600; color: var(--ink); white-space: nowrap; }
 
+.nav-links-wrap {
+    flex:                1;
+    overflow:            hidden;
+    mask-image:          linear-gradient(to right, black 88%, transparent 100%);
+    -webkit-mask-image:  linear-gradient(to right, black 88%, transparent 100%);
+}
+
 .nav-links {
     display:         flex;
     gap:             0.25rem;
-    flex:            1;
     overflow-x:      auto;
     scrollbar-width: none;
 }
 .nav-links::-webkit-scrollbar { display: none; }
+
+.nav-fade {
+    display:        flex;
+    align-items:    center;
+    color:          var(--ink-soft);
+    padding:        0 0.3rem;
+    flex-shrink:    0;
+    transition:     opacity 0.25s ease;
+}
+.nav-fade.hidden { opacity: 0; pointer-events: none; }
 
 .nav-link {
     font-size:     0.78rem;

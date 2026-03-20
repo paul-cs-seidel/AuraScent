@@ -286,10 +286,20 @@ function erstelleFeatureCarousel() {
 function fcSlide(dir) {
     const track = document.querySelector('.fc-track');
     if (!track) return;
-    const card = track.querySelector('.fc-card');
-    if (!card) return;
-    const cardW = card.offsetWidth + 20;
-    track.scrollBy({ left: dir * cardW, behavior: 'smooth' });
+    const cards = track.querySelectorAll('.fc-card');
+    if (!cards.length) return;
+
+    const gap      = parseFloat(getComputedStyle(track).gap) || 24;
+    const cardW    = cards[0].offsetWidth + gap;
+    const scrollNow = track.scrollLeft;
+    const maxScroll = track.scrollWidth - track.clientWidth;
+
+    // Find closest card index
+    let idx = Math.round(scrollNow / cardW);
+    idx = Math.max(0, Math.min(idx + dir, cards.length - 1));
+
+    const target = Math.min(idx * cardW, maxScroll);
+    track.scrollTo({ left: target, behavior: 'smooth' });
 }
 
 // ── PASST PERFEKT ACCORDION ───────────────────────────────────

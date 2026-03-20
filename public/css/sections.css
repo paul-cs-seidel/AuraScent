@@ -651,7 +651,7 @@
 
 .fc-card {
     position:          relative;
-    flex:              0 0 calc(33.333% - 16px);
+    flex:              0 0 calc((100% - 48px) / 3);
     min-height:        620px;
     border-radius:     24px;
     overflow:          hidden;
@@ -779,6 +779,7 @@
     justify-content: space-between;
     margin-top:      1.4rem;
     padding-top:     1rem;
+    padding-bottom:  2.5rem;
     border-top:      1px solid rgba(255,255,255,0.06);
 }
 .fc-prod-konz { display: flex; gap: 6px; }
@@ -886,11 +887,25 @@
     margin-top:      1.25rem;
 }
 
+/* ── RESPONSIVE FEATURE CARDS ────────────────────────────────── */
+@media (max-width: 1024px) {
+    .fc-card { flex: 0 0 calc((100% - 24px) / 2); min-height: 540px; }
+}
+@media (max-width: 700px) {
+    .fc-card              { flex: 0 0 100%; min-height: 480px; }
+    .fc-section-title     { font-size: 2rem; }
+    .fc-card-title        { font-size: 1.4rem; }
+    .fc-card-text         { padding: 1.6rem 1.6rem 0; }
+    .fc-prod-body         { padding: 1rem 1.6rem 2.5rem; }
+    .fc-card-lab          { padding: 0 1.6rem 2.5rem; }
+    .feature-carousel-section { margin-top: 3rem; }
+}
+
 /* ── PASST PERFEKT ACCORDION ───────────────────────────────── */
 .passt-section {
     max-width: var(--max);
     margin:    5rem auto 0;
-    padding:   0 var(--pad);
+    padding:   0 var(--pad) 4rem;
 }
 .passt-title {
     font-size:      2.8rem;
@@ -905,10 +920,10 @@
     overflow:              hidden;
     display:               grid;
     grid-template-columns: 1fr 1fr;
-    min-height:            580px;
+    height:                580px;
 }
 @media (max-width: 768px) {
-    .passt-card  { grid-template-columns: 1fr; }
+    .passt-card  { grid-template-columns: 1fr; height: 580px; }
     .passt-right { display: none; }
 }
 .passt-left {
@@ -916,6 +931,7 @@
     flex-direction:  column;
     padding:         2.5rem 2.5rem 2.5rem 3rem;
     justify-content: center;
+    overflow:        hidden;
 }
 .passt-item { border-bottom: 1px solid rgba(0,0,0,0.08); }
 .passt-item:first-child { border-top: 1px solid rgba(0,0,0,0.08); }
@@ -976,6 +992,9 @@
     justify-content: center;
     background:      var(--bg);
     transition:      background 0.5s ease;
+}
+@media (max-width: 768px) {
+    .passt-right { display: none !important; }
 }
 .passt-right img {
     position:   absolute;

@@ -268,17 +268,107 @@
 
 @media (max-width: 768px) {
     .slideshow-section { padding: 2rem 0 1.5rem; }
-    .slideshow-track   { height: auto; min-height: 420px; }
+    .slideshow-track   { height: auto; min-height: 480px; }
     .slide             { width: calc(100% - 3rem); border-radius: 22px; }
     .slide-prev        { transform: translateX(calc(-100% - 0.75rem)) scale(0.92); }
     .slide-next        { transform: translateX(calc(100% + 0.75rem)) scale(0.92); }
-    .slide-card        { flex-direction: column; border-radius: 22px; }
-    .slide-image       { width: 100%; height: 200px; padding: 1.5rem; }
-    .slide-info        { padding: 1.25rem 1.5rem 1.5rem; }
-    .slide-name        { font-size: 1.7rem; }
-    .slide-desc        { font-size: 0.85rem; margin-bottom: 1rem; }
-    .slide-noten       { margin-bottom: 1.25rem; padding: 0.7rem 0.9rem; }
-    .note-label        { min-width: 4.5rem; }
+
+    .slide-card {
+        position:      relative;
+        border-radius: 22px;
+        min-height:    480px;
+        display:       grid;
+        grid-template-columns: 1fr;
+        grid-template-rows:    1fr;
+    }
+
+    .slide-image {
+        position:    absolute;
+        inset:       0;
+        width:       100%;
+        height:      100%;
+        padding:     0;
+        z-index:     0;
+    }
+    .slide-image img {
+        width:      100%;
+        height:     100%;
+        object-fit: cover;
+    }
+
+    .slide-info {
+        position:              relative;
+        z-index:               1;
+        width:                 100%;
+        padding:               1.5rem;
+        display:               grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows:    auto 1fr auto;
+        gap:                   0;
+        background:            linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.1) 40%, rgba(0,0,0,0.45) 100%);
+        color:                 #fff;
+    }
+
+    /* Top left: Name */
+    .slide-marke {
+        grid-column: 1;
+        grid-row:    1;
+        color:       rgba(255,255,255,0.8);
+        align-self:  start;
+    }
+    .slide-name {
+        grid-column: 1;
+        grid-row:    2;
+        font-size:   1.6rem;
+        color:       #fff;
+        align-self:  start;
+    }
+
+    /* Top right: Description */
+    .slide-desc {
+        grid-column:   2;
+        grid-row:      1 / 3;
+        font-size:     0.78rem;
+        color:         rgba(255,255,255,0.85);
+        align-self:    start;
+        text-align:    right;
+        margin-bottom: 0;
+        padding-left:  1rem;
+    }
+
+    /* Bottom left: Noten */
+    .slide-noten {
+        grid-column:  1;
+        grid-row:     3;
+        align-self:   end;
+        background:   rgba(255,255,255,0.12);
+        border:       1px solid rgba(255,255,255,0.15);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        margin-bottom: 0;
+        max-width:     none;
+    }
+    .note-label { color: rgba(255,255,255,0.6); min-width: 4.5rem; }
+    .note-value { color: #fff; }
+
+    /* Bottom right: Kaufen */
+    .slide-preis {
+        position:    static;
+        grid-column: 2;
+        grid-row:    3;
+        align-self:  end;
+        justify-self: end;
+        color:       #fff;
+        margin-bottom: 0.5rem;
+    }
+    .slide-buy {
+        position:     static;
+        grid-column:  2;
+        grid-row:     3;
+        align-self:   end;
+        justify-self: end;
+    }
+
     .slideshow-play    { width: 36px; height: 36px; }
     .slideshow-dots    { padding: 10px 14px; gap: 10px; }
 }

@@ -19,7 +19,14 @@
 <header id="main-header">
     <nav class="header-nav">
         <a href="#" class="logo">AuraScent</a>
-        <div class="nav-links" id="nav-links"></div>
+        <div class="nav-links-wrap">
+            <div class="nav-links" id="nav-links"></div>
+        </div>
+        <div class="nav-fade" id="nav-fade">
+            <svg width="7" height="12" viewBox="0 0 7 12" fill="none">
+                <path d="M1 1l5 5-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </div>
         <div class="header-actions">
             <button class="search-btn" id="search-btn" onclick="toggleSearch()">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -214,17 +221,14 @@
                         <select id="admin-kat" class="admin-input"><option value="">Kategorie wählen</option></select>
                         <input id="admin-name"  class="admin-input" placeholder="Name">
                         <input id="admin-marke"  class="admin-input" placeholder="Marke">
-                        <input id="admin-desc"  class="admin-input" placeholder="Beschreibung">
-                        <input id="admin-preis" class="admin-input" type="number" step="0.01" placeholder="Preis">
-                        <select id="admin-konz" class="admin-input">
-                            <option value="Eau de Toilette">Eau de Toilette</option>
-                            <option value="Eau de Parfum" selected>Eau de Parfum</option>
-                            <option value="Parfum">Parfum</option>
-                            <option value="Elixir">Elixir</option>
-                            <option value="Extrait de Parfum">Extrait de Parfum</option>
+                        <input id="admin-duft"  class="admin-input" placeholder="Duftfamilie">
+                        <select id="admin-geschlecht" class="admin-input">
+                            <option value="Herren">Herren</option>
+                            <option value="Damen">Damen</option>
+                            <option value="Unisex" selected>Unisex</option>
                         </select>
                     </div>
-                    <button class="btn-primary" onclick="artikelHinzufuegen()">Artikel hinzufügen</button>
+                    <button class="btn-primary" onclick="artikelHinzufuegen()">Artikel anlegen</button>
                 </div>
                 <div id="admin-artikel-liste"></div>
             </div>

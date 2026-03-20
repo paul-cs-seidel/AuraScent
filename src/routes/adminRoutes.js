@@ -52,38 +52,28 @@ router.put('/artikel/:id', (req, res) => {
     res.json({ erfolg: true });
 });
 
-// Artikel hinzufügen (generiert automatisch Konzentration + Varianten)
+// Artikel anlegen (nur Grunddaten – Konzentrationen + Varianten über Detail-View)
 router.post('/artikel', (req, res) => {
-    const { kategorie_id, name, marke, beschreibung, preis, konzentration } = req.body;
-    if (!kategorie_id || !name || !preis)
-        return res.status(400).json({ fehler: 'kategorie_id, name und preis erforderlich' });
+    const { kategorie_id, name, marke, duftfamilie, geschlecht } = req.body;
+    if (!kategorie_id || !name)
+        return res.status(400).json({ fehler: 'kategorie_id und name erforderlich' });
 
     if (typeof name !== 'string' || name.length > 255)
         return res.status(400).json({ fehler: 'Ungültiger Artikelname' });
-    if (typeof preis !== 'number' || isNaN(preis) || preis <= 0 || preis > 99999)
-        return res.status(400).json({ fehler: 'Ungültiger Preis' });
-    if (beschreibung && (typeof beschreibung !== 'string' || beschreibung.length > 1000))
-        return res.status(400).json({ fehler: 'Ungültige Beschreibung' });
 
     const kat = db.prepare('SELECT id FROM kategorien WHERE id = ?').get(kategorie_id);
     if (!kat) return res.status(404).json({ fehler: 'Kategorie nicht gefunden' });
 
-    const konz = (typeof konzentration === 'string' && konzentration) ? konzentration : 'Eau de Parfum';
-
     try {
         const { lastInsertRowid: id } = db.prepare(
             'INSERT INTO artikel (kategorie_id,name,marke,duftfamilie,geschlecht) VALUES (?,?,?,?,?)'
-        ).run(kategorie_id, name.trim(), (marke || '').trim(), '', 'Unisex');
-
-        const { lastInsertRowid: kid } = db.prepare(
-            'INSERT INTO artikel_konzentrationen (artikel_id,konzentration,beschreibung) VALUES (?,?,?)'
-        ).run(id, konz, (beschreibung || '').trim());
-
-        const mlOptionen = ['30ml', '50ml', '100ml'];
-        const insV = db.prepare('INSERT INTO artikel_varianten (konzentration_id,ml,preis,bestand) VALUES (?,?,?,?)');
-        for (const ml of mlOptionen) {
-            insV.run(kid, ml, preis, 10);
-        }
+        ).run(
+            kategorie_id,
+            name.trim(),
+            (marke || '').trim(),
+            (duftfamilie || '').trim(),
+            geschlecht || 'Unisex'
+        );
 
         res.json({ erfolg: true, id });
     } catch (err) {
