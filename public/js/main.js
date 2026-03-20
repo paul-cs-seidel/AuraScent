@@ -318,6 +318,7 @@ function pmExpandFull() {
     modal.classList.remove('pm-peek');
     modal.classList.add('pm-full');
     document.getElementById('pm-grid-section').classList.remove('hidden');
+    document.getElementById('pm-bar-title').textContent = 'Alle Parfüms';
     pmPopulateGrid();
 }
 
@@ -330,6 +331,11 @@ function pmToPeek() {
     document.getElementById('pm-grid-section').classList.add('hidden');
     document.getElementById('pm-grid').innerHTML = '';
     document.getElementById('pm-scroll').scrollTo({ top: 0 });
+    // Restore product name
+    if (aktuellesModalArtikelId) {
+        const a = findeArtikel(aktuellesModalArtikelId);
+        if (a) document.getElementById('pm-bar-title').textContent = a.name;
+    }
 }
 
 function pmPopulateGrid() {
@@ -368,6 +374,7 @@ function pmFilterKat(kat, btn) {
     const container = document.getElementById('pm-grid-cats');
     container.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
     if (btn) btn.classList.add('active');
+    document.getElementById('pm-bar-title').textContent = kat === 'alle' ? 'Alle Parfüms' : kat;
     pmPopulateGrid();
 }
 
@@ -487,6 +494,272 @@ document.addEventListener('keydown', (e) => {
             closeProduktModal();
         }
     }
+});
+
+// ── INFO MODAL ────────────────────────────────────────────────
+const infoSeiten = {
+    agb: {
+        titel: 'AGB',
+        inhalt: `
+            <h3>Allgemeine Geschäftsbedingungen</h3>
+            <p>Stand: März 2026</p>
+            <h3>§ 1 Geltungsbereich</h3>
+            <p>Diese Allgemeinen Geschäftsbedingungen gelten für alle Bestellungen, die über den Online-Shop AuraScent getätigt werden. Mit Ihrer Bestellung akzeptieren Sie diese AGB.</p>
+            <h3>§ 2 Vertragsschluss</h3>
+            <p>Die Darstellung der Produkte im Shop stellt kein rechtlich bindendes Angebot dar. Durch Klicken auf „Zur Kasse" geben Sie eine verbindliche Bestellung ab. Der Vertrag kommt zustande, wenn wir Ihre Bestellung per E-Mail bestätigen.</p>
+            <h3>§ 3 Preise &amp; Zahlung</h3>
+            <p>Alle Preise sind Endpreise inkl. gesetzlicher MwSt. Versandkosten werden gesondert ausgewiesen. Wir akzeptieren Kreditkarte, PayPal, Klarna und Banküberweisung.</p>
+            <h3>§ 4 Lieferung</h3>
+            <p>Die Lieferung erfolgt innerhalb Deutschlands in 2–4 Werktagen, innerhalb der EU in 5–8 Werktagen. Lieferung an Packstationen ist möglich.</p>
+            <h3>§ 5 Widerrufsrecht</h3>
+            <p>Sie haben das Recht, binnen 14 Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen. Zur Wahrung der Frist genügt die rechtzeitige Absendung des Widerrufs.</p>
+        `
+    },
+    datenschutz: {
+        titel: 'Datenschutz',
+        inhalt: `
+            <h3>Datenschutzerklärung</h3>
+            <p>Der Schutz Ihrer persönlichen Daten ist uns wichtig. Diese Datenschutzerklärung informiert Sie über Art, Umfang und Zweck der Erhebung personenbezogener Daten.</p>
+            <h3>Verantwortlicher</h3>
+            <p>AuraScent GmbH, Duftstraße 12, 50667 Köln. E-Mail: datenschutz@aurascent.de</p>
+            <h3>Erhobene Daten</h3>
+            <p>Wir erheben Daten, die Sie uns beim Kauf, bei der Registrierung oder Kontaktaufnahme mitteilen: Name, E-Mail, Adresse, Zahlungsinformationen.</p>
+            <h3>Cookies</h3>
+            <p>Unsere Website verwendet technisch notwendige Cookies für den Warenkorb und die Sitzungsverwaltung. Analyse-Cookies werden nur mit Ihrer Einwilligung gesetzt.</p>
+            <h3>Ihre Rechte</h3>
+            <p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch gemäß DSGVO.</p>
+        `
+    },
+    impressum: {
+        titel: 'Impressum',
+        inhalt: `
+            <h3>Impressum</h3>
+            <p><strong>AuraScent GmbH</strong><br>Duftstraße 12<br>50667 Köln<br>Deutschland</p>
+            <p><strong>Geschäftsführer:</strong> Max Duftmann</p>
+            <p><strong>Handelsregister:</strong> Amtsgericht Köln, HRB 123456</p>
+            <p><strong>USt-IdNr.:</strong> DE123456789</p>
+            <p><strong>Kontakt:</strong><br>Telefon: +49 221 123 456 0<br>E-Mail: info@aurascent.de</p>
+            <p><strong>Streitschlichtung:</strong> Die Europäische Kommission stellt eine Plattform zur Online-Streitbeilegung bereit.</p>
+        `
+    },
+    duftberatung: {
+        titel: 'Duftberatung',
+        inhalt: `
+            <h3>Persönliche Duftberatung</h3>
+            <p>Sie wissen nicht, welcher Duft zu Ihnen passt? Unsere Duftexperten beraten Sie gerne – kostenlos und unverbindlich.</p>
+            <h3>So funktioniert's</h3>
+            <ul>
+                <li>Füllen Sie unser kurzes Duftprofil-Quiz aus</li>
+                <li>Erhalten Sie personalisierte Empfehlungen</li>
+                <li>Bestellen Sie Proben Ihrer Favoriten</li>
+            </ul>
+            <h3>Kontakt</h3>
+            <p>E-Mail: beratung@aurascent.de<br>Telefon: +49 221 123 456 1<br>Montag–Freitag, 9–18 Uhr</p>
+        `
+    },
+    rueckgabe: {
+        titel: 'Rückgabe',
+        inhalt: `
+            <h3>Rückgabe &amp; Umtausch</h3>
+            <p>Zufriedenheit ist uns wichtig. Sie können ungeöffnete Produkte innerhalb von 30 Tagen zurücksenden.</p>
+            <h3>Voraussetzungen</h3>
+            <ul>
+                <li>Originalverpackung ungeöffnet und unbeschädigt</li>
+                <li>Kaufbeleg oder Bestellnummer vorhanden</li>
+                <li>Rücksendung innerhalb von 30 Tagen nach Erhalt</li>
+            </ul>
+            <h3>Ablauf</h3>
+            <p>Kontaktieren Sie unseren Kundenservice per E-Mail an retoure@aurascent.de. Sie erhalten ein kostenloses Rücksende-Etikett. Die Erstattung erfolgt innerhalb von 5–7 Werktagen nach Eingang.</p>
+        `
+    },
+    versand: {
+        titel: 'Versand',
+        inhalt: `
+            <h3>Versandinformationen</h3>
+            <h3>Lieferzeiten</h3>
+            <ul>
+                <li><strong>Deutschland:</strong> 2–4 Werktage</li>
+                <li><strong>Österreich &amp; Schweiz:</strong> 3–5 Werktage</li>
+                <li><strong>EU:</strong> 5–8 Werktage</li>
+            </ul>
+            <h3>Versandkosten</h3>
+            <ul>
+                <li><strong>Deutschland:</strong> Kostenloser Versand ab 50 €, sonst 4,95 €</li>
+                <li><strong>Österreich &amp; Schweiz:</strong> 6,95 €, ab 75 € kostenlos</li>
+                <li><strong>EU:</strong> 9,95 €, ab 100 € kostenlos</li>
+            </ul>
+            <h3>Versandpartner</h3>
+            <p>Wir versenden mit DHL und DPD. Sendungsverfolgung erhalten Sie per E-Mail nach Versand.</p>
+        `
+    },
+    kontakt: {
+        titel: 'Kontakt',
+        inhalt: `
+            <h3>Kontaktieren Sie uns</h3>
+            <p>Wir freuen uns über Ihre Nachricht!</p>
+            <h3>Kundenservice</h3>
+            <p><strong>E-Mail:</strong> info@aurascent.de<br><strong>Telefon:</strong> +49 221 123 456 0<br><strong>Montag–Freitag:</strong> 9–18 Uhr<br><strong>Samstag:</strong> 10–14 Uhr</p>
+            <h3>Adresse</h3>
+            <p>AuraScent GmbH<br>Duftstraße 12<br>50667 Köln<br>Deutschland</p>
+        `
+    },
+    cookies: {
+        titel: 'Cookies',
+        inhalt: `
+            <h3>Cookie-Richtlinie</h3>
+            <p>Wir verwenden Cookies, um Ihnen das beste Einkaufserlebnis zu bieten.</p>
+            <h3>Notwendige Cookies</h3>
+            <p>Diese Cookies sind für den Betrieb des Shops erforderlich (Warenkorb, Sitzung, Anmeldung).</p>
+            <h3>Analyse-Cookies</h3>
+            <p>Mit Ihrer Zustimmung setzen wir Cookies ein, um die Nutzung unserer Website zu analysieren und zu verbessern.</p>
+            <h3>Einstellungen</h3>
+            <p>Sie können Ihre Cookie-Einstellungen jederzeit über die Browser-Einstellungen anpassen oder bestimmte Cookies deaktivieren.</p>
+        `
+    },
+    'ueber-uns': {
+        titel: 'Über uns',
+        inhalt: `
+            <h3>Über AuraScent</h3>
+            <p>AuraScent wurde 2024 in Köln gegründet – aus Leidenschaft für Düfte, die mehr sind als nur ein Accessoire.</p>
+            <h3>Unsere Mission</h3>
+            <p>Wir glauben, dass der richtige Duft Selbstbewusstsein verleiht und Erinnerungen schafft. Deshalb kuratieren wir nur Parfüms, die uns wirklich überzeugen – von etablierten Häusern bis zu aufstrebenden Nischen-Marken.</p>
+            <h3>Qualität &amp; Authentizität</h3>
+            <p>Alle unsere Produkte sind 100 % Originale, direkt von autorisierten Distributoren bezogen. Kein Graumarkt, keine Fälschungen – garantiert.</p>
+        `
+    },
+    nachhaltigkeit: {
+        titel: 'Nachhaltigkeit',
+        inhalt: `
+            <h3>Nachhaltigkeit bei AuraScent</h3>
+            <p>Wir arbeiten aktiv daran, unseren ökologischen Fußabdruck zu minimieren.</p>
+            <h3>Verpackung</h3>
+            <p>Wir verwenden recycelte und recycelbare Versandmaterialien. Auf unnötiges Plastik verzichten wir vollständig.</p>
+            <h3>Versand</h3>
+            <p>Alle Sendungen innerhalb Deutschlands werden klimaneutral mit DHL GoGreen versendet.</p>
+            <h3>Partner</h3>
+            <p>Wir bevorzugen Marken, die auf nachhaltige Inhaltsstoffe und faire Produktionsbedingungen setzen.</p>
+        `
+    }
+};
+
+function openInfoModal(key) {
+    const seite = infoSeiten[key];
+    if (!seite) return;
+
+    const modal    = document.getElementById('info-modal');
+    const backdrop = document.getElementById('info-backdrop');
+    const inner    = document.getElementById('info-inner');
+
+    document.getElementById('info-bar-title').textContent = seite.titel;
+    document.getElementById('info-body').innerHTML = seite.inhalt;
+    document.getElementById('info-scroll').scrollTo(0, 0);
+
+    modal.classList.remove('hidden');
+    backdrop.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+
+    inner.style.transition = 'none';
+    inner.style.transform  = 'translateY(100%)';
+    inner.getBoundingClientRect();
+    inner.style.transition = 'transform 0.5s cubic-bezier(.22,1,.36,1)';
+    inner.style.transform  = 'translateY(0)';
+}
+
+function closeInfoModal() {
+    const modal    = document.getElementById('info-modal');
+    const backdrop = document.getElementById('info-backdrop');
+    const inner    = document.getElementById('info-inner');
+
+    inner.style.transition = 'transform 0.35s var(--ease)';
+    inner.style.transform  = 'translateY(100%)';
+    backdrop.style.transition = 'opacity 0.3s ease';
+    backdrop.style.opacity    = '0';
+    setTimeout(() => {
+        modal.classList.add('hidden');
+        backdrop.classList.add('hidden');
+        inner.style.transition = '';
+        inner.style.transform  = '';
+        backdrop.style.transition = '';
+        backdrop.style.opacity    = '';
+        document.body.style.overflow = '';
+    }, 350);
+}
+
+// Backdrop + Escape für Info-Modal
+document.addEventListener('click', (e) => {
+    if (e.target.id === 'info-backdrop') closeInfoModal();
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        const m = document.getElementById('info-modal');
+        if (m && !m.classList.contains('hidden')) closeInfoModal();
+    }
+});
+
+// Info-Modal Drag
+document.addEventListener('DOMContentLoaded', () => {
+    const handle = document.getElementById('info-drag-handle');
+    if (!handle) return;
+
+    let startY = 0, currentY = 0, isDragging = false, baseH = 0;
+
+    handle.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.modal-bar-close')) return;
+        isDragging = true;
+        startY = e.clientY;
+        currentY = 0;
+        const inner = document.getElementById('info-inner');
+        baseH = inner.getBoundingClientRect().height;
+        handle.setPointerCapture(e.pointerId);
+        inner.style.transition = 'none';
+        inner.style.height = baseH + 'px';
+        e.preventDefault();
+    });
+
+    handle.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const delta = e.clientY - startY;
+        currentY = delta;
+        const inner    = document.getElementById('info-inner');
+        const backdrop = document.getElementById('info-backdrop');
+        if (delta > 0) {
+            inner.style.transform = `translateY(${delta}px)`;
+            inner.style.height = baseH + 'px';
+            backdrop.style.opacity = String(Math.max(0, 1 - delta / 300));
+        } else {
+            const rubber = Math.abs(delta) * 0.3;
+            inner.style.transform = 'translateY(0)';
+            inner.style.height = (baseH + rubber) + 'px';
+        }
+    });
+
+    handle.addEventListener('pointerup', () => {
+        if (!isDragging) return;
+        isDragging = false;
+        const inner    = document.getElementById('info-inner');
+        const backdrop = document.getElementById('info-backdrop');
+        inner.style.transition = 'transform 0.5s cubic-bezier(.22,1,.36,1), height 0.5s cubic-bezier(.22,1,.36,1)';
+        backdrop.style.transition = 'opacity 0.3s ease';
+        backdrop.style.opacity = '';
+
+        if (currentY > 100) {
+            inner.style.height = baseH + 'px';
+            closeInfoModal();
+        } else {
+            inner.style.height = baseH + 'px';
+            inner.style.transform = 'translateY(0)';
+            setTimeout(() => { inner.style.height = ''; }, 500);
+        }
+    });
+
+    handle.addEventListener('pointercancel', () => {
+        isDragging = false;
+        const inner = document.getElementById('info-inner');
+        inner.style.transition = 'transform 0.3s var(--ease), height 0.3s var(--ease)';
+        inner.style.transform  = 'translateY(0)';
+        inner.style.height = '';
+        document.getElementById('info-backdrop').style.opacity = '';
+    });
 });
 
 // ── WARENKORB DRAG ────────────────────────────────────────────

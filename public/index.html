@@ -327,6 +327,25 @@
     </section>
 
     <div id="kategorien-container" class="kategorien-wrapper"></div>
+<!-- ── INFO-SEITE MODAL ──────────────────────────────────────────── -->
+<div id="info-backdrop" class="info-backdrop hidden"></div>
+<div id="info-modal" class="info-modal hidden">
+    <div class="info-inner" id="info-inner">
+        <div class="info-scroll" id="info-scroll">
+            <div class="modal-bar" id="info-drag-handle">
+                <div class="modal-bar-grab"><div class="modal-bar-pill"></div></div>
+                <div class="modal-bar-content">
+                    <h2 class="modal-bar-title" id="info-bar-title"></h2>
+                    <button class="modal-bar-close" onclick="closeInfoModal()">
+                        <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="info-body" id="info-body"></div>
+        </div>
+    </div>
+</div>
+
 </main>
 
 <!-- ── FOOTER ──────────────────────────────────────────────────── -->
@@ -348,26 +367,26 @@
             </div>
             <div class="footer-col">
                 <h4>Service</h4>
-                <a href="#">Versand</a>
-                <a href="#">Rückgabe</a>
-                <a href="#">Duftberatung</a>
-                <a href="#">Kontakt</a>
+                <a href="#" onclick="event.preventDefault();openInfoModal('versand')">Versand</a>
+                <a href="#" onclick="event.preventDefault();openInfoModal('rueckgabe')">Rückgabe</a>
+                <a href="#" onclick="event.preventDefault();openInfoModal('duftberatung')">Duftberatung</a>
+                <a href="#" onclick="event.preventDefault();openInfoModal('kontakt')">Kontakt</a>
             </div>
             <div class="footer-col">
                 <h4>Unternehmen</h4>
-                <a href="#">Über uns</a>
-                <a href="#">Nachhaltigkeit</a>
-                <a href="#">Impressum</a>
-                <a href="#">Datenschutz</a>
+                <a href="#" onclick="event.preventDefault();openInfoModal('ueber-uns')">Über uns</a>
+                <a href="#" onclick="event.preventDefault();openInfoModal('nachhaltigkeit')">Nachhaltigkeit</a>
+                <a href="#" onclick="event.preventDefault();openInfoModal('impressum')">Impressum</a>
+                <a href="#" onclick="event.preventDefault();openInfoModal('datenschutz')">Datenschutz</a>
             </div>
         </div>
     </div>
     <div class="footer-bottom">
         <span>© 2026 AuraScent. Alle Rechte vorbehalten.</span>
         <div class="footer-bottom-links">
-            <a href="#">AGB</a>
-            <a href="#">Datenschutz</a>
-            <a href="#">Cookies</a>
+            <a href="#" onclick="event.preventDefault();openInfoModal('agb')">AGB</a>
+            <a href="#" onclick="event.preventDefault();openInfoModal('datenschutz')">Datenschutz</a>
+            <a href="#" onclick="event.preventDefault();openInfoModal('cookies')">Cookies</a>
         </div>
     </div>
 </footer>

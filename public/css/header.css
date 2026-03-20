@@ -47,7 +47,7 @@
     color:       var(--blue) !important;
 }
 
-.header-actions { display: flex; align-items: center; }
+.header-actions { display: flex; align-items: center; gap: 0.25rem; }
 
 /* ── SEARCH ──────────────────────────────────────────────────── */
 .search-btn {
@@ -197,7 +197,6 @@
     transition:    background 0.15s;
     font-size:     0.78rem;
     font-weight:   500;
-    margin-right:  0.25rem;
 }
 .user-btn:hover   { background: rgba(0,0,0,0.05); box-shadow: var(--shadow-inset); }
 .user-btn-active  { color: var(--blue); }

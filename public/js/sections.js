@@ -144,6 +144,7 @@ function fcProductCard(artikel, eyebrow, bg) {
         eyebrow,
         title: artikel.name,
         bg: bg || '#1D1D1F',
+        artikelId: artikel.id,
         isProduct: true,
         productHTML: `
             <div class="fc-prod-body">
@@ -155,16 +156,6 @@ function fcProductCard(artikel, eyebrow, bg) {
                     <div class="fc-prod-preis">ab € ${artikel.preis.toFixed(2)}</div>
                 </div>
             </div>
-        `,
-        expandHTML: `
-            <div class="fc-expand-eyebrow">${escapeHtml(eyebrow)}</div>
-            <h2 class="fc-expand-title">${escapeHtml(artikel.name)}</h2>
-            <p class="fc-expand-desc">${escapeHtml(artikel.beschreibung || '')}</p>
-            <div class="fc-expand-meta">
-                <span class="fc-expand-marke">${escapeHtml(artikel.marke || '')}</span>
-                <span class="fc-expand-preis">ab € ${artikel.preis.toFixed(2)}</span>
-            </div>
-            <div class="fc-expand-konz">${(artikel.konzentrationen || []).map(k => `<span class="konz-pill">${escapeHtml(konzKurz(k))}</span>`).join('')}</div>
         `
     };
 }
@@ -202,22 +193,6 @@ function erstelleFeatureCarousel() {
                         <div class="fc-lab-preis">ab € ${a2.preis.toFixed(2)}</div>
                     </div>
                 </div>
-            `,
-            expandHTML: `
-                <div class="fc-expand-eyebrow">Gegensätze ziehen sich an</div>
-                <h2 class="fc-expand-title">Blumige Eleganz trifft aquatische Frische.</h2>
-                <p class="fc-expand-desc">Zwei Welten treffen aufeinander: die zarten Blütenakkorde der femininen Parfümerie und die kühlen, ozeanischen Kompositionen – ein faszinierendes Spannungsfeld.</p>
-                <div class="fc-expand-duo">
-                    <div class="fc-expand-duo-item">
-                        <div class="fc-expand-duo-name">${escapeHtml(a1.marke)} – ${escapeHtml(a1.name)}</div>
-                        <div class="fc-expand-duo-preis">ab € ${a1.preis.toFixed(2)}</div>
-                    </div>
-                    <div class="fc-expand-duo-vs">vs</div>
-                    <div class="fc-expand-duo-item">
-                        <div class="fc-expand-duo-name">${escapeHtml(a2.marke)} – ${escapeHtml(a2.name)}</div>
-                        <div class="fc-expand-duo-preis">ab € ${a2.preis.toFixed(2)}</div>
-                    </div>
-                </div>
             `
         });
     }
@@ -227,27 +202,7 @@ function erstelleFeatureCarousel() {
         title: 'Beyond\nMainstream.',
         bg: '#0A0A12',
         isVideo: true,
-        videoSrc: '/videos/perfume-niche.mp4',
-        expandHTML: `
-            <div class="fc-expand-eyebrow">Niche Fragrance</div>
-            <h2 class="fc-expand-title">Beyond Mainstream.</h2>
-            <p class="fc-expand-desc">Entdecke exklusive Kreationen jenseits des Mainstreams – für Individualisten und Liebhaber außergewöhnlicher Kompositionen.</p>
-            <div class="fc-expand-video" data-video-toggle>
-                <video
-                    src="/videos/perfume-niche.mp4"
-                    muted autoplay loop playsinline
-                    preload="metadata"
-                ></video>
-                <div class="video-sound-hint">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5">
-                        <path d="M11 5L6 9H2v6h4l5 4V5z"/>
-                        <line x1="23" y1="9" x2="17" y2="15"/>
-                        <line x1="17" y1="9" x2="23" y2="15"/>
-                    </svg>
-                    <span>Für Ton klicken</span>
-                </div>
-            </div>
-        `
+        videoSrc: '/videos/perfume-niche.mp4'
     });
 
     const bo = alleKategorien[0]?.artikel[7];
@@ -277,6 +232,15 @@ function erstelleFeatureCarousel() {
 
         const titleLines = c.title.split('\n').join('<br>');
 
+        const plusBtn = c.artikelId
+            ? `<button class="fc-card-plus" onclick="openProduktModal(${c.artikelId})" aria-label="Mehr anzeigen">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <circle cx="10" cy="10" r="9.5" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>
+                        <path d="M10 5v10M5 10h10" stroke="rgba(255,255,255,0.9)" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                </button>`
+            : '';
+
         return `
             <div class="fc-card" style="background:${safeColor(c.bg)}" data-fc-index="${i}">
                 <div class="fc-card-text">
@@ -284,12 +248,7 @@ function erstelleFeatureCarousel() {
                     <h3 class="fc-card-title">${titleLines}</h3>
                 </div>
                 ${visualHTML}
-                <button class="fc-card-plus" onclick="openFeatureCard(${i})" aria-label="Mehr anzeigen">
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <circle cx="10" cy="10" r="9.5" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>
-                        <path d="M10 5v10M5 10h10" stroke="rgba(255,255,255,0.9)" stroke-width="1.5" stroke-linecap="round"/>
-                    </svg>
-                </button>
+                ${plusBtn}
             </div>`;
     }).join('');
 
@@ -306,7 +265,6 @@ function erstelleFeatureCarousel() {
         </div>
     `;
 
-    window._fcExpandData = cards.map(c => c.expandHTML);
     return section;
 }
 
@@ -317,52 +275,6 @@ function fcSlide(dir) {
     if (!card) return;
     const cardW = card.offsetWidth + 20;
     track.scrollBy({ left: dir * cardW, behavior: 'smooth' });
-}
-
-function openFeatureCard(index) {
-    const html = window._fcExpandData?.[index];
-    if (!html) return;
-
-    let overlay = document.getElementById('fc-overlay');
-    if (!overlay) {
-        overlay = document.createElement('div');
-        overlay.id = 'fc-overlay';
-        overlay.className = 'fc-overlay hidden';
-        overlay.innerHTML = `
-            <div class="fc-overlay-inner">
-                <button class="fc-overlay-close" onclick="closeFeatureCard()">
-                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                        <path d="M2 2l14 14M16 2L2 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                </button>
-                <div class="fc-overlay-content"></div>
-            </div>
-        `;
-        document.body.appendChild(overlay);
-    }
-
-    overlay.querySelector('.fc-overlay-content').innerHTML = html;
-    overlay.classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
-
-    overlay.querySelectorAll('[data-video-toggle]').forEach(wrap => {
-        const vid = wrap.querySelector('video');
-        const hint = wrap.querySelector('.video-sound-hint');
-        if (!vid) return;
-        wrap.style.cursor = 'pointer';
-        wrap.addEventListener('click', () => {
-            vid.muted = !vid.muted;
-            if (hint) hint.classList.toggle('is-muted', vid.muted);
-        });
-    });
-}
-
-function closeFeatureCard() {
-    const overlay = document.getElementById('fc-overlay');
-    if (overlay) {
-        overlay.classList.add('hidden');
-        document.body.style.overflow = '';
-    }
 }
 
 // ── PASST PERFEKT ACCORDION ───────────────────────────────────

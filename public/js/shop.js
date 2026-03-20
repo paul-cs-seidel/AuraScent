@@ -412,7 +412,7 @@ function openGridAll() {
     inner.style.transition = 'none';
     inner.style.transform  = 'translateY(100%)';
     inner.getBoundingClientRect();
-    inner.style.transition = 'transform 0.4s cubic-bezier(.34,1.56,.64,1)';
+    inner.style.transition = 'transform 0.5s cubic-bezier(.22,1,.36,1)';
     inner.style.transform  = 'translateY(0)';
 
     applyGridFilter();
@@ -448,6 +448,16 @@ function applyGridFilter() {
     grid.innerHTML = '';
     items.forEach(a => grid.appendChild(erstelleKarte(a, a._katSlug)));
     document.getElementById('filter-count').textContent = `${items.length} Parfüm${items.length !== 1 ? 's' : ''}`;
+
+    // Update title based on active filter
+    const titleEl = document.getElementById('grid-overlay-title');
+    if (gridFilter.duftfamilie !== 'alle') {
+        titleEl.textContent = gridFilter.duftfamilie;
+    } else if (gridFilter.geschlecht !== 'alle') {
+        titleEl.textContent = gridFilter.geschlecht;
+    } else {
+        titleEl.textContent = 'Alle Parfüms';
+    }
 }
 
 function closeGrid() {
