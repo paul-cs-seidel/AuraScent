@@ -15,16 +15,15 @@ router.get('/', (req, res) => {
 
     const result = wk.map(item => {
         const v = db.prepare(`
-            SELECT v.*, a.name as artikel_name, a.beschreibung, a.id as artikel_id, k.groessen_typ
+            SELECT v.*, a.name as artikel_name, a.marke, a.beschreibung, a.id as artikel_id, a.bild_url as artikel_bild_url
             FROM artikel_varianten v
             JOIN artikel a ON a.id = v.artikel_id
-            JOIN kategorien k ON k.id = a.kategorie_id
             WHERE v.id = ?
         `).get(item.variante_id);
         if (!v) return null;
         const geschwister = db.prepare(
-            'SELECT id, groesse FROM artikel_varianten WHERE artikel_id = ? AND farbe = ?'
-        ).all(v.artikel_id, v.farbe);
+            'SELECT id, ml FROM artikel_varianten WHERE artikel_id = ? AND konzentration = ?'
+        ).all(v.artikel_id, v.konzentration);
         return { ...v, menge: item.menge, geschwister };
     }).filter(Boolean);
 
@@ -67,8 +66,8 @@ router.patch('/', (req, res) => {
     saveAndRespond(req, res, { erfolg: true });
 });
 
-// Größe ändern (Variante tauschen)
-router.put('/groesse', (req, res) => {
+// Variante tauschen (ml wechseln)
+router.put('/variante', (req, res) => {
     const { variante_id, neue_variante_id } = req.body;
     if (!variante_id || !neue_variante_id)
         return res.status(400).json({ fehler: 'variante_id und neue_variante_id erforderlich' });

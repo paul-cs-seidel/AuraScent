@@ -1,5 +1,5 @@
 const { Router } = require('express');
-const { db, GROESSEN_MAP } = require('../database');
+const { db, ML_OPTIONEN, KONZENTRATIONEN } = require('../database');
 const { istAdmin } = require('../middleware/authMiddleware');
 
 const router = Router();
@@ -9,7 +9,7 @@ router.use(istAdmin);
 // Alle Artikel (mit Varianten-Anzahl und Min-Preis)
 router.get('/artikel', (req, res) => {
     const artikel = db.prepare(`
-        SELECT a.*, k.name as kategorie_name, k.groessen_typ,
+        SELECT a.*, k.name as kategorie_name,
                (SELECT COUNT(*) FROM artikel_varianten WHERE artikel_id = a.id) as varianten_count,
                (SELECT MIN(preis) FROM artikel_varianten WHERE artikel_id = a.id) as preis
         FROM artikel a
@@ -20,7 +20,7 @@ router.get('/artikel', (req, res) => {
 
 // Artikel hinzufügen (generiert automatisch Varianten)
 router.post('/artikel', (req, res) => {
-    const { kategorie_id, name, beschreibung, preis, farben } = req.body;
+    const { kategorie_id, name, marke, beschreibung, preis, konzentration } = req.body;
     if (!kategorie_id || !name || !preis)
         return res.status(400).json({ fehler: 'kategorie_id, name und preis erforderlich' });
 
@@ -31,25 +31,20 @@ router.post('/artikel', (req, res) => {
     if (beschreibung && (typeof beschreibung !== 'string' || beschreibung.length > 1000))
         return res.status(400).json({ fehler: 'Ungültige Beschreibung' });
 
-    const hexRegex = /^#[0-9A-Fa-f]{6}$/;
-    const colors = (Array.isArray(farben) && farben.length) ? farben : ['#CCCCCC'];
-    if (!colors.every(f => typeof f === 'string' && hexRegex.test(f)))
-        return res.status(400).json({ fehler: 'Ungültiges Farbformat (erwartet #RRGGBB)' });
-
-    const kat = db.prepare('SELECT groessen_typ FROM kategorien WHERE id = ?').get(kategorie_id);
+    const kat = db.prepare('SELECT id FROM kategorien WHERE id = ?').get(kategorie_id);
     if (!kat) return res.status(404).json({ fehler: 'Kategorie nicht gefunden' });
+
+    const konz = (typeof konzentration === 'string' && konzentration) ? konzentration : 'Eau de Parfum';
 
     try {
         const { lastInsertRowid: id } = db.prepare(
-            'INSERT INTO artikel (kategorie_id,name,beschreibung) VALUES (?,?,?)'
-        ).run(kategorie_id, name.trim(), (beschreibung || '').trim());
+            'INSERT INTO artikel (kategorie_id,name,marke,beschreibung) VALUES (?,?,?,?)'
+        ).run(kategorie_id, name.trim(), (marke || '').trim(), (beschreibung || '').trim());
 
-        const groessen = GROESSEN_MAP[kat.groessen_typ] || ['One Size'];
-        const insV = db.prepare('INSERT INTO artikel_varianten (artikel_id,farbe,groesse,preis,bestand) VALUES (?,?,?,?,?)');
-        for (const farbe of colors) {
-            for (const groesse of groessen) {
-                insV.run(id, farbe, groesse, preis, 10);
-            }
+        const mlOptionen = ['30ml', '50ml', '100ml'];
+        const insV = db.prepare('INSERT INTO artikel_varianten (artikel_id,konzentration,ml,preis,bestand) VALUES (?,?,?,?,?)');
+        for (const ml of mlOptionen) {
+            insV.run(id, konz, ml, preis, 10);
         }
 
         res.json({ erfolg: true, id });

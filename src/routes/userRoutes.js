@@ -27,8 +27,8 @@ router.get('/wishlist', istEingeloggt, (req, res) => {
         WHERE w.user_id = ?
     `).all(req.session.userId).map(a => {
         const varianten = db.prepare('SELECT * FROM artikel_varianten WHERE artikel_id = ?').all(a.id);
-        const farben = [...new Set(varianten.map(v => v.farbe))];
-        return { ...a, farben, preis: Math.min(...varianten.map(v => v.preis)) };
+        const konzentrationen = [...new Set(varianten.map(v => v.konzentration))];
+        return { ...a, konzentrationen, preis: Math.min(...varianten.map(v => v.preis)) };
     });
     res.json(items);
 });

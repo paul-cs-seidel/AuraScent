@@ -46,10 +46,10 @@ router.post('/', (req, res) => {
             ).run(userId, new Date().toISOString().split('T')[0], gesamt);
 
             const ins = db.prepare(
-                'INSERT INTO bestellung_artikel (bestellung_id,variante_id,artikel_name,farbe,groesse,preis,menge) VALUES (?,?,?,?,?,?,?)'
+                'INSERT INTO bestellung_artikel (bestellung_id,variante_id,artikel_name,konzentration,ml,preis,menge) VALUES (?,?,?,?,?,?,?)'
             );
             for (const p of positionen) {
-                ins.run(bid, p.v.id, p.v.artikel_name, p.v.farbe, p.v.groesse, p.v.preis, p.menge);
+                ins.run(bid, p.v.id, p.v.artikel_name, p.v.konzentration, p.v.ml, p.v.preis, p.menge);
             }
 
             return bid;

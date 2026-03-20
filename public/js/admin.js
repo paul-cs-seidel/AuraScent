@@ -63,22 +63,23 @@ async function ladeAdminKategorien() {
 async function artikelHinzufuegen() {
     const kat_id = document.getElementById('admin-kat').value;
     const name   = document.getElementById('admin-name').value.trim();
+    const marke  = document.getElementById('admin-marke').value.trim();
     const desc   = document.getElementById('admin-desc').value.trim();
     const preis  = parseFloat(document.getElementById('admin-preis').value);
-    const farbe  = document.getElementById('admin-farbe').value.trim() || '#CCCCCC';
+    const konz   = document.getElementById('admin-konz').value || 'Eau de Parfum';
 
     if (!kat_id || !name || !preis) return alert('Pflichtfelder ausfüllen!');
 
     await fetch('/api/admin/artikel', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kategorie_id: parseInt(kat_id), name, beschreibung: desc, preis, farben: [farbe] })
+        body: JSON.stringify({ kategorie_id: parseInt(kat_id), name, marke, beschreibung: desc, preis, konzentration: konz })
     });
 
-    ['admin-name', 'admin-desc', 'admin-preis', 'admin-farbe'].forEach(id =>
+    ['admin-name', 'admin-marke', 'admin-desc', 'admin-preis'].forEach(id =>
         document.getElementById(id).value = ''
     );
     await ladeAdminArtikel();
-    alert('✅ Artikel hinzugefügt! Seite neu laden um ihn im Shop zu sehen.');
+    alert('Artikel hinzugefügt! Seite neu laden um ihn im Shop zu sehen.');
 }
 
 async function artikelLoeschen(id) {
@@ -137,7 +138,7 @@ async function ladeAdminOrders() {
                         <td>${b.datum}</td>
                         <td>€ ${b.gesamt.toFixed(2)}</td>
                         <td style="font-size:0.78rem;color:var(--ink-soft)">
-                            ${b.artikel.map(a => `${escapeHtml(a.artikel_name)}${a.groesse ? ' (' + escapeHtml(a.groesse) + ')' : ''} ×${a.menge}`).join(', ')}
+                            ${b.artikel.map(a => `${escapeHtml(a.artikel_name)}${a.konzentration ? ' (' + escapeHtml(a.konzentration) + ')' : ''}${a.ml ? ' ' + escapeHtml(a.ml) : ''} ×${a.menge}`).join(', ')}
                         </td>
                     </tr>
                 `).join('')}

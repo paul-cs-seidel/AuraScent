@@ -7,14 +7,21 @@ const db = new Database('shop.db');
 // Fremdschlüssel aktivieren
 db.pragma('foreign_keys = ON');
 
-// ── MIGRATION: alte Tabellen entfernen falls nötig ─────────────
-const hasVarianten = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='artikel_varianten'").get();
-if (!hasVarianten) {
+// ── MIGRATION: Parfüm-Schema erkennen ──────────────────────────
+const hasKonz = db.prepare("SELECT COUNT(*) as c FROM pragma_table_info('artikel_varianten') WHERE name='konzentration'").get();
+if (!hasKonz || hasKonz.c === 0) {
     db.exec('DROP TABLE IF EXISTS bestellung_artikel');
     db.exec('DROP TABLE IF EXISTS bestellungen');
     db.exec('DROP TABLE IF EXISTS wishlist');
+    db.exec('DROP TABLE IF EXISTS artikel_varianten');
     db.exec('DROP TABLE IF EXISTS artikel');
     db.exec('DROP TABLE IF EXISTS kategorien');
+}
+
+// ── MIGRATION: geschlecht-Spalte hinzufügen ────────────────────
+const hasGeschlecht = db.prepare("SELECT COUNT(*) as c FROM pragma_table_info('artikel') WHERE name='geschlecht'").get();
+if (hasGeschlecht && hasGeschlecht.c === 0) {
+    try { db.exec("ALTER TABLE artikel ADD COLUMN geschlecht TEXT NOT NULL DEFAULT 'Unisex'"); } catch(e) {}
 }
 
 // ── TABELLEN ───────────────────────────────────────────────────
@@ -22,7 +29,6 @@ db.exec(`CREATE TABLE IF NOT EXISTS kategorien (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     name            TEXT NOT NULL,
     slug            TEXT NOT NULL UNIQUE,
-    groessen_typ    TEXT NOT NULL DEFAULT 'kleidung',
     highlight_titel TEXT,
     highlight_text  TEXT,
     highlight_farbe TEXT
@@ -32,19 +38,26 @@ db.exec(`CREATE TABLE IF NOT EXISTS artikel (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     kategorie_id INTEGER NOT NULL,
     name         TEXT NOT NULL,
+    marke        TEXT NOT NULL DEFAULT '',
     beschreibung TEXT,
+    duftfamilie  TEXT,
+    geschlecht   TEXT NOT NULL DEFAULT 'Unisex',
+    kopfnoten    TEXT,
+    herznoten    TEXT,
+    basisnoten   TEXT,
+    bild_url     TEXT,
     FOREIGN KEY (kategorie_id) REFERENCES kategorien(id)
 )`);
 
 db.exec(`CREATE TABLE IF NOT EXISTS artikel_varianten (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    artikel_id INTEGER NOT NULL,
-    farbe      TEXT NOT NULL,
-    groesse    TEXT NOT NULL,
-    preis      REAL NOT NULL,
-    bestand    INTEGER NOT NULL DEFAULT 10,
-    bild_url   TEXT,
-    UNIQUE(artikel_id, farbe, groesse),
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    artikel_id    INTEGER NOT NULL,
+    konzentration TEXT NOT NULL,
+    ml            TEXT NOT NULL,
+    preis         REAL NOT NULL,
+    bestand       INTEGER NOT NULL DEFAULT 10,
+    bild_url      TEXT,
+    UNIQUE(artikel_id, konzentration, ml),
     FOREIGN KEY (artikel_id) REFERENCES artikel(id) ON DELETE CASCADE
 )`);
 
@@ -70,8 +83,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS bestellung_artikel (
     bestellung_id INTEGER NOT NULL,
     variante_id   INTEGER,
     artikel_name  TEXT NOT NULL,
-    farbe         TEXT,
-    groesse       TEXT,
+    konzentration TEXT,
+    ml            TEXT,
     preis         REAL NOT NULL,
     menge         INTEGER NOT NULL,
     FOREIGN KEY (bestellung_id) REFERENCES bestellungen(id),
@@ -87,12 +100,9 @@ db.exec(`CREATE TABLE IF NOT EXISTS wishlist (
     FOREIGN KEY (artikel_id) REFERENCES artikel(id) ON DELETE CASCADE
 )`);
 
-// ── GRÖßEN-MAPPING ────────────────────────────────────────────
-const GROESSEN_MAP = {
-    kleidung:        ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
-    schuhe:          ['37', '38', '39', '40', '41', '42', '43', '44', '45', '46', '47', '48'],
-    einheitsgroesse: ['One Size']
-};
+// ── ML-OPTIONEN & KONZENTRATIONEN ──────────────────────────────
+const ML_OPTIONEN = ['30ml', '50ml', '75ml', '100ml', '150ml', '200ml'];
+const KONZENTRATIONEN = ['Eau de Cologne', 'Eau de Toilette', 'Eau de Parfum', 'Parfum', 'Elixir'];
 
 // ── PASSWORT HELPERS ───────────────────────────────────────────
 function hashPassword(password) {
@@ -104,4 +114,4 @@ function verifyPassword(password, hash, salt) {
     return crypto.createHash('sha256').update(password + salt).digest('hex') === hash;
 }
 
-module.exports = { db, hashPassword, verifyPassword, GROESSEN_MAP };
+module.exports = { db, hashPassword, verifyPassword, ML_OPTIONEN, KONZENTRATIONEN };

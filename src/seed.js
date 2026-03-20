@@ -1,85 +1,320 @@
-const { db, hashPassword, GROESSEN_MAP } = require('./database');
+const { db, hashPassword, ML_OPTIONEN, KONZENTRATIONEN } = require('./database');
 
 function seed() {
     const anzahl = db.prepare('SELECT COUNT(*) as c FROM kategorien').get();
     if (anzahl.c > 0) return;
 
-    const insK = db.prepare('INSERT INTO kategorien (name,slug,groessen_typ,highlight_titel,highlight_text,highlight_farbe) VALUES (?,?,?,?,?,?)');
-    const insA = db.prepare('INSERT INTO artikel (kategorie_id,name,beschreibung) VALUES (?,?,?)');
-    const insV = db.prepare('INSERT INTO artikel_varianten (artikel_id,farbe,groesse,preis,bestand) VALUES (?,?,?,?,?)');
+    const insK = db.prepare('INSERT INTO kategorien (name,slug,highlight_titel,highlight_text,highlight_farbe) VALUES (?,?,?,?,?)');
+    const insA = db.prepare('INSERT INTO artikel (kategorie_id,name,marke,beschreibung,duftfamilie,geschlecht,kopfnoten,herznoten,basisnoten,bild_url) VALUES (?,?,?,?,?,?,?,?,?,?)');
+    const insV = db.prepare('INSERT INTO artikel_varianten (artikel_id,konzentration,ml,preis,bestand,bild_url) VALUES (?,?,?,?,?,?)');
 
-    function addArtikel(katId, groessenTyp, name, beschreibung, preis, farben) {
-        const aid = insA.run(katId, name, beschreibung).lastInsertRowid;
-        const groessen = GROESSEN_MAP[groessenTyp] || ['One Size'];
-        for (const farbe of farben) {
-            for (const groesse of groessen) {
-                insV.run(aid, farbe, groesse, preis, 10);
+    /**
+     * addParfum(katId, data)
+     * data: { name, marke, beschreibung, duftfamilie, geschlecht, kopf, herz, basis,
+     *         varianten: [{ konz, mls: { '50ml': preis, ... }, bild: 'url' }] }
+     * Varianten-level bild: jede Konzentration kann ihr eigenes Bild haben.
+     * Artikel-level bild_url = erstes verfügbares Variantenbild (Fallback für Karte).
+     */
+    function addParfum(katId, d) {
+        // Erstes Variantenbild als Artikel-Standardbild
+        const erstBild = d.varianten.find(v => v.bild)?.bild || d.bild || null;
+        const aid = insA.run(katId, d.name, d.marke, d.beschreibung, d.duftfamilie || '', d.geschlecht || 'Unisex', d.kopf || '', d.herz || '', d.basis || '', erstBild).lastInsertRowid;
+        for (const v of d.varianten) {
+            for (const [ml, preis] of Object.entries(v.mls)) {
+                insV.run(aid, v.konz, ml, preis, 10, v.bild || null);
             }
         }
         return aid;
     }
 
-    // T-Shirts
-    const ts = insK.run('T-Shirts','tshirts','kleidung','Essentials. Neu gedacht.','Zeitlose Basics aus Bio-Baumwolle – gefertigt für jeden Tag.','#F5F0E8').lastInsertRowid;
-    addArtikel(ts,'kleidung','Classic White','Reines Weiß, luftig und leicht',19.99,['#F5F5F0','#E8E8E0']);
-    addArtikel(ts,'kleidung','Midnight Black','Slim-Fit in tiefem Schwarz',22.99,['#1C1C1E','#2C2C2E']);
-    addArtikel(ts,'kleidung','Ocean Blue','Entspannter Fit, lebendige Farbe',22.99,['#6BA3C8','#4A80A8','#8ABCD8']);
-    addArtikel(ts,'kleidung','Sage Green','Sanftes Grün aus Öko-Baumwolle',24.99,['#8FAF86','#6A9060','#B0C8A8']);
-    addArtikel(ts,'kleidung','Dusty Rose','Zarter Rosaton, oversized Schnitt',24.99,['#D4948A','#C07870','#E4B0A8']);
-    addArtikel(ts,'kleidung','Vintage Wash','Used-Look mit weichem Griff',27.99,['#B8A888','#987858','#D4C4A4']);
-    addArtikel(ts,'kleidung','Stripe Essential','Klassische Streifen, moderne Passform',29.99,['#4A5A7A','#F5F5F0']);
+    // ═══════════════════════════════════════════════════════════
+    // 1. BESTSELLER
+    // ═══════════════════════════════════════════════════════════
+    const bs = insK.run('Bestseller','bestseller','Die Ikonen der Parfümerie.','Die meistverkauften und beliebtesten Düfte aller Zeiten.','#F5F0E8').lastInsertRowid;
 
-    // Hosen
-    const ho = insK.run('Hosen','hosen','kleidung','Hosen für jeden Anlass.','Von der Jeans bis zum Leinenbeige – gefertigt für jede Situation.','#EEF0F5').lastInsertRowid;
-    addArtikel(ho,'kleidung','Slim Jeans Indigo','Klassische Slim-Fit, Indigo-Waschung',59.99,['#3A4A6A','#5A6A8A','#2A3A5A']);
-    addArtikel(ho,'kleidung','Wide Leg Jeans','Weiter Schnitt, lässiger Look',69.99,['#6A7A9A','#4A5A7A']);
-    addArtikel(ho,'kleidung','Black Skinny','Eng anliegend, vielseitig kombinierbar',54.99,['#1C1C1E']);
-    addArtikel(ho,'kleidung','Chino Sand','Leichter Chino, sanftes Beige',49.99,['#D4C4A0','#C4B490','#E4D4B0']);
-    addArtikel(ho,'kleidung','Cargo Olive','Praktische Cargohose, Olivgrün',64.99,['#7A8A68','#5A6A48','#9AAA88']);
-    addArtikel(ho,'kleidung','Jogger Anthrazit','Komfortabler Jogger für jeden Tag',44.99,['#5A5A60','#3A3A40','#7A7A80']);
-    addArtikel(ho,'kleidung','Linen Trousers','Luftige Leinenhose für warme Tage',59.99,['#E0D4BC','#C8BC9C','#D8C8A4']);
+    addParfum(bs, { name:'Sauvage', marke:'Dior', beschreibung:'Frisch, würzig und magnetisch – der Duft der Wildnis.', duftfamilie:'Aromatisch Fougère', geschlecht:'Herren', kopf:'Bergamotte, Pfeffer', herz:'Sichuan-Pfeffer, Lavendel, Geranie', basis:'Ambroxan, Zedernholz, Labdanum', farbe:'#2A3A5A', bild:'https://cdn.flaconi.net/media/catalog/product/3/3/3348901520195-1_c_live.jpeg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':81,'60ml':114,'100ml':144}},{konz:'Eau de Parfum',mls:{'60ml':110,'100ml':157}},{konz:'Parfum',mls:{'60ml':145,'100ml':190}},{konz:'Elixir',mls:{'60ml':184,'100ml':230}}] });
 
-    // Jacken
-    const ja = insK.run('Jacken','jacken','kleidung','Die perfekte Jacke. Für jede Saison.','Von leichtem Bomber bis zum wärmenden Parka.','#EEF0F5').lastInsertRowid;
-    addArtikel(ja,'kleidung','Down Parka','Warmer Daunenparker für den Winter',149.99,['#1C1C1E','#2A3A5A','#3A2A1A']);
-    addArtikel(ja,'kleidung','Denim Jacket','Klassische Jeansjacke, ungebleicht',89.99,['#5A7AAA','#3A5A8A','#7A9ACA']);
-    addArtikel(ja,'kleidung','Bomber Sage','Leichter Bomber in Salbeigrün',99.99,['#8A9A80','#6A7A60','#AABAA0']);
-    addArtikel(ja,'kleidung','Trench Camel','Eleganter Trenchcoat in Camel',139.99,['#C8A870','#A88850','#E8C890']);
-    addArtikel(ja,'kleidung','Fleece Grey','Weiche Fleece-Jacke für kühle Tage',74.99,['#A0A0AA','#808088','#C0C0C8']);
-    addArtikel(ja,'kleidung','Rain Jacket Navy','Wasserdichte Regenjacke',119.99,['#2A3A5A','#1A2A4A','#3A4A6A']);
-    addArtikel(ja,'kleidung','Overshirt Rust','Hemd-Jacke in warmem Rostrot',84.99,['#C0603A','#A04A28','#D07050']);
+    addParfum(bs, { name:'Bleu de Chanel', marke:'Chanel', beschreibung:'Elegant, holzig und tiefgründig – für den Mann mit Haltung.', duftfamilie:'Holzig Aromatisch', geschlecht:'Herren', kopf:'Zitrone, Minze, Pink Pepper', herz:'Iso E Super, Jasmin, Grapefruit', basis:'Zedernholz, Sandelholz, Vetiver', farbe:'#1A2A4A', bild:'https://cdn.flaconi.net/media/catalog/product/3/1/3145891073508-1_c_live.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':96,'100ml':135,'150ml':170}},{konz:'Eau de Parfum',mls:{'50ml':108,'100ml':152,'150ml':189}},{konz:'Parfum',mls:{'50ml':120,'100ml':168}}] });
 
-    // Schuhe
-    const sc = insK.run('Schuhe','schuhe','schuhe','Dein nächster Schritt.','Sneaker, Chelsea-Boots und mehr.','#F0F0F0').lastInsertRowid;
-    addArtikel(sc,'schuhe','White Leather Sneaker','Cleaner Leder-Sneaker, zeitloser Look',89.99,['#F5F5F0','#E5E5E0']);
-    addArtikel(sc,'schuhe','Chunky Runner','Voluminöser Runner in Schwarz',99.99,['#1C1C1E','#2C2C2E','#3A3A3E']);
-    addArtikel(sc,'schuhe','Low-Top Canvas','Leichter Canvas-Sneaker',59.99,['#F0EEE8','#E0DED8','#D0CECC']);
-    addArtikel(sc,'schuhe','Chelsea Boot Brown','Klassischer Chelsea-Boot',119.99,['#7A5A3A','#5A3A1A','#9A7A5A']);
-    addArtikel(sc,'schuhe','Platform Loafer','Erhöhter Loafer in Hellbraun',94.99,['#C4A070','#A48050','#E4C090']);
-    addArtikel(sc,'schuhe','Sock Runner','Ultraleichter Sock-Runner',79.99,['#9A9AA0','#7A7A80','#BABAC0']);
-    addArtikel(sc,'schuhe','Desert Boot Sand','Klassischer Desert-Boot',84.99,['#D4C4A0','#C4B490','#E4D4B0']);
+    addParfum(bs, { name:'Aventus', marke:'Creed', beschreibung:'Der Duft des Erfolgs – fruchtig, rauchig, königlich.', duftfamilie:'Fruchtig Chypre', geschlecht:'Herren', kopf:'Ananas, Bergamotte, Schwarze Johannisbeere, Apfel', herz:'Birke, Jasmin, Patchouli', basis:'Moschus, Eichenmoos, Ambergris, Vanille', farbe:'#3A4A3A', bild:'https://cdn.flaconi.net/media/catalog/product/3/5/3508440000651_c.jpeg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'50ml':305,'100ml':440}}] });
 
-    // Caps & Hüte
-    const ca = insK.run('Caps & Hüte','caps','einheitsgroesse','Kopfbedeckungen. Neu definiert.','Von Snapback bis Bucket-Hat – für jeden Look.','#E8F0F5').lastInsertRowid;
-    addArtikel(ca,'einheitsgroesse','Snapback Navy','Klassischer Snapback, verstellbar',29.99,['#2A3A5A','#1A2A4A','#3A4A6A']);
-    addArtikel(ca,'einheitsgroesse','Dad Hat Beige','Entspannter Dad-Hat',24.99,['#D4C4A0','#C4B490','#E4D4B0']);
-    addArtikel(ca,'einheitsgroesse','Bucket Hat Black','Trendiger Bucket-Hat',27.99,['#1C1C1E','#2C2C2E']);
-    addArtikel(ca,'einheitsgroesse','Fitted Cap Olive','Strukturierte Fitted Cap',34.99,['#7A8A68','#5A6A48','#9AAA88']);
-    addArtikel(ca,'einheitsgroesse','Beanie Charcoal','Weiche Strickmütze',19.99,['#4A4A50','#2A2A30','#6A6A70']);
-    addArtikel(ca,'einheitsgroesse','Baseball Cap White','Cleaner Baseball-Cap',24.99,['#F5F5F0','#E5E5E0']);
-    addArtikel(ca,'einheitsgroesse','Trucker Cap Rust','Netz-Trucker in Rostrot',29.99,['#C0603A','#A04A28','#D07050']);
+    addParfum(bs, { name:'Baccarat Rouge 540', marke:'Maison Francis Kurkdjian', beschreibung:'Sinnlich, ätherisch und unverwechselbar.', duftfamilie:'Amber Blumig', geschlecht:'Unisex', kopf:'Safran, Jasmin', herz:'Amberholz, Zedernholz', basis:'Amber, Moschus, Fir Resin', farbe:'#C8505A', bild:'https://cdn.flaconi.net/media/catalog/product/3/7/3700559608654-1_c_live.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'35ml':195,'70ml':310,'200ml':540}},{konz:'Extrait de Parfum',mls:{'35ml':280,'70ml':430,'200ml':720}}] });
 
-    // Pullover
-    const pu = insK.run('Pullover','pullover','kleidung','Wärme, die man spürt.','Weiche Strickpullover und Hoodies für jede Jahreszeit.','#F0EEF5').lastInsertRowid;
-    addArtikel(pu,'kleidung','Crewneck Grey','Klassischer Crewneck, weich und warm',49.99,['#9A9AA0','#7A7A80','#BABAC0']);
-    addArtikel(pu,'kleidung','Hoodie Black','Oversized Hoodie mit Kängurutasche',59.99,['#1C1C1E','#2C2C2E']);
-    addArtikel(pu,'kleidung','Knit Sweater Cream','Feiner Strickpullover in Creme',69.99,['#E8DEC8','#D8CEB8','#F8EED8']);
-    addArtikel(pu,'kleidung','Quarter Zip Navy','Sportlicher Quarter-Zip',54.99,['#2A3A5A','#1A2A4A']);
-    addArtikel(pu,'kleidung','Cardigan Sage','Offener Cardigan in Salbeigrün',74.99,['#8A9A80','#6A7A60','#AABAA0']);
-    addArtikel(pu,'kleidung','Hoodie Dusty Rose','Weicher Hoodie in Rosa',59.99,['#D4948A','#C07870','#E4B0A8']);
-    addArtikel(pu,'kleidung','Turtleneck Camel','Rollkragenpullover in Camel',79.99,['#C8A870','#A88850','#E8C890']);
+    addParfum(bs, { name:'La Vie Est Belle', marke:'Lancôme', beschreibung:'Das Leben ist schön – ein Iris-Gourmand-Klassiker.', duftfamilie:'Gourmand Blumig', geschlecht:'Damen', kopf:'Schwarze Johannisbeere, Birne', herz:'Iris, Jasmin, Orangenblüte', basis:'Patchouli, Vanille, Praline, Tonkabohne', farbe:'#D4A0B0', bild:'https://cdn.flaconi.net/media/catalog/product/3/6/3605532612690-1_live.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':72,'50ml':99,'75ml':125,'100ml':145}},{konz:'Parfum',mls:{'50ml':130,'100ml':175}}] });
 
-    console.log('✅ Seed: Kategorien + Artikel + Varianten eingefügt');
+    addParfum(bs, { name:'Coco Mademoiselle', marke:'Chanel', beschreibung:'Modern, feminin und selbstbewusst.', duftfamilie:'Orientalisch Blumig', geschlecht:'Damen', kopf:'Orange, Bergamotte, Grapefruit', herz:'Rose, Jasmin, Litschi', basis:'Patchouli, Vetiver, Vanille, Weißer Moschus', farbe:'#E8C8A0', bild:'https://cdn.flaconi.net/media/catalog/product/3/1/3145891165203-1_c_live.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':96,'100ml':135}},{konz:'Eau de Parfum',mls:{'35ml':87,'50ml':114,'100ml':160,'200ml':228}}] });
+
+    addParfum(bs, { name:'Acqua di Giò', marke:'Giorgio Armani', beschreibung:'Mittelmeer in einem Flakon – frisch und zeitlos.', duftfamilie:'Aquatisch Aromatisch', geschlecht:'Herren', kopf:'Limette, Zitrone, Bergamotte, Jasmin', herz:'Koriander, Rosmarin, Jasmin, Pfirsich', basis:'Zedernholz, Patchouli, Moschus, Amber', farbe:'#7AAAC8', bild:'https://cdn.flaconi.net/media/catalog/product/3/3/3360372058878_c.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':55,'50ml':75,'100ml':100,'200ml':135}},{konz:'Eau de Parfum',mls:{'40ml':80,'75ml':110,'125ml':140}}] });
+
+    addParfum(bs, { name:'Black Opium', marke:'Yves Saint Laurent', beschreibung:'Der süchtig machende Kaffeeduft – dunkel und verführerisch.', duftfamilie:'Gourmand Orientalisch', geschlecht:'Damen', kopf:'Pink Pepper, Birne, Orange', herz:'Kaffee, Jasmin, Bittermandelöl', basis:'Vanille, Patchouli, Zedernholz, Kaschmir', farbe:'#2A1A2A', bild:'https://cdn.flaconi.net/media/catalog/product/3/3/3365440787858-1_c_live.jpeg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':65,'50ml':92,'90ml':130}},{konz:'Parfum',mls:{'50ml':115,'90ml':160}}] });
+
+    // ═══════════════════════════════════════════════════════════
+    // 2. SÜSSE DÜFTE
+    // ═══════════════════════════════════════════════════════════
+    const sd = insK.run('Süße Düfte','suesse-duefte','Süß. Verführerisch. Unvergesslich.','Warme Gourmand-Noten – Vanille, Karamell und süße Versuchung.','#F5E8E0').lastInsertRowid;
+
+    addParfum(sd, { name:'Tobacco Vanille', marke:'Tom Ford', beschreibung:'Opulenter Tabak in einem Mantel aus Vanille und Gewürzen.', duftfamilie:'Orientalisch Würzig', geschlecht:'Unisex', kopf:'Tabak, Gewürze', herz:'Vanille, Tonkabohne, Kakao', basis:'Trockenfrüchte, Holzige Noten', farbe:'#6A4A2A', bild:'https://cdn.flaconi.net/media/catalog/product/8/8/888066080705-1_c_live.jpeg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':120,'50ml':185,'100ml':295}}] });
+
+    addParfum(sd, { name:'Hypnotic Poison', marke:'Dior', beschreibung:'Betörend, mysteriös und unwiderstehlich süß.', duftfamilie:'Orientalisch Vanille', geschlecht:'Damen', kopf:'Bittermandelöl, Jacaranda', herz:'Tuberose, Jasmin, Rose, Maiglöckchen', basis:'Vanille, Moschus, Sandelholz', farbe:'#8A2030', bild:'https://cdn.flaconi.net/media/catalog/product/3/3/3348900378551-1_live.jpeg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':70,'50ml':97,'100ml':131}}] });
+
+    addParfum(sd, { name:'Stronger With You', marke:'Emporio Armani', beschreibung:'Warm, süß und untrennbar – ein moderner Duft der Nähe.', duftfamilie:'Aromatisch Würzig', geschlecht:'Herren', kopf:'Cardamom, Pink Pepper, Veilchenblätter', herz:'Salbei, Zimt', basis:'Vanille, Kastanie, Amber', farbe:'#D08060', bild:'https://cdn.flaconi.net/media/catalog/product/3/6/3614272225695-1_live.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':50,'50ml':72,'100ml':99}},{konz:'Eau de Parfum',mls:{'50ml':85,'100ml':115}},{konz:'Parfum',mls:{'50ml':95,'100ml':130}}] });
+
+    addParfum(sd, { name:'Le Male Le Parfum', marke:'Jean Paul Gaultier', beschreibung:'Der klassische Le Male – noch intensiver und sinnlicher.', duftfamilie:'Orientalisch Fougère', geschlecht:'Herren', kopf:'Cardamom, Iris, Lavendel', herz:'Vanille, Lavendel', basis:'Tonkabohne, Sandelholz, Amber', farbe:'#4A6A8A', bild:'https://cdn.flaconi.net/media/catalog/product/8/4/8435415032278-1_c_live.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'75ml':80,'125ml':110,'200ml':140}}] });
+
+    addParfum(sd, { name:'Good Girl', marke:'Carolina Herrera', beschreibung:'Dual und faszinierend – ein Duft wie ein High Heel.', duftfamilie:'Orientalisch Blumig', geschlecht:'Damen', kopf:'Mandel, Kaffee, Bergamotte', herz:'Tuberose, Jasmin, Rose', basis:'Kakao, Tonkabohne, Sandelholz', farbe:'#1A1A3A', bild:'https://cdn.flaconi.de/media/catalog/product/8/4/8411061041673_c.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':68,'50ml':95,'80ml':125}},{konz:'Parfum',mls:{'50ml':115,'80ml':150}}] });
+
+    addParfum(sd, { name:'Angel', marke:'Mugler', beschreibung:'Die Ikone der Gourmand-Düfte – Schokolade trifft Sterne.', duftfamilie:'Gourmand Orientalisch', geschlecht:'Damen', kopf:'Bergamotte, Kokosnuss, Mandel', herz:'Honig, Schokolade, Karamell', basis:'Vanille, Patchouli, Tonkabohne', farbe:'#6A5AAA',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':52,'50ml':72}},{konz:'Eau de Parfum',mls:{'25ml':65,'50ml':92,'100ml':130}}] });
+
+    addParfum(sd, { name:'Born in Roma', marke:'Valentino', beschreibung:'Modern, süß und urban – italienische Eleganz.', duftfamilie:'Holzig Aromatisch', geschlecht:'Herren', kopf:'Salbei, Grüner Tee, Minze', herz:'Jasmin, Lavendel', basis:'Cashmeran, Zedernholz, Vetiver', farbe:'#4A8A4A', bild:'https://cdn.flaconi.net/media/catalog/product/3/6/3614272761421.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':72,'100ml':100}},{konz:'Eau de Parfum',mls:{'50ml':85,'100ml':115}}] });
+
+    addParfum(sd, { name:'Cloud', marke:'Ariana Grande', beschreibung:'Leicht, verspielt und süß – wie auf Wolken.', duftfamilie:'Fruchtig Gourmand', geschlecht:'Damen', kopf:'Lavendel, Birne, Bergamotte', herz:'Kokos, Praline, Vanilleorchidee', basis:'Moschus, Kaschmir, Holz', farbe:'#D0B8E8',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':38,'50ml':55,'100ml':75}}] });
+
+    // ═══════════════════════════════════════════════════════════
+    // 3. ZITRISCH & FRESH
+    // ═══════════════════════════════════════════════════════════
+    const zf = insK.run('Zitrisch & Fresh','zitrisch-fresh','Frische. Pur.','Zitrus, Ozon und aquatische Akkorde für sommerliche Leichtigkeit.','#E8F0F5').lastInsertRowid;
+
+    addParfum(zf, { name:'Light Blue', marke:'Dolce & Gabbana', beschreibung:'Sizilianische Sonne – Zitrone, Apfel und Zedernholz.', duftfamilie:'Zitrisch Blumig', geschlecht:'Damen', kopf:'Sizilianische Zitrone, Apfel, Glöckchen', herz:'Jasmin, Bambus, Weiße Rose', basis:'Zedernholz, Amber, Moschus', farbe:'#8AB8D8', bild:'https://cdn.flaconi.net/media/catalog/product/8/0/8057971188178_c.jpeg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'25ml':45,'50ml':68,'100ml':95}},{konz:'Eau de Parfum',mls:{'50ml':82,'100ml':118}}] });
+
+    addParfum(zf, { name:'CK One', marke:'Calvin Klein', beschreibung:'Der Pionier der Unisex-Düfte – clean und zeitlos.', duftfamilie:'Zitrisch Aromatisch', geschlecht:'Unisex', kopf:'Bergamotte, Papaya, Ananas, Kardamom', herz:'Rose, Jasmin, Veilchen, Muskatnuss', basis:'Zedernholz, Amber, Moschus, Sandelholz', farbe:'#E0E0E0', bild:'https://cdn.flaconi.net/media/catalog/product/0/8/088300107681_c.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':32,'100ml':48,'200ml':65}}] });
+
+    addParfum(zf, { name:'Neroli Portofino', marke:'Tom Ford', beschreibung:'Die italienische Riviera in einem Flakon – luxuriöse Frische.', duftfamilie:'Zitrisch Aromatisch', geschlecht:'Unisex', kopf:'Bergamotte, Mandarine, Zitrone, Bitterorange', herz:'Neroli, Afrikanische Orangenblüte, Rosmarin', basis:'Amber, Moschus, Angelikawurzel', farbe:'#D4E8C0',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':145,'50ml':215,'100ml':320}}] });
+
+    addParfum(zf, { name:'Eau Sauvage', marke:'Dior', beschreibung:'Der erste moderne Herrenduft – elegant seit 1966.', duftfamilie:'Zitrisch Chypre', geschlecht:'Herren', kopf:'Zitrone, Bergamotte, Rosmarin', herz:'Jasmin, Koriander, Basilikum', basis:'Vetiver, Eichenmoos, Moschus', farbe:'#B8C8A0', bild:'https://cdn.flaconi.net/media/catalog/product/3/3/3348900627505-1_live.jpeg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':68,'100ml':95,'200ml':130}},{konz:'Eau de Parfum',mls:{'50ml':88,'100ml':120}}] });
+
+    addParfum(zf, { name:'Bright Crystal', marke:'Versace', beschreibung:'Kristallklar und strahlend – ein blumig-frischer Traum.', duftfamilie:'Blumig Fruchtig', geschlecht:'Damen', kopf:'Granatapfel, Yuzu, Lotusblüte', herz:'Magnolie, Pfingstrose, Amber', basis:'Moschus, Mahagoni, Pflanzenambra', farbe:'#F0C0D0', bild:'https://cdn.flaconi.de/media/catalog/product/v/e/versace-bright-crystal-eau-de-toilette-30-ml-8011003993802.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':42,'50ml':62,'90ml':88}},{konz:'Eau de Parfum',mls:{'50ml':75,'90ml':105}}] });
+
+    addParfum(zf, { name:"L'Eau d'Issey", marke:'Issey Miyake', beschreibung:'Wasser als Inspiration – klar, floral und ozeanisch.', duftfamilie:'Aquatisch Blumig', geschlecht:'Damen', kopf:'Lotus, Melone, Rose, Zyklame', herz:'Maiglöckchen, Nelke, Pfingstrose', basis:'Tuberose, Zedernholz, Moschus, Amber', farbe:'#C0D8E8',
+        varianten:[{konz:'Eau de Toilette',mls:{'25ml':40,'50ml':60,'100ml':82}},{konz:'Eau de Parfum',mls:{'50ml':75,'75ml':95}}] });
+
+    addParfum(zf, { name:'Bergamote 22', marke:'Le Labo', beschreibung:'Handwerkliche Bergamotte – raffiniert und unverstellt.', duftfamilie:'Zitrisch Aromatisch', geschlecht:'Unisex', kopf:'Bergamotte, Grapefruit, Petitgrain', herz:'Amber, Vetiver', basis:'Zedernholz, Moschus', farbe:'#E8E0B8',
+        varianten:[{konz:'Eau de Parfum',mls:{'50ml':172,'100ml':280}}] });
+
+    addParfum(zf, { name:'Happy', marke:'Clinique', beschreibung:'Gute Laune zum Aufsprühen – frisch und sonnig.', duftfamilie:'Zitrisch Blumig', geschlecht:'Damen', kopf:'Indische Mandarine, Blutorange, Grapefruit', herz:'Orchidee, Freesie, Maiglöckchen', basis:'Amber, Magnolienholz', farbe:'#F8D870', bild:'https://cdn.flaconi.de/media/catalog/product/c/l/clinique-happy-eau-de-parfum-30-ml-020714997298.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':35,'50ml':50,'100ml':68}}] });
+
+    // ═══════════════════════════════════════════════════════════
+    // 4. ORIENTALISCH
+    // ═══════════════════════════════════════════════════════════
+    const or = insK.run('Orientalisch','orientalisch','Mystik des Orients.','Oud, Amber, Weihrauch und Gewürze – tiefe, opulente Kompositionen.','#E8DCD0').lastInsertRowid;
+
+    addParfum(or, { name:'Ombré Nomade', marke:'Louis Vuitton', beschreibung:'Oud in seiner edelsten Form – dunkel und fesselnd.', duftfamilie:'Oud Holzig', geschlecht:'Unisex', kopf:'Oud, Rosa Pfeffer', herz:'Weihrauch, Damascener Rose', basis:'Benzoe, Amber, Himbeere', farbe:'#5A3A2A',
+        varianten:[{konz:'Parfum',mls:{'100ml':380,'200ml':550}}] });
+
+    addParfum(or, { name:'Oud Wood', marke:'Tom Ford', beschreibung:'Oud meets Sandelholz – elegant und betörend.', duftfamilie:'Oud Holzig', geschlecht:'Unisex', kopf:'Oud, Brasilianisches Rosenholz', herz:'Kardamom, Sandelholz, Szechuan-Pfeffer', basis:'Tonkabohne, Vetiver, Amber', farbe:'#7A5A3A', bild:'https://cdn.flaconi.net/media/catalog/product/8/8/888066024099-1_live.jpeg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':120,'50ml':185,'100ml':295}}] });
+
+    addParfum(or, { name:'Alexandria II', marke:'Xerjoff', beschreibung:'Königlich, süß und opulent – inspiriert von Alexandria.', duftfamilie:'Amber Orientalisch', geschlecht:'Unisex', kopf:'Pfirsich, Pflaume, Apfel', herz:'Oud, Rose, Jasmin', basis:'Amber, Vanille, Sandelholz, Moschus', farbe:'#D4A060',
+        varianten:[{konz:'Parfum',mls:{'50ml':240,'100ml':370}}] });
+
+    addParfum(or, { name:'Grand Soir', marke:'Maison Francis Kurkdjian', beschreibung:'Ein goldener Abend in einem Flakon – warm und einhüllend.', duftfamilie:'Amber Orientalisch', geschlecht:'Unisex', kopf:'Styrax, Labdanum', herz:'Amber, Benzoe', basis:'Vanille, Tonkabohne, Weihrauch', farbe:'#C8A040', bild:'https://cdn.flaconi.net/media/catalog/product/3/7/3700559615973-1_c_live.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'35ml':155,'70ml':245,'200ml':445}}] });
+
+    addParfum(or, { name:'Ambre Nuit', marke:'Dior', beschreibung:'Damascener Rose trifft Amber – der Orient à la française.', duftfamilie:'Amber Blumig', geschlecht:'Unisex', kopf:'Bergamotte, Grapefruit', herz:'Damascener Rose, Guaiac-Holz', basis:'Amber, Moschus', farbe:'#8A3040',
+        varianten:[{konz:'Eau de Parfum',mls:{'40ml':140,'125ml':260,'250ml':380}}] });
+
+    addParfum(or, { name:'Interlude Man', marke:'Amouage', beschreibung:'Rauch, Weihrauch und pure Dramatik – ein Meisterwerk.', duftfamilie:'Orientalisch Würzig', geschlecht:'Herren', kopf:'Oregano, Opoponax, Pimento', herz:'Weihrauch, Myrrhe, Labdanum', basis:'Sandelholz, Oud, Amber, Agarholz', farbe:'#4A3A2A',
+        varianten:[{konz:'Eau de Parfum',mls:{'50ml':195,'100ml':305}}] });
+
+    addParfum(or, { name:'Black Afgano', marke:'Nasomatto', beschreibung:'Dunkel, harzig und hypnotisch – nichts für schwache Nerven.', duftfamilie:'Oud Harzig', geschlecht:'Unisex', kopf:'Kaffee, Tabak', herz:'Cannabis-Akkord, Oud, Weihrauch', basis:'Holzige Noten, Harze', farbe:'#1A1A1A',
+        varianten:[{konz:'Parfum',mls:{'30ml':145}}] });
+
+    addParfum(or, { name:'Oud Satin Mood', marke:'Maison Francis Kurkdjian', beschreibung:'Opulenter Oud trifft samtene Rose – orientalischer Luxus.', duftfamilie:'Oud Orientalisch', geschlecht:'Unisex', kopf:'Veilchen, Bulgarische Rose', herz:'Türkisches Rosenöl, Benzoe', basis:'Oud, Moschus, Vanille', farbe:'#8A4050', bild:'https://cdn.flaconi.net/media/catalog/product/3/7/3700559611418-1_c_live.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'35ml':165,'70ml':265}},{konz:'Extrait de Parfum',mls:{'35ml':215,'70ml':350}}] });
+
+    // ═══════════════════════════════════════════════════════════
+    // 5. HOLZIG & MASKULIN
+    // ═══════════════════════════════════════════════════════════
+    const hm = insK.run('Holzig & Maskulin','holzig-maskulin','Holz. Leder. Charakter.','Zedernholz, Vetiver und Sandelholz – maskuline Eleganz.','#E0D8CC').lastInsertRowid;
+
+    addParfum(hm, { name:'Layton', marke:'Parfums de Marly', beschreibung:'Apfel, Mandel und Vanille – kühne maskuline Wärme.', duftfamilie:'Holzig Würzig', geschlecht:'Herren', kopf:'Apfel, Mandel, Bergamotte', herz:'Jasmin, Veilchen, Lavendel', basis:'Vanille, Sandelholz, Guaiac, Cashmeran', farbe:'#5A4A6A', bild:'https://cdn.flaconi.net/media/catalog/product/3/7/3700578502254_c.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'75ml':175,'125ml':245}}] });
+
+    addParfum(hm, { name:'Dylan Blue', marke:'Versace', beschreibung:'Maskulin, aquatisch und selbstbewusst.', duftfamilie:'Aromatisch Fougère', geschlecht:'Herren', kopf:'Bergamotte, Grapefruit, Feigenblatt', herz:'Violett, Papyrus, Patchouli, Ambroxan', basis:'Moschus, Tonkabohne, Safran, Weihrauch', farbe:'#2A4A7A',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':48,'50ml':65,'100ml':88,'200ml':120}},{konz:'Eau de Parfum',mls:{'50ml':78,'100ml':105}}] });
+
+    addParfum(hm, { name:"Terre d'Hermès", marke:'Hermès', beschreibung:'Erde und Himmel – mineralisch, holzig, einzigartig.', duftfamilie:'Holzig Würzig', geschlecht:'Herren', kopf:'Grapefruit, Orange', herz:'Pfeffer, Geranium, Patchouli', basis:'Vetiver, Benzoe, Zedernholz', farbe:'#C8A070', bild:'https://cdn.flaconi.net/media/catalog/product/h/e/hermes-terre-d-hermes---eau-de-toilette-50-ml-3346130009610.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':72,'100ml':105,'200ml':145}},{konz:'Eau de Parfum',mls:{'50ml':88,'75ml':110}},{konz:'Parfum',mls:{'75ml':125,'200ml':210}}] });
+
+    addParfum(hm, { name:'Dior Homme Intense', marke:'Dior', beschreibung:'Iris-Eleganz für den modernen Gentleman.', duftfamilie:'Holzig Blumig', geschlecht:'Herren', kopf:'Lavendel, Iris', herz:'Iris, Ambrette, Zedernholz', basis:'Vetiver, Leder, Virginia-Zedernholz', farbe:'#4A4A5A', bild:'https://cdn.flaconi.net/media/catalog/product/3/3/3348900838178_c.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'50ml':110,'100ml':155}}] });
+
+    addParfum(hm, { name:'Boss Bottled', marke:'Hugo Boss', beschreibung:'Der Business-Klassiker – Apfel, Zimt und Sandelholz.', duftfamilie:'Holzig Würzig', geschlecht:'Herren', kopf:'Apfel, Zitrone, Pflaume', herz:'Geranie, Zimt, Nelke', basis:'Sandelholz, Zedernholz, Vetiver, Vanille', farbe:'#B8A070', bild:'https://cdn.flaconi.net/media/catalog/product/7/3/737052351100_c.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':55,'100ml':78,'200ml':105}},{konz:'Eau de Parfum',mls:{'50ml':68,'100ml':95}},{konz:'Parfum',mls:{'50ml':80,'100ml':110}}] });
+
+    addParfum(hm, { name:'Explorer', marke:'Montblanc', beschreibung:'Abenteuerlich und erdig – für den urbanen Entdecker.', duftfamilie:'Aromatisch Holzig', geschlecht:'Herren', kopf:'Bergamotte, Pink Pepper, Clary Sage', herz:'Leder, Vetiver', basis:'Kaschmirholz, Ambrofix, Patchouli', farbe:'#5A6A4A', bild:'https://cdn.flaconi.net/media/catalog/product/m/o/montblanc-explorer-eau-de-parfum-30-ml-3386460101059.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':42,'60ml':62,'100ml':82}}] });
+
+    addParfum(hm, { name:'Encre Noire', marke:'Lalique', beschreibung:'Düster und erdig – ein Vetiver-Meisterwerk zum kleinen Preis.', duftfamilie:'Holzig Aromatisch', geschlecht:'Herren', kopf:'Zypressen', herz:'Vetiver', basis:'Kaschmir, Moschus', farbe:'#3A3A3A', bild:'https://cdn.flaconi.net/media/catalog/product/l/a/lalique-encre-noire-eau-de-toilette-50-ml-3454960022515.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':35,'100ml':48}}] });
+
+    addParfum(hm, { name:'Gentleman', marke:'Givenchy', beschreibung:'Klassisch und raffiniert – maskulin mit modernem Twist.', duftfamilie:'Holzig Blumig', geschlecht:'Herren', kopf:'Iris, Lavendel', herz:'Iris, Orris', basis:'Patschuli, Zedernholz', farbe:'#2A2A3A',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':60,'100ml':85}},{konz:'Eau de Parfum',mls:{'50ml':72,'100ml':100}}] });
+
+    addParfum(hm, { name:'Burberry Hero', marke:'Burberry', beschreibung:'Stärke und Subtilität vereint – ein moderner Duft voller Gegensätze.', duftfamilie:'Holzig Aromatisch', geschlecht:'Herren', kopf:'Bergamotte, Schwarzer Pfeffer, Wacholder', herz:'Zedernholz-Trio (Virginia, Atlas, Himalaya)', basis:'Schwarzer Pfeffer, Benzoe, Kakao', farbe:'#F3EDE8',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':72,'100ml':100,'150ml':130}},{konz:'Eau de Parfum',mls:{'50ml':85,'100ml':120,'150ml':155}}] });
+
+    // ═══════════════════════════════════════════════════════════
+    // 6. BLUMIG & FEMININ
+    // ═══════════════════════════════════════════════════════════
+    const bf = insK.run('Blumig & Feminin','blumig-feminin','Blütenträume.','Rose, Jasmin, Iris und Maiglöckchen – floraler Luxus.','#F5E0E8').lastInsertRowid;
+
+    addParfum(bf, { name:'Mon Guerlain', marke:'Guerlain', beschreibung:'Lavendel, Vanille und Jasmin – feminin und selbstbestimmt.', duftfamilie:'Orientalisch Blumig', geschlecht:'Damen', kopf:'Bergamotte, Lavendel', herz:'Jasmin, Iris', basis:'Vanille, Sandelholz, Coumarin', farbe:'#E8B8C0', bild:'https://cdn.flaconi.de/media/catalog/product/g/u/guerlain-mon-guerlain-eau-de-parfum-30-ml-3346470131385.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':55,'50ml':78,'100ml':108}},{konz:'Eau de Parfum',mls:{'30ml':68,'50ml':95,'100ml':130}}] });
+
+    addParfum(bf, { name:'Miss Dior', marke:'Dior', beschreibung:'Frisch, blumig und mutig – der Duft der Liebe.', duftfamilie:'Blumig Chypre', geschlecht:'Damen', kopf:'Blutorange, Mandarine', herz:'Rose, Pfingstrose, Maiglöckchen, Iris', basis:'Patchouli, Moschus, Rosenholz', farbe:'#E0A8B0', bild:'https://cdn.flaconi.net/media/catalog/product/3/3/3348901580069_c.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':80,'100ml':115}},{konz:'Eau de Parfum',mls:{'30ml':72,'50ml':99,'100ml':140}}] });
+
+    addParfum(bf, { name:'Chance Eau Tendre', marke:'Chanel', beschreibung:'Zart, rund und fruchtig-blumig – wie ein sanfter Frühling.', duftfamilie:'Blumig Fruchtig', geschlecht:'Damen', kopf:'Quitte, Grapefruit', herz:'Jasmin, Hyazinthe, Rose', basis:'Weißer Moschus, Iris, Amber, Virginia-Zedernholz', farbe:'#F0C8D0', bild:'https://cdn.flaconi.net/media/catalog/product/3/1/3145891262605-1_c_live.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'35ml':68,'50ml':88,'100ml':125,'150ml':165}},{konz:'Eau de Parfum',mls:{'35ml':78,'50ml':100,'100ml':145}}] });
+
+    addParfum(bf, { name:'Flowerbomb', marke:'Viktor & Rolf', beschreibung:'Eine Explosion von Blumen – opulent und süß.', duftfamilie:'Blumig Orientalisch', geschlecht:'Damen', kopf:'Bergamotte, Grüner Tee, Freesie', herz:'Rose, Jasmin, Orchidee, Kamelie', basis:'Patchouli, Moschus, Cashmeran', farbe:'#C890A0',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':58,'50ml':82,'100ml':115}},{konz:'Eau de Parfum',mls:{'30ml':68,'50ml':95,'100ml':135}}] });
+
+    addParfum(bf, { name:'Sì', marke:'Giorgio Armani', beschreibung:'Chypre-Eleganz – Schwarze Johannisbeere und Moschus.', duftfamilie:'Chypre Blumig', geschlecht:'Damen', kopf:'Schwarze Johannisbeere, Mandarine', herz:'Rose, Mai-Rose, Freesie', basis:'Vanille, Patchouli, Amber, Moschus', farbe:'#3A2A3A', bild:'https://cdn.flaconi.net/media/catalog/product/3/6/3605521816511-1.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':62,'50ml':88,'100ml':125}},{konz:'Parfum',mls:{'40ml':95,'100ml':155}}] });
+
+    addParfum(bf, { name:"J'adore", marke:'Dior', beschreibung:'Ein Blumenstrauß der edelsten Art – zeitloser Luxus.', duftfamilie:'Blumig Blumig', geschlecht:'Damen', kopf:'Magnolie, Melone, Pfirsich, Birne, Bergamotte', herz:'Rose, Jasmin, Veilchen, Maiglöckchen', basis:'Amber, Moschus, Brombeere, Vanille', farbe:'#E8C870', bild:'https://cdn.flaconi.net/media/catalog/product/3/3/3348901738200-1_c_live.jpeg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':82,'100ml':118}},{konz:'Eau de Parfum',mls:{'30ml':72,'50ml':100,'100ml':140,'150ml':185}}] });
+
+    addParfum(bf, { name:'Chloé Eau de Parfum', marke:'Chloé', beschreibung:'Pudrig, rosenblätter-weich und dezent – eine femininite Rose.', duftfamilie:'Blumig Pudrig', geschlecht:'Damen', kopf:'Pfingstrose, Litschi, Freesie', herz:'Rose, Maiglöckchen, Magnolie', basis:'Amber, Zedernholz, Moschus', farbe:'#F0D8C8', bild:'https://cdn.flaconi.net/media/catalog/product/3/6/3614229147261_c.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':55,'50ml':78,'75ml':100}}] });
+
+    addParfum(bf, { name:'Daisy', marke:'Marc Jacobs', beschreibung:'Frisch, jung und verspielt – wie ein Gänseblümchenfeld.', duftfamilie:'Blumig Fruchtig', geschlecht:'Damen', kopf:'Erdbeere, Veilchenblätter, Blutorange', herz:'Gardenie, Jasmin, Veilchen', basis:'Moschus, Vanille, Weißes Holz', farbe:'#F8E8B0', bild:'https://cdn.flaconi.net/media/catalog/product/0/3/031655513034_c.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':45,'50ml':65,'100ml':88}}] });
+
+    addParfum(bf, { name:'Paradoxe Le Parfum', marke:'Prada', beschreibung:'Intensiv und süchtig machend – sinnliche Blüten auf cremigem Sandelholz.', duftfamilie:'Amber Blumig', geschlecht:'Damen', kopf:'Neroliöl, Orangenblüten-Absolut', herz:'Gesalzener Pistazienakkord', basis:'Cremiger Sandelholzakkord, Amber', farbe:'#F8EDF2',
+        varianten:[{konz:'Parfum',mls:{'30ml':80,'50ml':115,'90ml':155}}] });
+
+    // ═══════════════════════════════════════════════════════════
+    // 7. AQUATISCH
+    // ═══════════════════════════════════════════════════════════
+    const aq = insK.run('Aquatisch','aquatisch','Ozean. Brise. Freiheit.','Marine Akkorde und salzige Noten – wie Wind am Meer.','#D8E8F5').lastInsertRowid;
+
+    addParfum(aq, { name:'Acqua di Giò Profondo', marke:'Giorgio Armani', beschreibung:'Tief in den Ozean eintauchen – aquatisch und aromatisch.', duftfamilie:'Aquatisch Aromatisch', geschlecht:'Herren', kopf:'Bergamotte, Grüne Mandarine, Aquatische Noten', herz:'Rosmarin, Lavendel, Zypresse', basis:'Moschus, Patchouli, Amber, Mineralische Noten', farbe:'#3A6A8A', bild:'https://cdn.flaconi.net/media/catalog/product/3/6/3614273953771.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'40ml':72,'75ml':100,'125ml':130}}] });
+
+    addParfum(aq, { name:'Cool Water', marke:'Davidoff', beschreibung:'Der Klassiker unter den Aqua-Düften seit 1988.', duftfamilie:'Aquatisch Aromatisch', geschlecht:'Herren', kopf:'Lavendel, Koriander, Minze, Rosmarin', herz:'Jasmin, Geranium, Sandelholz', basis:'Zedernholz, Tabak, Moschus, Amber', farbe:'#4080A0', bild:'https://cdn.flaconi.net/media/catalog/product/3/4/3414202000572_c.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'40ml':30,'75ml':45,'125ml':58,'200ml':72}}] });
+
+    addParfum(aq, { name:'Eros', marke:'Versace', beschreibung:'Griechische Mythologie – Minze, Apfel und Tonkabohne.', duftfamilie:'Aromatisch Fougère', geschlecht:'Herren', kopf:'Minze, Grüner Apfel, Zitrone', herz:'Tonkabohne, Ambroxan, Geranium', basis:'Vanille, Vetiver, Eichenmoos, Virginia-Zedernholz', farbe:'#40B0D0', bild:'https://cdn.flaconi.net/media/catalog/product/8/0/8011003809196_c.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':48,'50ml':68,'100ml':92,'200ml':125}},{konz:'Eau de Parfum',mls:{'50ml':80,'100ml':110,'200ml':148}},{konz:'Parfum',mls:{'100ml':125,'200ml':168}}] });
+
+    addParfum(aq, { name:'Chrome', marke:'Azzaro', beschreibung:'Frisch und clean – mediterrane Leichtigkeit.', duftfamilie:'Zitrisch Aquatisch', geschlecht:'Herren', kopf:'Rosmarin, Neroli, Zitrone', herz:'Cyclamen, Jasmin, Wisteria', basis:'Moschus, Sandelholz, Tonkabohne, Zedernholz', farbe:'#A0C0D0', bild:'https://cdn.flaconi.net/media/catalog/product/3/3/3351500020416-1_live.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':35,'50ml':48,'100ml':65,'200ml':88}}] });
+
+    addParfum(aq, { name:'Invictus', marke:'Paco Rabanne', beschreibung:'Sportlich, frisch und triumphierend.', duftfamilie:'Aquatisch Holzig', geschlecht:'Herren', kopf:'Grapefruit, Marine Noten', herz:'Jasmin, Lorbeerblatt', basis:'Gaiac-Holz, Patchouli, Amber, Moschus', farbe:'#B0C0D8', bild:'https://cdn.flaconi.net/media/catalog/product/3/3/3349668515738-1_c_live.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':62,'100ml':85,'150ml':108,'200ml':125}},{konz:'Eau de Parfum',mls:{'50ml':75,'100ml':100}}] });
+
+    addParfum(aq, { name:'Nautica Voyage', marke:'Nautica', beschreibung:'Frisch, grün und zugänglich – ein aquatischer Alltagsduft.', duftfamilie:'Aquatisch Grün', geschlecht:'Herren', kopf:'Grüne Blätter, Apfel', herz:'Mimose, Lotus, Salbei', basis:'Zedernholz, Moschus, Amber', farbe:'#68A8B8',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':18,'100ml':25}}] });
+
+    addParfum(aq, { name:"L'Homme L'Eau", marke:'Yves Saint Laurent', beschreibung:'Ingwer, Neroli und Ozean – frisch und elegant.', duftfamilie:'Aquatisch Würzig', geschlecht:'Herren', kopf:'Bergamotte, Ingwer, Aquatische Noten', herz:'Basilikum, Geranium, Fenchel', basis:'Vetiver, Tonkabohne, Zedernholz', farbe:'#5A8AAA',
+        varianten:[{konz:'Eau de Toilette',mls:{'40ml':52,'60ml':72,'100ml':95}}] });
+
+    // ═══════════════════════════════════════════════════════════
+    // 8. WÜRZIG & WARM
+    // ═══════════════════════════════════════════════════════════
+    const ww = insK.run('Würzig & Warm','wuerzig-warm','Gewürze. Wärme. Intensität.','Zimt, Pfeffer und Kardamom – für kühle Abende gemacht.','#E8D8CC').lastInsertRowid;
+
+    addParfum(ww, { name:'Spicebomb', marke:'Viktor & Rolf', beschreibung:'Eine Geschmacksexplosion – Chili, Tabak und Leder.', duftfamilie:'Orientalisch Würzig', geschlecht:'Herren', kopf:'Grapefruit, Bergamotte, Pink Pepper, Chili', herz:'Paprika, Safran, Zimt', basis:'Tabak, Vetiver, Leder', farbe:'#8A3020',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':68,'90ml':95}},{konz:'Eau de Parfum',mls:{'50ml':82,'90ml':115}}] });
+
+    addParfum(ww, { name:'Naxos', marke:'Xerjoff', beschreibung:'Tabak, Honig und Lavendel – sizilianische Noblesse.', duftfamilie:'Aromatisch Fougère', geschlecht:'Unisex', kopf:'Lavendel, Bergamotte, Zitrone', herz:'Honig, Cashmeran, Zimt', basis:'Tabak, Tonkabohne, Vanille', farbe:'#A08050',
+        varianten:[{konz:'Eau de Parfum',mls:{'50ml':190,'100ml':290}}] });
+
+    addParfum(ww, { name:'The One', marke:'Dolce & Gabbana', beschreibung:'Lässig-elegant – Ingwer, Tabak und Amber.', duftfamilie:'Orientalisch Würzig', geschlecht:'Herren', kopf:'Grapefruit, Koriander, Basilikum', herz:'Ingwer, Kardamom, Orangenblüte', basis:'Tabak, Amber, Zedernholz, Labdanum', farbe:'#A08040', bild:'https://cdn.flaconi.net/media/catalog/product/8/0/8057971180479-1_c_live.jpeg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':48,'50ml':68,'100ml':92,'150ml':118}},{konz:'Eau de Parfum',mls:{'50ml':82,'100ml':110,'150ml':140}}] });
+
+    addParfum(ww, { name:'By the Fireplace', marke:'Maison Margiela', beschreibung:'Lagerfeuer-Nostalgie – Rauch, Kastanie und Vanille.', duftfamilie:'Holzig Würzig', geschlecht:'Unisex', kopf:'Pink Pepper, Orangenblüte, Nelke', herz:'Roasted Chestnut, Guaiac', basis:'Vanille, Peru-Balsam, Kaschmir', farbe:'#B87040',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':52,'100ml':110}}] });
+
+    addParfum(ww, { name:'Wanted by Night', marke:'Azzaro', beschreibung:'Dunkel, würzig und verführerisch – der Nachtjäger.', duftfamilie:'Orientalisch Würzig', geschlecht:'Herren', kopf:'Zimt, Mandarine', herz:'Tabak, Iris, Cumin', basis:'Zedernholz, Zypresse, Vanille, Tonkabohne', farbe:'#4A2A3A',
+        varianten:[{konz:'Eau de Parfum',mls:{'50ml':55,'100ml':78,'150ml':98}}] });
+
+    addParfum(ww, { name:'1 Million', marke:'Paco Rabanne', beschreibung:'Goldenes Spektakel – Zimt, Leder und Amber.', duftfamilie:'Würzig Leder', geschlecht:'Herren', kopf:'Grapefruit, Blutorange, Minze', herz:'Rose, Zimt, Gewürze', basis:'Leder, Amber, Holzige Noten', farbe:'#D8A840',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':62,'100ml':85,'200ml':115}},{konz:'Eau de Parfum',mls:{'50ml':78,'100ml':105,'200ml':140}},{konz:'Parfum',mls:{'100ml':120,'200ml':160}}] });
+
+    addParfum(ww, { name:'Uomo', marke:'Valentino', beschreibung:'Italienische Handwerkskunst – Leder und Iris mit Biss.', duftfamilie:'Orientalisch Fougère', geschlecht:'Herren', kopf:'Bergamotte, Myrte', herz:'Iris, Lavendel', basis:'Leder, Guaiac, Zedernholz', farbe:'#6A5A4A', bild:'https://cdn.flaconi.net/media/catalog/product/3/6/3614272732230_c.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Toilette',mls:{'50ml':58,'100ml':82}},{konz:'Eau de Parfum',mls:{'50ml':72,'100ml':100}}] });
+
+    // ═══════════════════════════════════════════════════════════
+    // 9. GOURMAND
+    // ═══════════════════════════════════════════════════════════
+    const go = insK.run('Gourmand','gourmand','Zum Anbeißen.','Kaffee, Schokolade, Karamell und Vanille – verführerisch lecker.','#F0E0D0').lastInsertRowid;
+
+    addParfum(go, { name:'Lost Cherry', marke:'Tom Ford', beschreibung:'Saftige Kirsche trifft dunkle Mandel – sündhaft gut.', duftfamilie:'Gourmand Fruchtig', geschlecht:'Unisex', kopf:'Schwarze Kirsche, Bittermandel', herz:'Kirschlikör, Türkische Rose', basis:'Peru-Balsam, Sandelholz, Vetiver, Zedernholz', farbe:'#8A2040',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':150,'50ml':225,'100ml':365}}] });
+
+    addParfum(go, { name:'Bitter Peach', marke:'Tom Ford', beschreibung:'Reife Pfirsiche in Rum und Vanille – opulenter Gourmand.', duftfamilie:'Gourmand Fruchtig', geschlecht:'Unisex', kopf:'Pfirsich, Blutorange, Cardamom', herz:'Davana, Rum, Cognac', basis:'Vanille, Sandelholz, Patchouli, Kaschmir', farbe:'#D07050',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':150,'50ml':225,'100ml':365}}] });
+
+    addParfum(go, { name:'Jazz Club', marke:'Maison Margiela', beschreibung:'Eine rauchige Bar in den 1950ern – Rum, Tabak und Leder.', duftfamilie:'Orientalisch Fougère', geschlecht:'Herren', kopf:'Pink Pepper, Neroli, Zitrone', herz:'Rum Absolue, Tabak, Clary Sage', basis:'Tonkabohne, Vetiver, Vanille, Styrax', farbe:'#7A5040',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':52,'100ml':110}}] });
+
+    addParfum(go, { name:'Scandal', marke:'Jean Paul Gaultier', beschreibung:'Provokant, süß und absolut verführerisch.', duftfamilie:'Gourmand Orientalisch', geschlecht:'Damen', kopf:'Blutorange, Honig, Mandarine', herz:'Gardenie, Jasmin', basis:'Karamell, Patchouli, Beeswax, Lakritz', farbe:'#E8A870', bild:'https://cdn.flaconi.net/media/catalog/product/8/4/8435415059084-1_c_live.jpeg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':58,'50ml':80,'80ml':105}}] });
+
+    addParfum(go, { name:'Bonbon', marke:'Viktor & Rolf', beschreibung:'Mandarine, Pfirsich und Karamell – ein süßer Traum.', duftfamilie:'Gourmand Blumig', geschlecht:'Damen', kopf:'Mandarine, Pfirsich, Orange', herz:'Karamell, Orange, Jasmin', basis:'Sandelholz, Zedernholz, Guaiac', farbe:'#E8A0B0',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':55,'50ml':78,'90ml':108}}] });
+
+    addParfum(go, { name:'Love, Don\'t Be Shy', marke:'Kilian', beschreibung:'Marshmallow und Neroli – romantisch und süchtig machend.', duftfamilie:'Gourmand Blumig', geschlecht:'Damen', kopf:'Bergamotte, Neroli, Pink Pepper', herz:'Orange Blossom, Iris, Rose', basis:'Marshmallow, Zucker, Vanille, Moschus', farbe:'#F0C0C0', bild:'https://cdn.flaconi.net/media/catalog/product/3/7/3700550218289-1_c_live.jpeg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'50ml':235}}] });
+
+    addParfum(go, { name:'Olympéa', marke:'Paco Rabanne', beschreibung:'Salzig-süß – Vanille trifft salzige Noten.', duftfamilie:'Gourmand Orientalisch', geschlecht:'Damen', kopf:'Grüne Mandarine, Aquatische Noten', herz:'Jasmin, Salzige Vanille', basis:'Kaschmir, Amber, Sandelholz', farbe:'#D0D0E8',
+        varianten:[{konz:'Eau de Parfum',mls:{'30ml':52,'50ml':72,'80ml':95}}] });
+
+    // ═══════════════════════════════════════════════════════════
+    // 10. NICHE & EXKLUSIV
+    // ═══════════════════════════════════════════════════════════
+    const ne = insK.run('Niche & Exklusiv','niche-exklusiv','Exklusivität. Handwerkskunst.','Nischenparfüms der feinsten Häuser – für Kenner und Liebhaber.','#E8E0F0').lastInsertRowid;
+
+    addParfum(ne, { name:'Santal 33', marke:'Le Labo', beschreibung:'Sandelholz, Leder und Karotte – ikonisch und unverwechselbar.', duftfamilie:'Holzig Aromatisch', geschlecht:'Unisex', kopf:'Kardamom, Iris, Veilchen', herz:'Ambrox, Iso E Super', basis:'Sandelholz, Zedernholz, Leder, Moschus', farbe:'#C8A878',
+        varianten:[{konz:'Eau de Parfum',mls:{'50ml':192,'100ml':310}}] });
+
+    addParfum(ne, { name:'Another 13', marke:'Le Labo', beschreibung:'Molekular, modern und einzigartig – Ambroxan pur.', duftfamilie:'Holzig Moschus', geschlecht:'Unisex', kopf:'Ambroxan, Moschus', herz:'Jasmin, Birne', basis:'Ambergris, Moschusblüte', farbe:'#E0D8D0',
+        varianten:[{konz:'Eau de Parfum',mls:{'50ml':192,'100ml':310}}] });
+
+    addParfum(ne, { name:'Rehab', marke:'Initio', beschreibung:'Süchtig machend – Lavendel, Sandelholz und Cashmeran.', duftfamilie:'Holzig Aromatisch', geschlecht:'Unisex', kopf:'Lavendel, Petitgrain', herz:'Cashmeran, Sandelholz', basis:'Moschus, Vanille, Amber', farbe:'#A090B0',
+        varianten:[{konz:'Eau de Parfum',mls:{'90ml':210}}] });
+
+    addParfum(ne, { name:'Hacivat', marke:'Nishane', beschreibung:'Fruchtig-holzig – Ananas und Birke in perfekter Balance.', duftfamilie:'Fruchtig Chypre', geschlecht:'Unisex', kopf:'Ananas, Grapefruit, Bergamotte', herz:'Jasmin, Patchouli, Rose', basis:'Eichenmoos, Sandelholz, Birke, Moschus', farbe:'#4A6A4A', bild:'https://cdn.flaconi.net/media/catalog/product/8/6/8681008055487_c.jpg?w=600&q=80',
+        varianten:[{konz:'Parfum',mls:{'50ml':155,'100ml':230}}] });
+
+    addParfum(ne, { name:'Ani', marke:'Nishane', beschreibung:'Vanille-Lavendel-Meisterwerk – warm und berauschend.', duftfamilie:'Orientalisch Gourmand', geschlecht:'Unisex', kopf:'Bergamotte, Orangenblüte, Kardamom', herz:'Vanille, Orchidee', basis:'Sandelholz, Tonkabohne, Bourbon-Vanille', farbe:'#D0A880', bild:'https://cdn.flaconi.net/media/catalog/product/8/6/8681008055388_c.jpg?w=600&q=80',
+        varianten:[{konz:'Parfum',mls:{'50ml':150,'100ml':225}}] });
+
+    addParfum(ne, { name:'Molecule 01', marke:'Escentric Molecules', beschreibung:'Ein einzelnes Molekül – Iso E Super in reiner Form.', duftfamilie:'Holzig Synthetisch', geschlecht:'Unisex', kopf:'Iso E Super', herz:'Iso E Super', basis:'Iso E Super', farbe:'#F0E8E0',
+        varianten:[{konz:'Eau de Toilette',mls:{'30ml':55,'100ml':95}}] });
+
+    addParfum(ne, { name:'Reflection Man', marke:'Amouage', beschreibung:'Frisch, blumig und maskulin-elegant – wie ein Spiegelbild.', duftfamilie:'Blumig Grün', geschlecht:'Herren', kopf:'Rosmarin, Pink Pepper, Neroli', herz:'Jasmin, Iris, Rose, Ylang-Ylang', basis:'Sandelholz, Zedernholz, Vetiver, Moschus', farbe:'#C0C8D8', bild:'https://cdn.flaconi.net/media/catalog/product/7/0/701666410201_c.jpg?w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'50ml':185,'100ml':285}}] });
+
+    addParfum(ne, { name:'Pegasus', marke:'Parfums de Marly', beschreibung:'Mandel, Vanille und Sandelholz – himmlisch weich.', duftfamilie:'Orientalisch Vanille', geschlecht:'Herren', kopf:'Bergamotte, Heliotrope', herz:'Mandel, Lavendel, Jasmin', basis:'Vanille, Sandelholz, Amber, Moschus', farbe:'#E8D8C0',
+        varianten:[{konz:'Eau de Parfum',mls:{'75ml':185,'125ml':265}}] });
+
+    console.log('✅ Seed: Parfüm-Kategorien + Artikel + Varianten eingefügt');
 }
 
 function seedAdmin() {

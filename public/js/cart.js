@@ -43,25 +43,29 @@ function renderWarenkorb(wk) {
         div.className       = 'cart-item';
         div.dataset.variante = item.id;
 
-        // Größen sortieren
-        const GROESSEN_ORDER = ['XS','S','M','L','XL','XXL','37','38','39','40','41','42','43','44','45','46','47','48','One Size'];
+        const ML_ORDER = ['30ml','50ml','75ml','100ml','150ml','200ml'];
         const sortiert = (item.geschwister || []).slice().sort((a, b) => {
-            const ia = GROESSEN_ORDER.indexOf(a.groesse);
-            const ib = GROESSEN_ORDER.indexOf(b.groesse);
+            const ia = ML_ORDER.indexOf(a.ml);
+            const ib = ML_ORDER.indexOf(b.ml);
             return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
         });
 
-        const groessenOpts = sortiert.map(g =>
-            `<button class="cart-groesse-opt ${g.groesse === item.groesse ? 'aktiv' : ''}"
-                onclick="aenderCartGroesse(${item.id},${g.id})">${g.groesse}</button>`
+        const mlOpts = sortiert.map(g =>
+            `<button class="cart-groesse-opt ${g.ml === item.ml ? 'aktiv' : ''}"
+                onclick="aenderCartMl(${item.id},${g.id})">${g.ml}</button>`
         ).join('');
 
+        const cartImg = item.bild_url || item.artikel_bild_url;
         div.innerHTML = `
-            <div class="cart-item-color" style="background:${safeColor(item.farbe)}"></div>
+            <div class="cart-item-thumb">
+                ${cartImg ? `<img src="${escapeHtml(cartImg)}" alt="${escapeHtml(item.artikel_name)}" onerror="this.style.display='none';this.nextElementSibling.style.display=''">` : ''}
+                <span class="cart-item-placeholder" ${cartImg ? 'style="display:none"' : ''}>${escapeHtml(item.artikel_name)}</span>
+            </div>
             <div class="cart-item-info">
                 <div class="cart-item-name">${escapeHtml(item.artikel_name)}</div>
                 <div class="cart-item-details">
-                    <div class="cart-groesse-row">${groessenOpts}</div>
+                    <span class="cart-item-konz">${escapeHtml(item.konzentration || '')}</span>
+                    <div class="cart-groesse-row">${mlOpts}</div>
                 </div>
             </div>
             <div class="cart-item-right">
@@ -141,10 +145,10 @@ async function aenderCartMenge(varianteId, delta) {
     ladeWarenkorb();
 }
 
-// ── GRÖßE ÄNDERN ─────────────────────────────────────────────
-async function aenderCartGroesse(alteVarianteId, neueVarianteId) {
+// ── ML ÄNDERN ─────────────────────────────────────────────────
+async function aenderCartMl(alteVarianteId, neueVarianteId) {
     if (alteVarianteId === neueVarianteId) return;
-    await fetch('/api/warenkorb/groesse', {
+    await fetch('/api/warenkorb/variante', {
         method:  'PUT',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ variante_id: alteVarianteId, neue_variante_id: neueVarianteId })

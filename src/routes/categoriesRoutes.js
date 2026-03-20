@@ -9,13 +9,12 @@ router.get('/', (req, res) => {
         const artikelRows = db.prepare('SELECT * FROM artikel WHERE kategorie_id = ?').all(k.id);
         const artikel = artikelRows.map(a => {
             const varianten = db.prepare('SELECT * FROM artikel_varianten WHERE artikel_id = ?').all(a.id);
-            const farben = [...new Set(varianten.map(v => v.farbe))];
+            const konzentrationen = [...new Set(varianten.map(v => v.konzentration))];
             const preise = varianten.map(v => v.preis);
             return {
                 ...a,
-                farben,
+                konzentrationen,
                 preis: Math.min(...preise),
-                groessen_typ: k.groessen_typ,
                 varianten
             };
         });

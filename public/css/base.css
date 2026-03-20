@@ -146,35 +146,42 @@ a { text-decoration: none; color: inherit; }
 /* ── HERO ────────────────────────────────────────────────────── */
 .hero-section {
     text-align: center;
-    padding:    8rem var(--pad) 6rem;
-    max-width:  760px;
+    padding:    10rem var(--pad) 7rem;
+    max-width:  800px;
     margin:     0 auto;
 }
 .hero-label {
-    font-size:      0.78rem;
-    font-weight:    500;
+    font-size:      0.72rem;
+    font-weight:    600;
     color:          var(--blue);
-    letter-spacing: 0.04em;
-    margin-bottom:  0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom:  1rem;
 }
 .hero-title {
-    font-size:      4.8rem;
+    font-size:      5.5rem;
     font-weight:    700;
     letter-spacing: -0.05em;
     line-height:    1.02;
-    margin-bottom:  1.5rem;
+    margin-bottom:  1.75rem;
 }
 .hero-sub {
-    font-size:     1.25rem;
+    font-size:     1.3rem;
     font-weight:   300;
     color:         var(--ink-soft);
-    line-height:   1.65;
-    margin-bottom: 2.75rem;
+    line-height:   1.7;
+    margin-bottom: 3rem;
 }
 .hero-actions {
     display:         flex;
     gap:             0.75rem;
     justify-content: center;
+}
+
+@media (max-width: 768px) {
+    .hero-section { padding: 7rem var(--pad) 4rem; }
+    .hero-title   { font-size: 3.2rem; }
+    .hero-sub     { font-size: 1.1rem; }
 }
 
 /* ── BUTTONS ─────────────────────────────────────────────────── */

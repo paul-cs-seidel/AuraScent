@@ -1,6 +1,5 @@
 // ── GLOBALER STATE ─────────────────────────────────────────────
 let alleKategorien = [];
-let aktiveFarben   = {};
 let currentUser    = null;
 let wishlistIds    = new Set();
 
@@ -37,11 +36,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 // ── NAV ────────────────────────────────────────────────────────
 function renderNav() {
     const nav = document.getElementById('nav-links');
+    const alle = document.createElement('a');
+    alle.className   = 'nav-link nav-link-alle';
+    alle.textContent = 'Alle Parfüms';
+    alle.href        = '#';
+    alle.onclick     = (e) => { e.preventDefault(); openGridAll(); };
+    nav.appendChild(alle);
     alleKategorien.forEach(k => {
         const a = document.createElement('a');
         a.className   = 'nav-link';
         a.textContent = k.name;
-        a.href        = `#kat-${k.slug}`;
+        a.href        = '#';
+        a.onclick     = (e) => { e.preventDefault(); openGridWithKategorie(k.name); };
         nav.appendChild(a);
     });
 }

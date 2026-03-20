@@ -1,0 +1,464 @@
+[
+  {
+    "file": "dior-sauvage.jpg",
+    "ean": "3348901520195",
+    "url": "https://cdn.flaconi.net/media/catalog/product/3/3/3348901520195-1_c_live.jpeg?w=600&q=80",
+    "status": "ok"
+  },
+  {
+    "file": "chanel-bleu-de-chanel.jpg",
+    "ean": "3145891073508",
+    "url": "https://cdn.flaconi.net/media/catalog/product/3/1/3145891073508-1_c_live.jpg?w=600&q=80",
+    "status": "ok"
+  },
+  {
+    "file": "creed-aventus.jpg",
+    "ean": "3508440000651",
+    "url": "https://cdn.flaconi.net/media/catalog/product/3/5/3508440000651_c.jpeg?w=600&q=80",
+    "status": "ok"
+  },
+  {
+    "file": "mfk-baccarat-rouge-540.jpg",
+    "ean": "3700559608654",
+    "url": "https://cdn.flaconi.net/media/catalog/product/3/7/3700559608654-1_c_live.jpg?w=600&q=80",
+    "status": "ok"
+  },
+  {
+    "file": "lancome-la-vie-est-belle.jpg",
+    "ean": "3605532612690",
+    "url": "https://cdn.flaconi.net/media/catalog/product/3/6/3605532612690-1_live.jpg?w=600&q=80",
+    "status": "ok"
+  },
+  {
+    "file": "chanel-coco-mademoiselle.jpg",
+    "ean": "3145891165203",
+    "url": "https://cdn.flaconi.net/media/catalog/product/3/1/3145891165203-1_c_live.jpg?w=600&q=80",
+    "status": "ok"
+  },
+  {
+    "file": "armani-acqua-di-gio.jpg",
+    "ean": "3360372058878",
+    "url": "https://cdn.flaconi.net/media/catalog/product/3/3/3360372058878_c.jpg?w=600&q=80",
+    "status": "ok"
+  },
+  {
+    "file": "ysl-black-opium.jpg",
+    "ean": "3365440787858",
+    "url": "https://cdn.flaconi.net/media/catalog/product/3/3/3365440787858-1_c_live.jpeg?w=600&q=80",
+    "status": "ok"
+  },
+  {
+    "file": "tom-ford-tobacco-vanille.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "dior-hypnotic-poison.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "armani-stronger-with-you.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "jpg-le-male-le-parfum.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "carolina-herrera-good-girl.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "mugler-angel.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "valentino-born-in-roma.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "ariana-grande-cloud.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "dg-light-blue.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "ck-one.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "tom-ford-neroli-portofino.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "dior-eau-sauvage.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "versace-bright-crystal.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "issey-miyake-leau-dissey.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "le-labo-bergamote-22.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "clinique-happy.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "lv-ombre-nomade.jpg",
+    "ean": null,
+    "url": null,
+    "status": "no_source"
+  },
+  {
+    "file": "tom-ford-oud-wood.jpg",
+    "ean": "888066024099",
+    "url": "https://cdn.flaconi.net/media/catalog/product/8/8/888066024099-1_live.jpeg?w=600&q=80",
+    "status": "ok"
+  },
+  {
+    "file": "xerjoff-alexandria-ii.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "mfk-grand-soir.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "dior-ambre-nuit.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "amouage-interlude-man.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "nasomatto-black-afgano.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "mfk-oud-satin-mood.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "pdm-layton.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "versace-dylan-blue.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "hermes-terre-dhermes.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "dior-homme-intense.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "hugo-boss-bottled.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "montblanc-explorer.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "lalique-encre-noire.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "givenchy-gentleman.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "guerlain-mon-guerlain.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "dior-miss-dior.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "chanel-chance-eau-tendre.jpg",
+    "ean": "3145891262605",
+    "url": "https://cdn.flaconi.net/media/catalog/product/3/1/3145891262605-1_c_live.jpg?w=600&q=80",
+    "status": "ok"
+  },
+  {
+    "file": "viktor-rolf-flowerbomb.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "armani-si.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "dior-jadore.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "chloe-edp.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "marc-jacobs-daisy.jpg",
+    "ean": "031655513034",
+    "url": "https://cdn.flaconi.net/media/catalog/product/0/3/031655513034_c.jpg?w=600&q=80",
+    "status": "ok"
+  },
+  {
+    "file": "armani-acqua-di-gio-profondo.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "davidoff-cool-water.jpg",
+    "ean": "3414202000572",
+    "url": "https://cdn.flaconi.net/media/catalog/product/3/4/3414202000572_c.jpg?w=600&q=80",
+    "status": "ok"
+  },
+  {
+    "file": "versace-eros.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "azzaro-chrome.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "paco-rabanne-invictus.jpg",
+    "ean": "3349668515738",
+    "url": "https://cdn.flaconi.net/media/catalog/product/3/3/3349668515738-1_c_live.jpg?w=600&q=80",
+    "status": "ok"
+  },
+  {
+    "file": "nautica-voyage.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "ysl-lhomme-leau.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "viktor-rolf-spicebomb.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "xerjoff-naxos.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "dg-the-one.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "margiela-by-the-fireplace.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "azzaro-wanted-by-night.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "paco-rabanne-1-million.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "valentino-uomo.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "tom-ford-lost-cherry.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "tom-ford-bitter-peach.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "margiela-jazz-club.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "jpg-scandal.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "viktor-rolf-bonbon.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "kilian-love-dont-be-shy.jpg",
+    "ean": "3700550218289",
+    "url": "https://cdn.flaconi.net/media/catalog/product/3/7/3700550218289-1_c_live.jpeg?w=600&q=80",
+    "status": "ok"
+  },
+  {
+    "file": "paco-rabanne-olympea.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "le-labo-santal-33.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "le-labo-another-13.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "initio-rehab.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "nishane-hacivat.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "nishane-ani.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "escentric-molecules-molecule-01.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "amouage-reflection-man.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  },
+  {
+    "file": "pdm-pegasus.jpg",
+    "ean": null,
+    "url": null,
+    "status": "not_found"
+  }
+]

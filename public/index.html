@@ -189,9 +189,16 @@
                 <div class="admin-form-grid">
                     <select id="admin-kat" class="admin-input"><option value="">Kategorie wählen</option></select>
                     <input id="admin-name"  class="admin-input" placeholder="Name">
+                    <input id="admin-marke"  class="admin-input" placeholder="Marke">
                     <input id="admin-desc"  class="admin-input" placeholder="Beschreibung">
                     <input id="admin-preis" class="admin-input" type="number" step="0.01" placeholder="Preis">
-                    <input id="admin-farbe" class="admin-input" placeholder="Farbe z.B. #FF0000">
+                    <select id="admin-konz" class="admin-input">
+                        <option value="Eau de Toilette">Eau de Toilette</option>
+                        <option value="Eau de Parfum" selected>Eau de Parfum</option>
+                        <option value="Parfum">Parfum</option>
+                        <option value="Elixir">Elixir</option>
+                        <option value="Extrait">Extrait</option>
+                    </select>
                 </div>
                 <button class="btn-primary" onclick="artikelHinzufuegen()">Artikel hinzufügen</button>
             </div>
@@ -211,6 +218,33 @@
                 <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             </button>
         </div>
+        <div id="grid-filter-bar" class="grid-filter-bar hidden">
+            <div class="filter-group">
+                <span class="filter-label">Geschlecht</span>
+                <div class="filter-pills" id="filter-geschlecht">
+                    <button class="filter-pill active" data-value="alle" onclick="setFilter('geschlecht','alle',this)">Alle</button>
+                    <button class="filter-pill" data-value="Herren" onclick="setFilter('geschlecht','Herren',this)">Herren</button>
+                    <button class="filter-pill" data-value="Damen" onclick="setFilter('geschlecht','Damen',this)">Damen</button>
+                    <button class="filter-pill" data-value="Unisex" onclick="setFilter('geschlecht','Unisex',this)">Unisex</button>
+                </div>
+            </div>
+            <div class="filter-group">
+                <span class="filter-label">Duftfamilie</span>
+                <div class="filter-pills" id="filter-duftfamilie">
+                    <button class="filter-pill active" data-value="alle" onclick="setFilter('duftfamilie','alle',this)">Alle</button>
+                </div>
+            </div>
+            <div class="filter-group">
+                <span class="filter-label">Sortierung</span>
+                <div class="filter-pills" id="filter-sort">
+                    <button class="filter-pill active" data-value="name" onclick="setFilter('sort','name',this)">Name</button>
+                    <button class="filter-pill" data-value="preis-asc" onclick="setFilter('sort','preis-asc',this)">Preis ↑</button>
+                    <button class="filter-pill" data-value="preis-desc" onclick="setFilter('sort','preis-desc',this)">Preis ↓</button>
+                    <button class="filter-pill" data-value="marke" onclick="setFilter('sort','marke',this)">Marke</button>
+                </div>
+            </div>
+            <div class="filter-count" id="filter-count"></div>
+        </div>
         <div id="grid-overlay-items" class="grid-full"></div>
     </div>
 </div>
@@ -218,14 +252,27 @@
 <!-- ── MAIN ────────────────────────────────────────────────────── -->
 <main>
     <section class="hero-section">
-        <p class="hero-label">Neue Kollektion</p>
-        <h1 class="hero-title">Zeitloser Stil.<br>Jeden Tag.</h1>
-        <p class="hero-sub">Entdecke unsere Kollektion – designed für das echte Leben.</p>
+        <p class="hero-label">Neue Duftkollektion</p>
+        <h1 class="hero-title">Dein Duft.<br>Dein Stil.</h1>
+        <p class="hero-sub">Entdecke exklusive Parfums – von Bestsellern bis Nische.</p>
         <div class="hero-actions">
-            <a href="#kat-tshirts" class="btn-primary">Jetzt shoppen</a>
-            <a href="#kat-jacken"  class="btn-ghost">Jacken entdecken</a>
+            <a href="#" class="btn-primary" onclick="event.preventDefault();openGridAll()">Alle Parfüms</a>
+            <a href="#kat-bestseller" class="btn-ghost">Bestseller</a>
         </div>
     </section>
+
+    <!-- ── HIGHLIGHT SLIDESHOW ──────────────────────────────────── -->
+    <section class="slideshow-section">
+        <div class="slideshow-track" id="slideshow-track"></div>
+        <div class="slideshow-controls">
+            <button class="slideshow-play" id="slideshow-play" onclick="toggleSlideshow()">
+                <svg class="play-icon" width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M4 2.5v13l11-6.5z"/></svg>
+                <svg class="pause-icon hidden" width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><rect x="3" y="2" width="4" height="14" rx="1"/><rect x="11" y="2" width="4" height="14" rx="1"/></svg>
+            </button>
+            <div class="slideshow-dots" id="slideshow-dots"></div>
+        </div>
+    </section>
+
     <div id="kategorien-container" class="kategorien-wrapper"></div>
 </main>
 
@@ -234,23 +281,23 @@
     <div class="footer-inner">
         <div class="footer-brand">
             <span class="footer-logo">NoName</span>
-            <p class="footer-tagline">Zeitloser Stil. Jeden Tag.</p>
+            <p class="footer-tagline">Dein Duft. Dein Stil.</p>
         </div>
         <div class="footer-links">
             <div class="footer-col">
                 <h4>Shop</h4>
-                <a href="#kat-tshirts">T-Shirts</a>
-                <a href="#kat-hosen">Hosen</a>
-                <a href="#kat-jacken">Jacken</a>
-                <a href="#kat-schuhe">Schuhe</a>
-                <a href="#kat-caps">Caps &amp; Hüte</a>
-                <a href="#kat-pullover">Pullover</a>
+                <a href="#kat-bestseller">Bestseller</a>
+                <a href="#kat-suesse-duefte">Süße Düfte</a>
+                <a href="#kat-zitrisch-fresh">Zitrisch &amp; Fresh</a>
+                <a href="#kat-orientalisch">Orientalisch</a>
+                <a href="#kat-holzig-maskulin">Holzig &amp; Maskulin</a>
+                <a href="#kat-blumig-feminin">Blumig &amp; Feminin</a>
             </div>
             <div class="footer-col">
                 <h4>Service</h4>
                 <a href="#">Versand</a>
                 <a href="#">Rückgabe</a>
-                <a href="#">Größentabelle</a>
+                <a href="#">Duftberatung</a>
                 <a href="#">Kontakt</a>
             </div>
             <div class="footer-col">

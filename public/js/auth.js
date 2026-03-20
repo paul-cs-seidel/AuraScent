@@ -194,10 +194,10 @@ async function ladeWishlistView() {
         const div = document.createElement('div');
         div.className = 'user-list-item';
         div.innerHTML = `
-            <div class="user-list-farbe" style="background:${safeColor(item.farben[0])}"></div>
+            <div class="user-list-thumb">${item.bild_url ? `<img src="${escapeHtml(item.bild_url)}" alt="">` : `<span>${escapeHtml(item.name)}</span>`}</div>
             <div class="user-list-info" onclick="springeZuArtikel(${item.id})" style="cursor:pointer">
-                <div class="user-list-name">${escapeHtml(item.name)}</div>
-                <div class="user-list-preis">€ ${item.preis.toFixed(2)}</div>
+                <div class="user-list-name">${escapeHtml(item.marke || '')} – ${escapeHtml(item.name)}</div>
+                <div class="user-list-preis">ab € ${item.preis.toFixed(2)}</div>
                 <div class="user-list-link">Zum Artikel ›</div>
             </div>
             <button class="user-list-remove" onclick="wishlistToggle(event,${item.id})">✕</button>
@@ -260,7 +260,7 @@ async function ladeOrdersView() {
             <div class="order-artikel">
                 ${b.artikel.map(a => `
                     <div class="order-artikel-zeile">
-                        <span>${escapeHtml(a.artikel_name)}${a.groesse ? ' · ' + escapeHtml(a.groesse) : ''} ×${a.menge}</span>
+                        <span>${escapeHtml(a.artikel_name)}${a.konzentration ? ' · ' + escapeHtml(a.konzentration) : ''}${a.ml ? ' · ' + escapeHtml(a.ml) : ''} ×${a.menge}</span>
                         <span>€ ${(a.preis * a.menge).toFixed(2)}</span>
                     </div>
                 `).join('')}
