@@ -88,9 +88,20 @@ function toggleCart() {
     const isOpen   = drawer.classList.contains('cart-open');
 
     if (isOpen) {
-        drawer.classList.replace('cart-open', 'cart-closed');
-        backdrop.classList.add('hidden');
-        document.body.style.overflow = '';
+        // Animate out
+        drawer.style.transition = 'transform 0.35s var(--ease)';
+        drawer.style.transform  = 'translateX(100%)';
+        backdrop.style.transition = 'opacity 0.3s ease';
+        backdrop.style.opacity    = '0';
+        setTimeout(() => {
+            drawer.classList.replace('cart-open', 'cart-closed');
+            backdrop.classList.add('hidden');
+            drawer.style.transition = '';
+            drawer.style.transform  = '';
+            backdrop.style.transition = '';
+            backdrop.style.opacity    = '';
+            document.body.style.overflow = '';
+        }, 350);
     } else {
         drawer.classList.replace('cart-closed', 'cart-open');
         backdrop.classList.remove('hidden');

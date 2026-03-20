@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mein NoName</title>
+    <title>AuraScent</title>
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/header.css">
     <link rel="stylesheet" href="css/slideshow.css">
@@ -18,9 +18,15 @@
 <!-- ── HEADER ─────────────────────────────────────────────────── -->
 <header id="main-header">
     <nav class="header-nav">
-        <a href="#" class="logo">NoName</a>
+        <a href="#" class="logo">AuraScent</a>
         <div class="nav-links" id="nav-links"></div>
         <div class="header-actions">
+            <button class="search-btn" id="search-btn" onclick="toggleSearch()">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.35"/>
+                    <path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                </svg>
+            </button>
             <button class="user-btn" id="user-btn" onclick="toggleAuthDrawer()">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                     <circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.35"/>
@@ -38,6 +44,12 @@
             </button>
         </div>
     </nav>
+    <div id="search-dropdown" class="search-dropdown hidden">
+        <div class="search-dropdown-inner">
+            <input type="text" id="search-input" class="search-input" placeholder="Parfum suchen…" autocomplete="off">
+            <div id="search-results" class="search-results"></div>
+        </div>
+    </div>
 </header>
 
 <!-- ── AUTH DRAWER ─────────────────────────────────────────────── -->
@@ -124,12 +136,16 @@
 <!-- ── WARENKORB DRAWER ─────────────────────────────────────────── -->
 <div id="cart-backdrop" class="hidden" onclick="toggleCart()"></div>
 <aside id="cart-drawer" class="cart-closed">
-    <div class="drawer-header">
-        <h2>Warenkorb</h2>
-        <button class="drawer-close" onclick="toggleCart()">
-            <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        </button>
+    <div class="cart-drag-strip" id="cart-drag-handle">
+        <div class="cart-drag-strip-bar"></div>
     </div>
+    <div class="cart-main">
+        <div class="drawer-header">
+            <h2>Warenkorb</h2>
+            <button class="drawer-close" onclick="toggleCart()">
+                <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </button>
+        </div>
     <div id="cart-items"></div>
 
     <div id="cart-footer" class="hidden">
@@ -171,6 +187,7 @@
             </button>
             <p class="checkout-hinweis">Dies ist eine Demo – keine echte Zahlung.</p>
         </div>
+    </div>
     </div>
 </aside>
 
@@ -214,16 +231,46 @@
     </div>
 </div>
 
-<!-- ── GRID OVERLAY ────────────────────────────────────────────── -->
-<div id="grid-overlay" class="hidden" style="pointer-events:none" onclick="if(event.target===this)closeGrid()">
-    <div class="grid-overlay-inner">
-        <div class="grid-overlay-header">
-            <h2 id="grid-overlay-title"></h2>
-            <button class="drawer-close" onclick="closeGrid()">
-                <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-            </button>
+<!-- ── PRODUKT MODAL ────────────────────────────────────────────── -->
+<div id="pm-backdrop" class="pm-backdrop hidden"></div>
+<div id="produkt-modal" class="produkt-modal hidden">
+    <div class="pm-inner" id="pm-inner">
+        <div class="pm-scroll" id="pm-scroll">
+            <div class="modal-bar" id="pm-drag-handle">
+                <div class="modal-bar-grab"><div class="modal-bar-pill"></div></div>
+                <div class="modal-bar-content">
+                    <h2 class="modal-bar-title" id="pm-bar-title"></h2>
+                    <button class="modal-bar-close" onclick="closeProduktModal()">
+                        <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="pm-hero" id="pm-hero"></div>
+            <div class="pm-grid-section hidden" id="pm-grid-section">
+                <div class="pm-grid-header">
+                    <h3>Weitere Parfüms</h3>
+                </div>
+                <div class="pm-grid-cats" id="pm-grid-cats"></div>
+                <div class="pm-grid" id="pm-grid"></div>
+            </div>
         </div>
-        <div id="grid-filter-bar" class="grid-filter-bar hidden">
+    </div>
+</div>
+
+<!-- ── GRID OVERLAY ────────────────────────────────────────────── -->
+<div id="grid-overlay" class="hidden" onclick="if(event.target===this)closeGrid()">
+    <div class="grid-overlay-inner" id="grid-overlay-inner">
+        <div class="grid-overlay-scroll">
+            <div class="modal-bar" id="grid-drag-handle">
+                <div class="modal-bar-grab"><div class="modal-bar-pill"></div></div>
+                <div class="modal-bar-content">
+                    <h2 class="modal-bar-title" id="grid-overlay-title"></h2>
+                    <button class="modal-bar-close" onclick="closeGrid()">
+                        <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div id="grid-filter-bar" class="grid-filter-bar hidden">
             <div class="filter-group">
                 <span class="filter-label">Geschlecht</span>
                 <div class="filter-pills" id="filter-geschlecht">
@@ -251,6 +298,7 @@
             <div class="filter-count" id="filter-count"></div>
         </div>
         <div id="grid-overlay-items" class="grid-full"></div>
+        </div>
     </div>
 </div>
 
@@ -285,7 +333,7 @@
 <footer class="site-footer">
     <div class="footer-inner">
         <div class="footer-brand">
-            <span class="footer-logo">NoName</span>
+            <span class="footer-logo">AuraScent</span>
             <p class="footer-tagline">Dein Duft. Dein Stil.</p>
         </div>
         <div class="footer-links">
@@ -315,7 +363,7 @@
         </div>
     </div>
     <div class="footer-bottom">
-        <span>© 2026 NoName. Alle Rechte vorbehalten.</span>
+        <span>© 2026 AuraScent. Alle Rechte vorbehalten.</span>
         <div class="footer-bottom-links">
             <a href="#">AGB</a>
             <a href="#">Datenschutz</a>

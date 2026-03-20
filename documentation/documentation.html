@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IHK Projektdokumentation – AuraScent Webshop</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, sans-serif;
+    font-size: 11pt;
+    line-height: 1.7;
+    color: #1a1a1a;
+    background: #fff;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 60px;
+  }
+
+  /* ── COVER PAGE ── */
+  .cover {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    page-break-after: always;
+    border: 2px solid #1a3a5c;
+    padding: 60px 40px;
+    margin-bottom: 60px;
+  }
+  .cover-logo {
+    font-size: 38pt;
+    font-weight: 700;
+    color: #1a3a5c;
+    letter-spacing: 3px;
+    margin-bottom: 8px;
+  }
+  .cover-subtitle-brand {
+    font-size: 11pt;
+    color: #555;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 48px;
+  }
+  .cover-title {
+    font-size: 17pt;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin-bottom: 10px;
+    line-height: 1.4;
+  }
+  .cover-subtitle {
+    font-size: 12pt;
+    color: #444;
+    margin-bottom: 52px;
+  }
+  .cover-table {
+    width: 100%;
+    max-width: 520px;
+    border-collapse: collapse;
+    font-size: 10.5pt;
+  }
+  .cover-table tr { border-bottom: 1px solid #ddd; }
+  .cover-table td { padding: 9px 14px; text-align: left; }
+  .cover-table td:first-child { font-weight: 700; color: #1a3a5c; width: 45%; }
+  .cover-footer {
+    margin-top: 52px;
+    font-size: 9pt;
+    color: #888;
+  }
+
+  /* ── TOC ── */
+  .toc-page { page-break-after: always; margin-bottom: 60px; }
+  .toc-entry { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dotted #ccc; font-size: 10.5pt; }
+  .toc-entry.l1 { font-weight: 700; color: #1a3a5c; margin-top: 10px; }
+  .toc-entry.l2 { padding-left: 20px; color: #333; }
+  .toc-num { min-width: 28px; }
+  .toc-page-num { color: #888; }
+
+  /* ── HEADINGS ── */
+  h1 { font-size: 18pt; font-weight: 700; color: #1a3a5c; margin: 40px 0 14px; padding-bottom: 6px; border-bottom: 2.5px solid #1a3a5c; page-break-after: avoid; }
+  h2 { font-size: 13pt; font-weight: 700; color: #1a3a5c; margin: 28px 0 10px; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; font-weight: 700; color: #2c5282; margin: 20px 0 8px; page-break-after: avoid; }
+
+  /* ── TEXT ── */
+  p { margin-bottom: 10px; }
+  ul, ol { margin: 8px 0 12px 28px; }
+  li { margin-bottom: 4px; }
+  strong { color: #1a1a1a; }
+
+  /* ── TABLES ── */
+  table { width: 100%; border-collapse: collapse; margin: 16px 0 20px; font-size: 10pt; page-break-inside: avoid; }
+  thead tr { background: #1a3a5c; color: #fff; }
+  thead th { padding: 9px 12px; text-align: left; font-weight: 700; }
+  tbody tr:nth-child(even) { background: #f0f4f8; }
+  tbody td { padding: 8px 12px; border-bottom: 1px solid #ddd; vertical-align: top; }
+
+  /* ── CODE ── */
+  pre { background: #f4f4f4; border-left: 3px solid #1a3a5c; padding: 14px 16px; margin: 12px 0 18px; font-size: 9pt; font-family: "Courier New", monospace; overflow-x: auto; white-space: pre; page-break-inside: avoid; }
+  code { font-family: "Courier New", monospace; font-size: 9.5pt; background: #f0f0f0; padding: 1px 4px; border-radius: 2px; }
+
+  /* ── SECTION BREAK ── */
+  .page-break { page-break-before: always; }
+
+  /* ── DIAGRAM WRAPPER ── */
+  .diagram-box {
+    background: #f8f9fc;
+    border: 1px solid #d0d8e8;
+    border-radius: 6px;
+    padding: 24px 20px 18px;
+    margin: 20px 0 28px;
+    page-break-inside: avoid;
+  }
+  .diagram-caption {
+    text-align: center;
+    font-size: 9.5pt;
+    color: #555;
+    margin-top: 12px;
+    font-style: italic;
+  }
+
+  /* ── CALLOUT ── */
+  .callout { background: #e8f0fb; border-left: 4px solid #1a3a5c; padding: 12px 16px; margin: 14px 0 18px; border-radius: 0 4px 4px 0; font-size: 10.5pt; }
+
+  /* ── SIGNATURE ── */
+  .signature-line { border-bottom: 1px solid #333; display: inline-block; width: 280px; margin-top: 36px; }
+
+  /* ── PRINT ── */
+  @media print {
+    body { padding: 0; max-width: 100%; }
+    .cover { min-height: auto; page-break-after: always; }
+    pre { font-size: 8pt; }
+    h1 { page-break-before: always; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════
+     DECKBLATT
+════════════════════════════════════════════════════════ -->
+<div class="cover">
+  <div class="cover-logo">AuraScent</div>
+  <div class="cover-subtitle-brand">Parfümerie &amp; Duftprodukte GmbH</div>
+
+  <div class="cover-title">Entwicklung eines Parfüm-Webshops<br>mit Benutzerverwaltung und Admin-Backend</div>
+  <div class="cover-subtitle">Projektdokumentation zur Abschlussprüfung</div>
+
+  <table class="cover-table">
+    <tr><td>Ausbildungsberuf</td><td>Fachinformatiker Fachrichtung Anwendungsentwicklung</td></tr>
+    <tr><td>Auszubildender</td><td>Cedric Seidel</td></tr>
+    <tr><td>Ausbildungsbetrieb</td><td>AuraScent GmbH <em>(fiktiv)</em></td></tr>
+    <tr><td>Prüfungsnummer</td><td>______________________</td></tr>
+    <tr><td>Bearbeitungszeitraum</td><td>________________ – ________________</td></tr>
+    <tr><td>Gesamtstunden</td><td>80 Stunden</td></tr>
+    <tr><td>Abgabedatum</td><td>______________________</td></tr>
+  </table>
+
+  <div class="cover-footer">IHK-Abschlussprüfung · Fachinformatiker Anwendungsentwicklung</div>
+</div>
+
+
+<!-- ════════════════════════════════════════════════════════
+     INHALTSVERZEICHNIS
+════════════════════════════════════════════════════════ -->
+<div class="toc-page">
+  <h1 style="page-break-before:avoid">Inhaltsverzeichnis</h1>
+  <div class="toc-entry l1"><span><span class="toc-num">1</span>Projektbeschreibung</span><span class="toc-page-num">3</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">1.1</span>Ausgangssituation</span><span class="toc-page-num">3</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">1.2</span>Projektauftrag</span><span class="toc-page-num">3</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">1.3</span>Projektziel</span><span class="toc-page-num">3</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">1.4</span>Projektabgrenzung</span><span class="toc-page-num">3</span></div>
+  <div class="toc-entry l1"><span><span class="toc-num">2</span>Projektumfeld</span><span class="toc-page-num">4</span></div>
+  <div class="toc-entry l1"><span><span class="toc-num">3</span>Projektplanung</span><span class="toc-page-num">4</span></div>
+  <div class="toc-entry l1"><span><span class="toc-num">4</span>Analysephase</span><span class="toc-page-num">5</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">4.1</span>Ist-Zustand</span><span class="toc-page-num">5</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">4.2</span>Soll-Konzept &amp; Use-Case-Diagramm</span><span class="toc-page-num">5</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">4.3</span>MoSCoW-Anforderungsanalyse</span><span class="toc-page-num">6</span></div>
+  <div class="toc-entry l1"><span><span class="toc-num">5</span>Entwurfsphase</span><span class="toc-page-num">7</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">5.1</span>Systemarchitektur</span><span class="toc-page-num">7</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">5.2</span>Technologie-Stack</span><span class="toc-page-num">8</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">5.3</span>Datenbankdesign &amp; ER-Diagramm</span><span class="toc-page-num">8</span></div>
+  <div class="toc-entry l1"><span><span class="toc-num">6</span>Implementierungsphase</span><span class="toc-page-num">10</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">6.1</span>Backend – Server und Routing</span><span class="toc-page-num">10</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">6.2</span>Authentifizierung &amp; Aktivitätsdiagramm Login</span><span class="toc-page-num">10</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">6.3</span>Warenkorb und Produktoptionen</span><span class="toc-page-num">11</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">6.4</span>Kaufprozess &amp; Sequenzdiagramm</span><span class="toc-page-num">12</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">6.5</span>Admin-Panel</span><span class="toc-page-num">13</span></div>
+  <div class="toc-entry l2"><span><span class="toc-num">6.6</span>Frontend</span><span class="toc-page-num">13</span></div>
+  <div class="toc-entry l1"><span><span class="toc-num">7</span>Testphase</span><span class="toc-page-num">14</span></div>
+  <div class="toc-entry l1"><span><span class="toc-num">8</span>Projektabschluss</span><span class="toc-page-num">15</span></div>
+  <div class="toc-entry l1"><span><span class="toc-num">9</span>Fazit und Reflexion</span><span class="toc-page-num">15</span></div>
+  <div class="toc-entry l1"><span><span class="toc-num">10</span>Anhang</span><span class="toc-page-num">16</span></div>
+</div>
+
+
+<!-- ════════════════════════════════════════════════════════
+     1. PROJEKTBESCHREIBUNG
+════════════════════════════════════════════════════════ -->
+<h1>1 Projektbeschreibung</h1>
+
+<h2>1.1 Ausgangssituation</h2>
+<p>Die fiktive AuraScent GmbH ist ein mittelständisches Unternehmen im Bereich Parfümerie und Duftprodukte. Bisher werden Produkte ausschließlich über stationäre Kanäle vertrieben. Um die Reichweite zu erhöhen und den wachsenden Markt des Online-Handels zu bedienen, wurde entschieden, einen vollständigen E-Commerce-Webshop zu entwickeln.</p>
+
+<h2>1.2 Projektauftrag</h2>
+<p>Im Rahmen des Ausbildungsprojekts wurde der Auftrag erteilt, einen funktionsfähigen Parfüm-Webshop zu entwickeln. Dieser soll es Kunden ermöglichen, Produkte online zu durchsuchen, zu konfigurieren und zu bestellen. Zusätzlich soll eine Administrationsoberfläche geschaffen werden, über die Mitarbeiter Bestände und Produkte verwalten können.</p>
+
+<h2>1.3 Projektziel</h2>
+<p>Ziel des Projekts ist die Entwicklung einer vollständigen Webanwendung, die folgende Kernfunktionen abbildet:</p>
+<ul>
+  <li>Darstellung und Filterung von Parfümprodukten inkl. Konzentration (EDT, EDP) und Füllmenge in ml</li>
+  <li>Warenkorbfunktion mit konfigurierbaren Produktoptionen</li>
+  <li>Benutzerregistrierung und -anmeldung</li>
+  <li>Persönlicher Bereich für Bestellhistorie und Wunschliste</li>
+  <li>Admin-Panel zur Verwaltung von Produkten und Lagerbeständen</li>
+  <li>Demo-Kaufprozess mit automatischer Bestandsreduzierung</li>
+</ul>
+
+<h2>1.4 Projektabgrenzung</h2>
+<p>Folgende Aspekte sind bewusst nicht Bestandteil dieses Projekts:</p>
+<ul>
+  <li>Anbindung an einen echten Zahlungsdienstleister (z. B. PayPal, Stripe)</li>
+  <li>Produktiv-Deployment auf einem öffentlichen Server</li>
+  <li>Mobile App oder native Applikation</li>
+  <li>Integration eines externen Warenwirtschaftssystems</li>
+</ul>
+
+
+<!-- ════════════════════════════════════════════════════════
+     2. PROJEKTUMFELD
+════════════════════════════════════════════════════════ -->
+<h1>2 Projektumfeld</h1>
+
+<h2>2.1 Unternehmen</h2>
+<p>Die AuraScent GmbH <em>(fiktiv)</em> ist ein Unternehmen im Bereich Parfümhandel mit Sitz in Deutschland. Das Unternehmen beschäftigt ca. 25 Mitarbeiter und vertreibt ein Sortiment von hochwertigen Damen- und Herrendüften nationaler und internationaler Marken.</p>
+
+<h2>2.2 Beteiligte Personen</h2>
+<table>
+  <thead><tr><th>Rolle</th><th>Aufgabe</th></tr></thead>
+  <tbody>
+    <tr><td>Auszubildender (Entwickler)</td><td>Planung, Entwicklung, Test und Dokumentation</td></tr>
+    <tr><td>Ausbilder</td><td>Fachliche Begleitung und Abnahme</td></tr>
+    <tr><td>Fiktiver Auftraggeber</td><td>Anforderungsdefinition, Abnahme des Ergebnisses</td></tr>
+  </tbody>
+</table>
+
+<h2>2.3 Technische Umgebung</h2>
+<p>Die Entwicklung erfolgte auf einem lokalen Entwicklungsrechner unter Windows. Als Entwicklungsumgebung wurde Visual Studio Code verwendet. Das Projekt wird lokal über Node.js betrieben und ist über den Browser erreichbar.</p>
+
+
+<!-- ════════════════════════════════════════════════════════
+     3. PROJEKTPLANUNG
+════════════════════════════════════════════════════════ -->
+<h1>3 Projektplanung</h1>
+
+<h2>3.1 Projektphasen und Zeitplanung</h2>
+<table>
+  <thead><tr><th>Phase</th><th>Tätigkeit</th><th style="text-align:right">Geplant (h)</th></tr></thead>
+  <tbody>
+    <tr><td>Analysephase</td><td>Anforderungsanalyse, Ist-/Soll-Konzept</td><td style="text-align:right">6</td></tr>
+    <tr><td>Entwurfsphase</td><td>Datenbankdesign, Architektur, UI-Entwurf</td><td style="text-align:right">8</td></tr>
+    <tr><td>Implementierung – Backend</td><td>Server, Datenbankanbindung, API-Routen, Auth</td><td style="text-align:right">20</td></tr>
+    <tr><td>Implementierung – Frontend</td><td>HTML-Struktur, CSS-Styling, JavaScript-Logik</td><td style="text-align:right">22</td></tr>
+    <tr><td>Implementierung – Admin</td><td>Admin-Panel, Bestandsverwaltung</td><td style="text-align:right">8</td></tr>
+    <tr><td>Testphase</td><td>Funktions- und Integrationstests</td><td style="text-align:right">8</td></tr>
+    <tr><td>Dokumentation</td><td>Erstellung der Projektdokumentation</td><td style="text-align:right">8</td></tr>
+    <tr><td><strong>Gesamt</strong></td><td></td><td style="text-align:right"><strong>80</strong></td></tr>
+  </tbody>
+</table>
+
+<h2>3.2 Ressourcenplanung</h2>
+<p>Für die Umsetzung des Projekts wurden ausschließlich kostenfreie und Open-Source-Technologien eingesetzt, sodass keine Lizenzkosten entstanden. Die Entwicklung erfolgte auf vorhandener Hardware.</p>
+
+<h2>3.3 Wirtschaftlichkeitsbetrachtung</h2>
+<p>Da es sich um ein internes Ausbildungsprojekt handelt, entfallen Kostenkalkulationen für den Produktivbetrieb. Im Rahmen einer hypothetischen Inbetriebnahme würden folgende Kostenpunkte anfallen: Webhosting, Domain, SSL-Zertifikat sowie laufende Wartung. Alle verwendeten Technologien (Node.js, SQLite, Express) sind kostenlos verfügbar und verursachen keine Lizenzkosten.</p>
+
+
+<!-- ════════════════════════════════════════════════════════
+     4. ANALYSEPHASE
+════════════════════════════════════════════════════════ -->
+<h1>4 Analysephase</h1>
+
+<h2>4.1 Ist-Zustand</h2>
+<p>Zum Zeitpunkt der Projektinitiierung existiert kein digitaler Vertriebskanal. Produkte werden manuell in einer Tabellenkalkulation verwaltet. Kunden haben keine Möglichkeit, Produkte online einzusehen oder zu bestellen. Eine Bestandskontrolle erfolgt manuell durch Mitarbeiter.</p>
+
+<h2>4.2 Soll-Konzept</h2>
+<p>Nach Abschluss des Projekts soll eine vollständige Webanwendung vorliegen, die folgende Anforderungen erfüllt.</p>
+
+<h3>Funktionale Anforderungen</h3>
+<ul>
+  <li>Kunden können Produkte mit Detailseiten inkl. Konzentration (EDT, EDP, Parfum) und Füllmenge (ml) einsehen</li>
+  <li>Kunden können Artikel mit konfigurierten Optionen in den Warenkorb legen</li>
+  <li>Kunden können sich registrieren und anmelden</li>
+  <li>Eingeloggte Kunden sehen ihre Bestellhistorie und Wunschliste</li>
+  <li>Ein Demo-Kauf reduziert den Bestand in der Datenbank</li>
+  <li>Admins können über ein separates Panel Produkte hinzufügen und Bestände pflegen</li>
+</ul>
+
+<h3>Nicht-funktionale Anforderungen</h3>
+<ul>
+  <li>Die Anwendung ist im Browser ohne zusätzliche Installation nutzbar</li>
+  <li>Die Benutzeroberfläche ist übersichtlich und intuitiv gestaltet</li>
+  <li>Passwörter werden verschlüsselt gespeichert (kein Klartext)</li>
+  <li>Sessions werden serverseitig verwaltet</li>
+</ul>
+
+<h3>Use-Case-Diagramm</h3>
+
+<div class="diagram-box">
+<svg width="100%" viewBox="0 0 680 720" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .uc-boundary { fill: none; stroke: #9aafc7; stroke-width: 1.5; stroke-dasharray: 6 3; }
+    .uc-divider  { stroke: #d0d8e8; stroke-width: 0.7; stroke-dasharray: 4 3; }
+    .uc-ellipse-gray   { fill: #f0f0ee; stroke: #999; stroke-width: 0.8; }
+    .uc-ellipse-blue   { fill: #ddeeff; stroke: #3377bb; stroke-width: 0.8; }
+    .uc-ellipse-coral  { fill: #fde8e0; stroke: #c05030; stroke-width: 0.8; }
+    .uc-label-gray  { fill: #333; font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; }
+    .uc-label-blue  { fill: #1a4a8c; font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; }
+    .uc-label-coral { fill: #8c2e10; font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; }
+    .uc-actor-label { fill: #333; font-family: Arial, sans-serif; font-size: 12px; }
+    .uc-system-label{ fill: #667; font-family: Arial, sans-serif; font-size: 11px; }
+    .uc-conn { stroke: #aab; stroke-width: 1; fill: none; }
+    .uc-stick-gray  { stroke: #555; stroke-width: 1.5; fill: none; }
+    .uc-stick-blue  { stroke: #2255aa; stroke-width: 1.5; fill: none; }
+    .uc-stick-coral { stroke: #a03020; stroke-width: 1.5; fill: none; }
+    .uc-legend-label{ fill: #444; font-family: Arial, sans-serif; font-size: 11px; }
+  </style>
+
+  <!-- System boundary -->
+  <rect class="uc-boundary" x="168" y="24" width="400" height="666" rx="12"/>
+  <text class="uc-system-label" x="368" y="46" text-anchor="middle">AuraScent Webshop</text>
+
+  <!-- GAST Use Cases -->
+  <ellipse class="uc-ellipse-gray" cx="368" cy="94"  rx="114" ry="26"/>
+  <text class="uc-label-gray" x="368" y="99"  text-anchor="middle">Produkte ansehen</text>
+  <ellipse class="uc-ellipse-gray" cx="368" cy="168" rx="114" ry="26"/>
+  <text class="uc-label-gray" x="368" y="173" text-anchor="middle">Registrieren</text>
+  <ellipse class="uc-ellipse-gray" cx="368" cy="242" rx="114" ry="26"/>
+  <text class="uc-label-gray" x="368" y="247" text-anchor="middle">Einloggen</text>
+
+  <line class="uc-divider" x1="182" y1="286" x2="554" y2="286"/>
+
+  <!-- KUNDE Use Cases -->
+  <ellipse class="uc-ellipse-blue" cx="368" cy="326" rx="124" ry="26"/>
+  <text class="uc-label-blue" x="368" y="331" text-anchor="middle">Warenkorb verwalten</text>
+  <ellipse class="uc-ellipse-blue" cx="368" cy="404" rx="124" ry="26"/>
+  <text class="uc-label-blue" x="368" y="409" text-anchor="middle">Demo-Kauf abschließen</text>
+  <ellipse class="uc-ellipse-blue" cx="368" cy="482" rx="124" ry="26"/>
+  <text class="uc-label-blue" x="368" y="487" text-anchor="middle">Bestellhistorie einsehen</text>
+  <ellipse class="uc-ellipse-blue" cx="368" cy="560" rx="124" ry="26"/>
+  <text class="uc-label-blue" x="368" y="565" text-anchor="middle">Wunschliste pflegen</text>
+
+  <line class="uc-divider" x1="182" y1="604" x2="554" y2="604"/>
+
+  <!-- ADMIN Use Case -->
+  <ellipse class="uc-ellipse-coral" cx="368" cy="648" rx="136" ry="26"/>
+  <text class="uc-label-coral" x="368" y="653" text-anchor="middle">Produkte/Bestand verwalten</text>
+
+  <!-- ACTOR GAST -->
+  <circle class="uc-stick-gray" cx="74" cy="122" r="18"/>
+  <line class="uc-stick-gray" x1="74" y1="140" x2="74" y2="208"/>
+  <line class="uc-stick-gray" x1="74" y1="208" x2="46" y2="244"/>
+  <line class="uc-stick-gray" x1="74" y1="208" x2="102" y2="244"/>
+  <line class="uc-stick-gray" x1="42" y1="172" x2="106" y2="172"/>
+  <text class="uc-actor-label" x="74" y="268" text-anchor="middle">Gast</text>
+
+  <line class="uc-conn" x1="114" y1="160" x2="252" y2="105"/>
+  <line class="uc-conn" x1="114" y1="170" x2="252" y2="168"/>
+  <line class="uc-conn" x1="114" y1="182" x2="252" y2="242"/>
+
+  <!-- ACTOR KUNDE -->
+  <circle class="uc-stick-blue" cx="74" cy="400" r="18"/>
+  <line class="uc-stick-blue" x1="74" y1="418" x2="74" y2="486"/>
+  <line class="uc-stick-blue" x1="74" y1="486" x2="46" y2="522"/>
+  <line class="uc-stick-blue" x1="74" y1="486" x2="102" y2="522"/>
+  <line class="uc-stick-blue" x1="42" y1="450" x2="106" y2="450"/>
+  <text class="uc-actor-label" x="74" y="546" text-anchor="middle" fill="#2255aa">Kunde</text>
+
+  <line class="uc-conn" x1="114" y1="415" x2="242" y2="326"/>
+  <line class="uc-conn" x1="114" y1="428" x2="242" y2="404"/>
+  <line class="uc-conn" x1="114" y1="442" x2="242" y2="482"/>
+  <line class="uc-conn" x1="114" y1="455" x2="242" y2="560"/>
+
+  <!-- ACTOR ADMIN -->
+  <circle class="uc-stick-coral" cx="614" cy="616" r="18"/>
+  <line class="uc-stick-coral" x1="614" y1="634" x2="614" y2="700"/>
+  <line class="uc-stick-coral" x1="614" y1="700" x2="586" y2="718"/>
+  <line class="uc-stick-coral" x1="614" y1="700" x2="642" y2="718"/>
+  <line class="uc-stick-coral" x1="582" y1="664" x2="646" y2="664"/>
+  <text class="uc-actor-label" x="614" y="715" text-anchor="middle" fill="#a03020">Admin</text>
+  <line class="uc-conn" x1="576" y1="648" x2="506" y2="648"/>
+
+  <!-- LEGEND -->
+  <rect x="178" y="614" width="13" height="13" rx="2" fill="#f0f0ee" stroke="#999" stroke-width="0.7"/>
+  <text class="uc-legend-label" x="196" y="625">Gast</text>
+  <rect x="248" y="614" width="13" height="13" rx="2" fill="#ddeeff" stroke="#3377bb" stroke-width="0.7"/>
+  <text class="uc-legend-label" x="266" y="625">Kunde (eingeloggt)</text>
+  <rect x="396" y="614" width="13" height="13" rx="2" fill="#fde8e0" stroke="#c05030" stroke-width="0.7"/>
+  <text class="uc-legend-label" x="414" y="625">Admin</text>
+</svg>
+<div class="diagram-caption">Abbildung 1: Use-Case-Diagramm – Akteure und Anwendungsfälle des AuraScent Webshops</div>
+</div>
+
+<h2>4.3 Anforderungsabgleich (MoSCoW-Methode)</h2>
+<table>
+  <thead><tr><th>Anforderung</th><th>Priorität</th></tr></thead>
+  <tbody>
+    <tr><td>Produktdarstellung mit Optionen</td><td>Must Have</td></tr>
+    <tr><td>Warenkorb</td><td>Must Have</td></tr>
+    <tr><td>Registrierung &amp; Login</td><td>Must Have</td></tr>
+    <tr><td>Admin-Panel</td><td>Must Have</td></tr>
+    <tr><td>Demo-Kaufprozess mit Bestandsreduzierung</td><td>Must Have</td></tr>
+    <tr><td>Wunschliste &amp; Bestellhistorie</td><td>Should Have</td></tr>
+    <tr><td>Suchfunktion</td><td>Should Have</td></tr>
+    <tr><td>Produktbewertungen</td><td>Could Have</td></tr>
+    <tr><td>Echtzeit-Zahlungsanbindung</td><td>Won't Have</td></tr>
+  </tbody>
+</table>
+
+
+<!-- ════════════════════════════════════════════════════════
+     5. ENTWURFSPHASE
+════════════════════════════════════════════════════════ -->
+<h1>5 Entwurfsphase</h1>
+
+<h2>5.1 Systemarchitektur</h2>
+<p>Die Anwendung folgt einer klassischen Client-Server-Architektur. Der Server basiert auf Node.js mit dem Express-Framework und stellt sowohl statische Dateien als auch eine REST-ähnliche API bereit. Die Datenhaltung erfolgt über eine lokale SQLite-Datenbank. Der Client kommuniziert per HTTP mit dem Server und rendert die Inhalte im Browser.</p>
+
+<div class="diagram-box">
+<svg width="100%" viewBox="0 0 680 490" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .sa-outer-blue   { fill: #ddeeff; stroke: #3377bb; stroke-width: 0.8; }
+    .sa-inner-blue   { fill: #bbddff; stroke: #2255aa; stroke-width: 0.8; }
+    .sa-outer-teal   { fill: #d4f0e8; stroke: #2a8a6a; stroke-width: 0.8; }
+    .sa-inner-teal   { fill: #a8e0cc; stroke: #1a7a5a; stroke-width: 0.8; }
+    .sa-outer-purple { fill: #e8e0f8; stroke: #6644bb; stroke-width: 0.8; }
+    .sa-inner-purple { fill: #d0c8f0; stroke: #5533aa; stroke-width: 0.8; }
+    .sa-mw           { fill: #f4f4f4; stroke: #bbb; stroke-width: 0.8; }
+    .sa-h1  { font-family: Arial, sans-serif; font-size: 14px; font-weight: 700; }
+    .sa-h1b { font-family: Arial, sans-serif; font-size: 14px; font-weight: 700; fill: #1a3a5c; }
+    .sa-h1t { font-family: Arial, sans-serif; font-size: 14px; font-weight: 700; fill: #0a4a32; }
+    .sa-h1p { font-family: Arial, sans-serif; font-size: 14px; font-weight: 700; fill: #3a2080; }
+    .sa-s1b { font-family: Arial, sans-serif; font-size: 11px; fill: #2255aa; }
+    .sa-s1t { font-family: Arial, sans-serif; font-size: 11px; fill: #1a6a50; }
+    .sa-s1p { font-family: Arial, sans-serif; font-size: 11px; fill: #5533aa; }
+    .sa-mwt { font-family: Arial, sans-serif; font-size: 11px; fill: #555; }
+    .sa-conn{ font-family: Arial, sans-serif; font-size: 11px; fill: #444; }
+    .sa-pill-blue  { fill: #bbddff; stroke: #2255aa; stroke-width: 0.7; }
+    .sa-pill-teal  { fill: #a8e0cc; stroke: #1a7a5a; stroke-width: 0.7; }
+    .sa-pill-purple{ fill: #d0c8f0; stroke: #5533aa; stroke-width: 0.7; }
+    .sa-arr { stroke: #555; stroke-width: 1.6; fill: none; }
+  </style>
+  <defs>
+    <marker id="sa-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#555" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- CLIENT outer -->
+  <rect class="sa-outer-blue" x="30" y="22" width="620" height="116" rx="12"/>
+  <text class="sa-h1b" x="340" y="46" text-anchor="middle">Client (Browser)</text>
+  <text class="sa-s1b" x="340" y="64" text-anchor="middle">HTML5 · CSS3 · Vanilla JavaScript</text>
+
+  <!-- 4 inner client boxes -->
+  <rect class="sa-inner-blue" x="46" y="74" width="138" height="50" rx="8"/>
+  <text class="sa-h1b" x="115" y="96" text-anchor="middle" font-size="12">Shop-Frontend</text>
+  <text class="sa-s1b" x="115" y="114" text-anchor="middle">Produktseiten, Warenkorb</text>
+
+  <rect class="sa-inner-blue" x="200" y="74" width="138" height="50" rx="8"/>
+  <text class="sa-h1b" x="269" y="96" text-anchor="middle" font-size="12">Auth-Frontend</text>
+  <text class="sa-s1b" x="269" y="114" text-anchor="middle">Login, Registrierung</text>
+
+  <rect class="sa-inner-blue" x="354" y="74" width="138" height="50" rx="8"/>
+  <text class="sa-h1b" x="423" y="96" text-anchor="middle" font-size="12">Konto-Frontend</text>
+  <text class="sa-s1b" x="423" y="114" text-anchor="middle">Bestellungen, Wishlist</text>
+
+  <rect class="sa-inner-blue" x="508" y="74" width="132" height="50" rx="8"/>
+  <text class="sa-h1b" x="574" y="96" text-anchor="middle" font-size="12">Admin-Panel</text>
+  <text class="sa-s1b" x="574" y="114" text-anchor="middle">Verwaltung</text>
+
+  <!-- Arrow 1 -->
+  <line class="sa-arr" x1="340" y1="138" x2="340" y2="170" marker-end="url(#sa-arrow)"/>
+  <text class="sa-conn" x="356" y="159">HTTP / REST</text>
+
+  <!-- SERVER outer -->
+  <rect class="sa-outer-teal" x="30" y="172" width="620" height="128" rx="12"/>
+  <text class="sa-h1t" x="340" y="197" text-anchor="middle">Express.js Server (server.js · Node.js)</text>
+
+  <!-- 4 inner server boxes -->
+  <rect class="sa-inner-teal" x="46" y="208" width="138" height="54" rx="8"/>
+  <text class="sa-h1t" x="115" y="231" text-anchor="middle" font-size="12">/api/products</text>
+  <text class="sa-s1t" x="115" y="250" text-anchor="middle">Produkte, Bestand</text>
+
+  <rect class="sa-inner-teal" x="200" y="208" width="138" height="54" rx="8"/>
+  <text class="sa-h1t" x="269" y="231" text-anchor="middle" font-size="12">/api/auth</text>
+  <text class="sa-s1t" x="269" y="250" text-anchor="middle">Login, Registrierung</text>
+
+  <rect class="sa-inner-teal" x="354" y="208" width="138" height="54" rx="8"/>
+  <text class="sa-h1t" x="423" y="231" text-anchor="middle" font-size="12">/api/orders</text>
+  <text class="sa-s1t" x="423" y="250" text-anchor="middle">Kaufprozess</text>
+
+  <rect class="sa-inner-teal" x="508" y="208" width="132" height="54" rx="8"/>
+  <text class="sa-h1t" x="574" y="231" text-anchor="middle" font-size="12">/api/admin</text>
+  <text class="sa-s1t" x="574" y="250" text-anchor="middle">Admin (geschützt)</text>
+
+  <!-- Middleware -->
+  <rect class="sa-mw" x="30" y="272" width="300" height="34" rx="8"/>
+  <text class="sa-mwt" x="180" y="293" text-anchor="middle">express-session · session-file-store</text>
+  <rect class="sa-mw" x="350" y="272" width="300" height="34" rx="8"/>
+  <text class="sa-mwt" x="500" y="293" text-anchor="middle">bcryptjs · requireAdmin Middleware</text>
+
+  <!-- Arrow 2 -->
+  <line class="sa-arr" x1="340" y1="316" x2="340" y2="348" marker-end="url(#sa-arrow)"/>
+  <text class="sa-conn" x="356" y="337">SQL Queries</text>
+
+  <!-- DB outer -->
+  <rect class="sa-outer-purple" x="30" y="350" width="620" height="118" rx="12"/>
+  <text class="sa-h1p" x="340" y="378" text-anchor="middle">SQLite Datenbank (better-sqlite3)</text>
+
+  <!-- 5 table pills -->
+  <rect class="sa-inner-purple" x="46" y="392" width="98" height="32" rx="8"/>
+  <text class="sa-s1p" x="95" y="412" text-anchor="middle">users</text>
+  <rect class="sa-inner-purple" x="158" y="392" width="98" height="32" rx="8"/>
+  <text class="sa-s1p" x="207" y="412" text-anchor="middle">products</text>
+  <rect class="sa-inner-purple" x="270" y="392" width="98" height="32" rx="8"/>
+  <text class="sa-s1p" x="319" y="412" text-anchor="middle">orders</text>
+  <rect class="sa-inner-purple" x="382" y="392" width="124" height="32" rx="8"/>
+  <text class="sa-s1p" x="444" y="412" text-anchor="middle">order_items</text>
+  <rect class="sa-inner-purple" x="520" y="392" width="98" height="32" rx="8"/>
+  <text class="sa-s1p" x="569" y="412" text-anchor="middle">wishlist</text>
+</svg>
+<div class="diagram-caption">Abbildung 2: Systemarchitektur – 3-Schichten-Aufbau des AuraScent Webshops</div>
+</div>
+
+<h2>5.2 Technologie-Stack</h2>
+<table>
+  <thead><tr><th>Bereich</th><th>Technologie</th><th>Begründung</th></tr></thead>
+  <tbody>
+    <tr><td>Laufzeitumgebung</td><td>Node.js</td><td>Weit verbreitet, JavaScript-basiert, kein Sprachwechsel nötig</td></tr>
+    <tr><td>Webserver / Framework</td><td>Express.js 4.21</td><td>Leichtgewichtig, flexibel, große Community</td></tr>
+    <tr><td>Datenbank</td><td>SQLite (better-sqlite3)</td><td>Serverlos, dateibasiert, ideal für Entwicklungsprojekte</td></tr>
+    <tr><td>Authentifizierung</td><td>bcryptjs 3.0</td><td>Sichere Passwort-Hashing-Bibliothek</td></tr>
+    <tr><td>Session-Management</td><td>express-session + session-file-store</td><td>Serverseitige Sessions, persistente Speicherung</td></tr>
+    <tr><td>Frontend</td><td>HTML5, CSS3, Vanilla JavaScript</td><td>Keine Framework-Abhängigkeit, direktes DOM-Handling</td></tr>
+  </tbody>
+</table>
+
+<h2>5.3 Datenbankdesign</h2>
+<p>Die Datenbank umfasst fünf Tabellen. Die folgende Tabelle zeigt das Datenbankschema im Detail:</p>
+
+<h3>Tabelle: users</h3>
+<table>
+  <thead><tr><th>Spalte</th><th>Typ</th><th>Beschreibung</th></tr></thead>
+  <tbody>
+    <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Eindeutige Benutzer-ID</td></tr>
+    <tr><td>username</td><td>TEXT</td><td>Benutzername</td></tr>
+    <tr><td>email</td><td>TEXT UNIQUE</td><td>E-Mail-Adresse</td></tr>
+    <tr><td>password_hash</td><td>TEXT</td><td>bcrypt-gehashtes Passwort</td></tr>
+    <tr><td>role</td><td>TEXT</td><td><code>user</code> oder <code>admin</code></td></tr>
+    <tr><td>created_at</td><td>DATETIME</td><td>Registrierungszeitpunkt</td></tr>
+  </tbody>
+</table>
+
+<h3>Tabelle: products</h3>
+<table>
+  <thead><tr><th>Spalte</th><th>Typ</th><th>Beschreibung</th></tr></thead>
+  <tbody>
+    <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Produkt-ID</td></tr>
+    <tr><td>name</td><td>TEXT</td><td>Produktname</td></tr>
+    <tr><td>brand</td><td>TEXT</td><td>Marke</td></tr>
+    <tr><td>concentration</td><td>TEXT</td><td>EDT, EDP, Parfum, etc.</td></tr>
+    <tr><td>volume_ml</td><td>INTEGER</td><td>Füllmenge in ml</td></tr>
+    <tr><td>price</td><td>REAL</td><td>Preis in Euro</td></tr>
+    <tr><td>stock</td><td>INTEGER</td><td>Lagerbestand</td></tr>
+    <tr><td>image_url</td><td>TEXT</td><td>Bild-URL</td></tr>
+  </tbody>
+</table>
+
+<h3>Tabelle: orders</h3>
+<table>
+  <thead><tr><th>Spalte</th><th>Typ</th><th>Beschreibung</th></tr></thead>
+  <tbody>
+    <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Bestell-ID</td></tr>
+    <tr><td>user_id</td><td>INTEGER (FK)</td><td>Referenz auf users.id</td></tr>
+    <tr><td>total</td><td>REAL</td><td>Gesamtbetrag</td></tr>
+    <tr><td>created_at</td><td>DATETIME</td><td>Bestellzeitpunkt</td></tr>
+  </tbody>
+</table>
+
+<h3>Tabelle: order_items</h3>
+<table>
+  <thead><tr><th>Spalte</th><th>Typ</th><th>Beschreibung</th></tr></thead>
+  <tbody>
+    <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Position-ID</td></tr>
+    <tr><td>order_id</td><td>INTEGER (FK)</td><td>Referenz auf orders.id</td></tr>
+    <tr><td>product_id</td><td>INTEGER (FK)</td><td>Referenz auf products.id</td></tr>
+    <tr><td>quantity</td><td>INTEGER</td><td>Menge</td></tr>
+    <tr><td>concentration</td><td>TEXT</td><td>Gewählte Konzentration</td></tr>
+    <tr><td>volume_ml</td><td>INTEGER</td><td>Gewählte Füllmenge</td></tr>
+    <tr><td>price</td><td>REAL</td><td>Einzelpreis</td></tr>
+  </tbody>
+</table>
+
+<h3>Tabelle: wishlist</h3>
+<table>
+  <thead><tr><th>Spalte</th><th>Typ</th><th>Beschreibung</th></tr></thead>
+  <tbody>
+    <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Eintrag-ID</td></tr>
+    <tr><td>user_id</td><td>INTEGER (FK)</td><td>Referenz auf users.id</td></tr>
+    <tr><td>product_id</td><td>INTEGER (FK)</td><td>Referenz auf products.id</td></tr>
+  </tbody>
+</table>
+
+<h3>ER-Diagramm</h3>
+<div class="diagram-box">
+<div id="erd-container"></div>
+<div class="diagram-caption">Abbildung 3: Entity-Relationship-Diagramm – Datenbankstruktur des AuraScent Webshops</div>
+</div>
+
+
+<!-- ════════════════════════════════════════════════════════
+     6. IMPLEMENTIERUNGSPHASE
+════════════════════════════════════════════════════════ -->
+<h1>6 Implementierungsphase</h1>
+
+<h2>6.1 Backend – Server und Routing</h2>
+<p>Der Server wird über <code>server.js</code> gestartet. Express übernimmt die Verarbeitung aller eingehenden HTTP-Anfragen. Statische Dateien werden aus dem <code>public/</code>-Verzeichnis ausgeliefert. API-Endpunkte sind nach Themenbereich strukturiert:</p>
+<ul>
+  <li><code>/api/products</code> – Produktabfragen und Bestandsabfragen</li>
+  <li><code>/api/auth</code> – Login, Registrierung, Logout</li>
+  <li><code>/api/cart</code> – Warenkorb-Operationen</li>
+  <li><code>/api/orders</code> – Bestellprozess</li>
+  <li><code>/api/admin</code> – Admin-Funktionen (Middleware-geschützt)</li>
+  <li><code>/api/wishlist</code> – Wunschliste</li>
+</ul>
+
+<h2>6.2 Authentifizierung und Session-Management</h2>
+<p>Die Authentifizierung basiert auf einem klassischen Session-Konzept. Bei der Registrierung wird das Passwort mit <code>bcryptjs</code> gehasht und als <code>password_hash</code> in der Datenbank gespeichert. Klartextpasswörter werden zu keinem Zeitpunkt persistiert.</p>
+
+<pre>const bcrypt = require('bcryptjs');
+const hash = await bcrypt.hash(password, 10);</pre>
+
+<p>Nach dem Login wird eine serverseitige Session erzeugt und über <code>express-session</code> in Verbindung mit <code>session-file-store</code> auf dem Server gespeichert. Admin-Routen sind durch eine Middleware geschützt:</p>
+
+<pre>function requireAdmin(req, res, next) {
+    if (req.session.user && req.session.user.role === 'admin') {
+        next();
+    } else {
+        res.status(403).json({ error: 'Zugriff verweigert' });
+    }
+}</pre>
+
+<h3>Aktivitätsdiagramm – Login-Prozess</h3>
+<div class="diagram-box">
+<svg width="100%" viewBox="0 0 680 610" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .ad-box-gray   { fill: #f0f0ee; stroke: #999; stroke-width: 0.8; }
+    .ad-box-amber  { fill: #fef3d0; stroke: #c08020; stroke-width: 0.8; }
+    .ad-box-teal   { fill: #d4f0e8; stroke: #2a8a6a; stroke-width: 0.8; }
+    .ad-box-blue   { fill: #ddeeff; stroke: #3377bb; stroke-width: 0.8; }
+    .ad-box-coral  { fill: #fde8e0; stroke: #c05030; stroke-width: 0.8; }
+    .ad-diamond    { fill: none; stroke: #555; stroke-width: 1.5; }
+    .ad-lbl { font-family: Arial, sans-serif; font-size: 12px; font-weight: 700; fill: #222; }
+    .ad-slbl{ font-family: Arial, sans-serif; font-size: 10.5px; fill: #555; }
+    .ad-arr { stroke: #555; stroke-width: 1.4; fill: none; }
+    .ad-dsh { stroke: #aab; stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
+  </style>
+  <defs>
+    <marker id="ad-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#555" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="ad-arrowb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#aab" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Start -->
+  <circle cx="340" cy="36" r="16" fill="#1a3a5c"/>
+  <line class="ad-arr" x1="340" y1="52" x2="340" y2="80" marker-end="url(#ad-arrow)"/>
+
+  <!-- Login-Formular -->
+  <rect class="ad-box-gray" x="220" y="82" width="240" height="44" rx="8"/>
+  <text class="ad-lbl" x="340" y="109" text-anchor="middle">Login-Formular aufrufen</text>
+  <line class="ad-arr" x1="340" y1="126" x2="340" y2="154" marker-end="url(#ad-arrow)"/>
+
+  <!-- Eingabe -->
+  <rect class="ad-box-amber" x="220" y="156" width="240" height="44" rx="8"/>
+  <text class="ad-lbl" x="340" y="183" text-anchor="middle">E-Mail + Passwort eingeben</text>
+  <line class="ad-arr" x1="340" y1="200" x2="340" y2="228" marker-end="url(#ad-arrow)"/>
+
+  <!-- Diamant 1: E-Mail in DB? -->
+  <polygon class="ad-diamond" points="340,230 450,272 340,314 230,272"/>
+  <text class="ad-slbl" x="340" y="276" text-anchor="middle">E-Mail in DB?</text>
+
+  <!-- Nein-Pfad links -->
+  <line class="ad-arr" x1="230" y1="272" x2="140" y2="272" marker-end="url(#ad-arrow)"/>
+  <text class="ad-slbl" x="183" y="265" text-anchor="middle">Nein</text>
+  <rect class="ad-box-coral" x="52" y="252" width="120" height="40" rx="8"/>
+  <text class="ad-lbl" x="112" y="277" text-anchor="middle" font-size="11">Fehler: Kein Konto</text>
+  <!-- Zurückpfeil -->
+  <line class="ad-dsh" x1="52" y1="272" x2="30" y2="272"/>
+  <line class="ad-dsh" x1="30" y1="272" x2="30" y2="104"/>
+  <line class="ad-dsh" x1="30" y1="104" x2="220" y2="104" marker-end="url(#ad-arrowb)"/>
+
+  <!-- Ja -->
+  <line class="ad-arr" x1="340" y1="314" x2="340" y2="342" marker-end="url(#ad-arrow)"/>
+  <text class="ad-slbl" x="356" y="333">Ja</text>
+
+  <!-- bcrypt -->
+  <rect class="ad-box-teal" x="220" y="344" width="240" height="56" rx="8"/>
+  <text class="ad-lbl" x="340" y="366" text-anchor="middle">bcryptjs.compare()</text>
+  <text class="ad-slbl" x="340" y="386" text-anchor="middle">Passwort-Hash vergleichen</text>
+  <line class="ad-arr" x1="340" y1="400" x2="340" y2="428" marker-end="url(#ad-arrow)"/>
+
+  <!-- Diamant 2: Hash korrekt? -->
+  <polygon class="ad-diamond" points="340,430 450,472 340,514 230,472"/>
+  <text class="ad-slbl" x="340" y="476" text-anchor="middle">Hash korrekt?</text>
+
+  <!-- Nein-Pfad rechts -->
+  <line class="ad-arr" x1="450" y1="472" x2="550" y2="472" marker-end="url(#ad-arrow)"/>
+  <text class="ad-slbl" x="500" y="465" text-anchor="middle">Nein</text>
+  <rect class="ad-box-coral" x="502" y="452" width="138" height="40" rx="8"/>
+  <text class="ad-lbl" x="571" y="477" text-anchor="middle" font-size="11">Fehler: Falsches PW</text>
+  <line class="ad-dsh" x1="640" y1="452" x2="660" y2="452"/>
+  <line class="ad-dsh" x1="660" y1="452" x2="660" y2="104"/>
+  <line class="ad-dsh" x1="660" y1="104" x2="460" y2="104" marker-end="url(#ad-arrowb)"/>
+
+  <!-- Ja -->
+  <line class="ad-arr" x1="340" y1="514" x2="340" y2="540" marker-end="url(#ad-arrow)"/>
+  <text class="ad-slbl" x="356" y="532">Ja</text>
+
+  <!-- Session erstellen -->
+  <rect class="ad-box-blue" x="220" y="542" width="240" height="50" rx="8"/>
+  <text class="ad-lbl" x="340" y="562" text-anchor="middle">Session erstellen</text>
+  <text class="ad-slbl" x="340" y="580" text-anchor="middle">user_id, role speichern</text>
+
+  <!-- End -->
+  <line class="ad-arr" x1="340" y1="592" x2="340" y2="600" marker-end="url(#ad-arrow)"/>
+  <circle cx="340" cy="600" r="8" fill="none" stroke="#1a3a5c" stroke-width="2"/>
+  <circle cx="340" cy="600" r="5" fill="#1a3a5c"/>
+</svg>
+<div class="diagram-caption">Abbildung 4: Aktivitätsdiagramm – Login-Prozess mit bcrypt-Vergleich und Session-Erstellung</div>
+</div>
+
+<h2>6.3 Warenkorb und Produktoptionen</h2>
+<p>Der Warenkorb wird serverseitig in der Session gespeichert, sodass er beim erneuten Aufrufen der Seite erhalten bleibt. Beim Hinzufügen eines Produkts werden neben der Produkt-ID auch die gewählte Konzentration (EDT, EDP, Parfum, Eau de Cologne) sowie die Füllmenge in ml übergeben. Diese Optionen ermöglichen es, dasselbe Produkt in verschiedenen Varianten im Warenkorb zu führen.</p>
+
+<h2>6.4 Kaufprozess und Bestandsreduzierung</h2>
+<p>Der Demo-Kaufprozess simuliert eine vollständige Bestellung. Beim Abschluss des Kaufvorgangs werden folgende Schritte ausgeführt:</p>
+<ol>
+  <li>Warenkorb-Inhalt wird aus der Session gelesen</li>
+  <li>Für jede Position wird der Bestand in der <code>products</code>-Tabelle geprüft</li>
+  <li>Reicht der Bestand aus, wird er reduziert (<code>stock = stock - quantity</code>)</li>
+  <li>Eine neue Bestellung wird in der <code>orders</code>-Tabelle angelegt</li>
+  <li>Die Bestellpositionen werden in <code>order_items</code> gespeichert</li>
+  <li>Der Warenkorb wird geleert</li>
+</ol>
+
+<h3>Sequenzdiagramm – Demo-Kaufprozess</h3>
+<div class="diagram-box">
+<svg width="100%" viewBox="0 0 680 570" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .sq-head-blue   { fill: #ddeeff; stroke: #3377bb; stroke-width: 0.8; }
+    .sq-head-teal   { fill: #d4f0e8; stroke: #2a8a6a; stroke-width: 0.8; }
+    .sq-head-purple { fill: #e8e0f8; stroke: #6644bb; stroke-width: 0.8; }
+    .sq-lbl  { font-family: Arial, sans-serif; font-size: 12px; font-weight: 700; }
+    .sq-lblb { fill: #1a3a5c; font-family: Arial, sans-serif; font-size: 12px; font-weight: 700; }
+    .sq-lblt { fill: #0a4a32; font-family: Arial, sans-serif; font-size: 12px; font-weight: 700; }
+    .sq-lblp { fill: #3a2080; font-family: Arial, sans-serif; font-size: 12px; font-weight: 700; }
+    .sq-ann  { font-family: Arial, sans-serif; font-size: 10px; fill: #333; }
+    .sq-life { stroke: #ccc; stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
+    .sq-arr  { stroke: #444; stroke-width: 1.3; fill: none; }
+    .sq-ret  { stroke: #444; stroke-width: 1.3; fill: none; stroke-dasharray: 5 3; }
+    .sq-alt  { fill: none; stroke: #bbb; stroke-width: 1; stroke-dasharray: 5 3; }
+    .sq-alt-badge { fill: #fef3d0; stroke: #c08020; stroke-width: 0.7; }
+  </style>
+  <defs>
+    <marker id="sq-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#444" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Headers -->
+  <rect class="sq-head-blue"   x="30"  y="18" width="110" height="38" rx="8"/>
+  <text class="sq-lblb" x="85"  y="42" text-anchor="middle">Kunde</text>
+  <rect class="sq-head-teal"   x="200" y="18" width="140" height="38" rx="8"/>
+  <text class="sq-lblt" x="270" y="42" text-anchor="middle">Express Server</text>
+  <rect class="sq-head-teal"   x="400" y="18" width="110" height="38" rx="8"/>
+  <text class="sq-lblt" x="455" y="42" text-anchor="middle">Session</text>
+  <rect class="sq-head-purple" x="560" y="18" width="100" height="38" rx="8"/>
+  <text class="sq-lblp" x="610" y="42" text-anchor="middle">SQLite DB</text>
+
+  <!-- Lifelines -->
+  <line class="sq-life" x1="85"  y1="56" x2="85"  y2="550"/>
+  <line class="sq-life" x1="270" y1="56" x2="270" y2="550"/>
+  <line class="sq-life" x1="455" y1="56" x2="455" y2="550"/>
+  <line class="sq-life" x1="610" y1="56" x2="610" y2="550"/>
+
+  <!-- 1 POST checkout -->
+  <line class="sq-arr" x1="87" y1="96" x2="267" y2="96" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
+  <text class="sq-ann" x="176" y="90" text-anchor="middle">POST /api/orders/checkout</text>
+
+  <!-- 2 Session prüfen -->
+  <line class="sq-arr" x1="272" y1="120" x2="452" y2="120" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
+  <text class="sq-ann" x="363" y="114" text-anchor="middle">Session prüfen</text>
+
+  <!-- 3 Session zurück -->
+  <line class="sq-ret" x1="452" y1="142" x2="274" y2="142" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
+  <text class="sq-ann" x="363" y="136" text-anchor="middle">user_id, cart</text>
+
+  <!-- 4 SELECT stock -->
+  <line class="sq-arr" x1="272" y1="174" x2="607" y2="174" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
+  <text class="sq-ann" x="440" y="168" text-anchor="middle">SELECT stock FROM products</text>
+
+  <!-- 5 Bestand OK -->
+  <line class="sq-ret" x1="607" y1="196" x2="274" y2="196" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
+  <text class="sq-ann" x="440" y="190" text-anchor="middle">stock ≥ quantity → OK</text>
+
+  <!-- 6 UPDATE stock -->
+  <line class="sq-arr" x1="272" y1="226" x2="607" y2="226" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
+  <text class="sq-ann" x="440" y="220" text-anchor="middle">UPDATE products SET stock = stock − qty</text>
+
+  <!-- 7 INSERT orders -->
+  <line class="sq-arr" x1="272" y1="256" x2="607" y2="256" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
+  <text class="sq-ann" x="440" y="250" text-anchor="middle">INSERT INTO orders</text>
+
+  <!-- 8 INSERT order_items -->
+  <line class="sq-arr" x1="272" y1="286" x2="607" y2="286" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
+  <text class="sq-ann" x="440" y="280" text-anchor="middle">INSERT INTO order_items</text>
+
+  <!-- 9 DB Bestätigung -->
+  <line class="sq-ret" x1="607" y1="308" x2="274" y2="308" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
+  <text class="sq-ann" x="440" y="302" text-anchor="middle">Bestätigung</text>
+
+  <!-- 10 Cart leeren -->
+  <line class="sq-arr" x1="272" y1="338" x2="452" y2="338" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
+  <text class="sq-ann" x="363" y="332" text-anchor="middle">cart = [] in Session</text>
+
+  <!-- 11 Antwort -->
+  <line class="sq-ret" x1="268" y1="368" x2="89"  y2="368" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
+  <text class="sq-ann" x="176" y="362" text-anchor="middle">200 OK · Bestellung gespeichert</text>
+
+  <!-- ALT box -->
+  <rect class="sq-alt" x="174" y="390" width="490" height="84" rx="6"/>
+  <rect class="sq-alt-badge" x="174" y="390" width="52" height="18" rx="4"/>
+  <text class="sq-ann" x="200" y="403" text-anchor="middle" font-weight="700">alt</text>
+  <text class="sq-ann" x="419" y="408" text-anchor="middle">[Bestand nicht ausreichend]</text>
+  <line class="sq-ret" x1="268" y1="446" x2="89"  y2="446" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
+  <text class="sq-ann" x="176" y="440" text-anchor="middle">400 – Nicht genug Bestand</text>
+
+  <!-- Legend -->
+  <line x1="32" y1="522" x2="68" y2="522" stroke="#444" stroke-width="1.3" marker-end="url(#sq-arrow)"/>
+  <text class="sq-ann" x="76" y="526">Request</text>
+  <line x1="160" y1="522" x2="196" y2="522" stroke="#444" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#sq-arrow)"/>
+  <text class="sq-ann" x="204" y="526">Response</text>
+</svg>
+<div class="diagram-caption">Abbildung 5: Sequenzdiagramm – Demo-Kaufprozess inkl. Bestandsreduzierung und Fehlerbehandlung</div>
+</div>
+
+<h2>6.5 Admin-Panel</h2>
+<p>Das Admin-Panel ist eine separate HTML-Seite, die nur bei vorhandener Admin-Session zugänglich ist. Admins können neue Produkte mit allen Attributen anlegen, bestehende Lagerbestände anpassen sowie Produktinformationen bearbeiten. Der Zugriff wird serverseitig durch die <code>requireAdmin</code>-Middleware abgesichert.</p>
+
+<h2>6.6 Frontend</h2>
+<p>Das Frontend ist in reinem HTML5, CSS3 und Vanilla JavaScript umgesetzt. Es wurden bewusst keine Frontend-Frameworks eingesetzt, um die Komplexität überschaubar zu halten. Die Slideshow auf der Startseite wurde über <code>add_slideshow_products.js</code> realisiert. Produktdaten aus EAN-Lookups wurden als JSON-Dateien aufbereitet und zur Befüllung der Datenbank verwendet.</p>
+
+
+<!-- ════════════════════════════════════════════════════════
+     7. TESTPHASE
+════════════════════════════════════════════════════════ -->
+<h1>7 Testphase</h1>
+
+<h2>7.1 Teststrategie</h2>
+<p>Die Anwendung wurde manuell durch Funktionstests im Browser getestet. Dabei wurden alle zentralen User-Flows systematisch durchgegangen und protokolliert.</p>
+
+<h2>7.2 Testfälle</h2>
+<table>
+  <thead><tr><th>Test-ID</th><th>Testfall</th><th>Erwartetes Ergebnis</th><th style="text-align:center">Status</th></tr></thead>
+  <tbody>
+    <tr><td>T01</td><td>Produkt in Warenkorb legen</td><td>Artikel erscheint im Warenkorb</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>T02</td><td>Füllmenge und Konzentration ändern</td><td>Optionen werden korrekt übernommen</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>T03</td><td>Benutzer registrieren</td><td>Benutzer wird in DB angelegt, Passwort gehasht</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>T04</td><td>Benutzer einloggen</td><td>Session wird erstellt, Weiterleitung zum Konto</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>T05</td><td>Demo-Kauf durchführen</td><td>Bestand wird reduziert, Bestellung wird gespeichert</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>T06</td><td>Bestellhistorie einsehen</td><td>Vergangene Bestellungen werden angezeigt</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>T07</td><td>Wunschliste befüllen</td><td>Produkt wird der Wunschliste hinzugefügt</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>T08</td><td>Admin: Neues Produkt anlegen</td><td>Produkt erscheint im Shop</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>T09</td><td>Admin: Bestand anpassen</td><td>Bestand wird in DB aktualisiert</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>T10</td><td>Zugriff Admin ohne Admin-Rechte</td><td>403-Fehler, kein Zugriff</td><td style="text-align:center;color:green">✔</td></tr>
+  </tbody>
+</table>
+
+<h2>7.3 Fehler und Korrekturen</h2>
+<p>Während der Testphase wurden folgende Probleme identifiziert und behoben:</p>
+<ul>
+  <li><strong>Problem:</strong> Bei nicht vorhandenem Bestand konnte trotzdem eine Bestellung abgeschlossen werden. <strong>Lösung:</strong> Bestandsprüfung vor Kaufabschluss wurde als serverseitige Validierung ergänzt.</li>
+  <li><strong>Problem:</strong> Nach dem Logout war die Session noch aktiv. <strong>Lösung:</strong> <code>req.session.destroy()</code> wird beim Logout explizit aufgerufen.</li>
+</ul>
+
+
+<!-- ════════════════════════════════════════════════════════
+     8. PROJEKTABSCHLUSS
+════════════════════════════════════════════════════════ -->
+<h1>8 Projektabschluss</h1>
+
+<h2>8.1 Soll-Ist-Vergleich</h2>
+<table>
+  <thead><tr><th>Anforderung</th><th style="text-align:center">Geplant</th><th style="text-align:center">Umgesetzt</th></tr></thead>
+  <tbody>
+    <tr><td>Produktdarstellung mit Optionen</td><td style="text-align:center;color:green">✔</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>Warenkorb mit Konfiguration</td><td style="text-align:center;color:green">✔</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>Benutzerregistrierung &amp; Login</td><td style="text-align:center;color:green">✔</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>Wunschliste &amp; Bestellhistorie</td><td style="text-align:center;color:green">✔</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>Demo-Kaufprozess</td><td style="text-align:center;color:green">✔</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>Admin-Panel</td><td style="text-align:center;color:green">✔</td><td style="text-align:center;color:green">✔</td></tr>
+    <tr><td>Suchfunktion</td><td style="text-align:center;color:green">✔</td><td style="text-align:center;color:#e07000">in Bearbeitung</td></tr>
+  </tbody>
+</table>
+
+<h2>8.2 Zeitvergleich</h2>
+<table>
+  <thead><tr><th>Phase</th><th style="text-align:right">Geplant (h)</th><th style="text-align:right">Tatsächlich (h)</th></tr></thead>
+  <tbody>
+    <tr><td>Analyse</td><td style="text-align:right">6</td><td style="text-align:right">6</td></tr>
+    <tr><td>Entwurf</td><td style="text-align:right">8</td><td style="text-align:right">8</td></tr>
+    <tr><td>Implementierung Backend</td><td style="text-align:right">20</td><td style="text-align:right">22</td></tr>
+    <tr><td>Implementierung Frontend</td><td style="text-align:right">22</td><td style="text-align:right">20</td></tr>
+    <tr><td>Admin-Panel</td><td style="text-align:right">8</td><td style="text-align:right">8</td></tr>
+    <tr><td>Test</td><td style="text-align:right">8</td><td style="text-align:right">8</td></tr>
+    <tr><td>Dokumentation</td><td style="text-align:right">8</td><td style="text-align:right">8</td></tr>
+    <tr><td><strong>Gesamt</strong></td><td style="text-align:right"><strong>80</strong></td><td style="text-align:right"><strong>80</strong></td></tr>
+  </tbody>
+</table>
+
+
+<!-- ════════════════════════════════════════════════════════
+     9. FAZIT UND REFLEXION
+════════════════════════════════════════════════════════ -->
+<h1>9 Fazit und Reflexion</h1>
+
+<h2>9.1 Ergebnis</h2>
+<p>Das Projektziel wurde im Wesentlichen erreicht. Es wurde ein vollständig funktionsfähiger Parfüm-Webshop entwickelt, der alle Kernanforderungen abdeckt. Der Shop ermöglicht eine differenzierte Produktdarstellung mit parfümspezifischen Optionen, einen reibungslosen Kaufprozess sowie eine sichere Benutzerverwaltung. Das Admin-Panel bietet eine komfortable Möglichkeit zur Bestandspflege.</p>
+
+<h2>9.2 Herausforderungen</h2>
+<p>Eine besondere Herausforderung stellte die Verwaltung des Warenkorbs in Kombination mit variablen Produktoptionen dar. Da dasselbe Produkt in verschiedenen Konzentrationen und Füllmengen im Warenkorb liegen kann, musste eine differenzierte Schlüssellogik entwickelt werden, die Produkt-ID, Konzentration und Volumen gemeinsam als eindeutige Warenkorb-Position behandelt.</p>
+<p>Zudem war die Absicherung der Admin-Routen gegenüber nicht autorisierten Zugriffen eine wichtige Lernaufgabe, die zu einem vertieften Verständnis von Middleware-Konzepten in Express geführt hat.</p>
+
+<h2>9.3 Ausblick</h2>
+<p>Für zukünftige Erweiterungen bieten sich folgende Funktionen an:</p>
+<ul>
+  <li>Implementierung der Suchfunktion mit Filter- und Sortiermöglichkeiten</li>
+  <li>Produktbewertungen und Kundenbewertungen</li>
+  <li>Echte Zahlungsanbindung (z. B. Stripe)</li>
+  <li>Responsives Design für mobile Endgeräte</li>
+  <li>E-Mail-Benachrichtigungen bei Bestellungen</li>
+</ul>
+
+
+<!-- ════════════════════════════════════════════════════════
+     10. ANHANG
+════════════════════════════════════════════════════════ -->
+<h1>10 Anhang</h1>
+
+<h2>10.1 Verwendete Technologien und Lizenzen</h2>
+<table>
+  <thead><tr><th>Technologie</th><th>Version</th><th>Lizenz</th></tr></thead>
+  <tbody>
+    <tr><td>Node.js</td><td>aktuell</td><td>MIT</td></tr>
+    <tr><td>Express.js</td><td>4.21.0</td><td>MIT</td></tr>
+    <tr><td>better-sqlite3</td><td>11.0.0</td><td>MIT</td></tr>
+    <tr><td>bcryptjs</td><td>3.0.3</td><td>MIT</td></tr>
+    <tr><td>express-session</td><td>1.18.0</td><td>MIT</td></tr>
+    <tr><td>session-file-store</td><td>1.5.0</td><td>MIT</td></tr>
+  </tbody>
+</table>
+
+<h2>10.2 Glossar</h2>
+<table>
+  <thead><tr><th>Begriff</th><th>Erklärung</th></tr></thead>
+  <tbody>
+    <tr><td>EDT</td><td>Eau de Toilette – Parfümkonzentration ca. 5–15 %</td></tr>
+    <tr><td>EDP</td><td>Eau de Parfum – Parfümkonzentration ca. 15–20 %</td></tr>
+    <tr><td>Session</td><td>Serverseitige Sitzung zur Benutzeridentifikation</td></tr>
+    <tr><td>REST</td><td>Representational State Transfer – Architekturstil für APIs</td></tr>
+    <tr><td>Hash</td><td>Einweg-Verschlüsselung (hier für Passwörter via bcrypt)</td></tr>
+    <tr><td>SQLite</td><td>Serverlose, dateibasierte relationale Datenbank</td></tr>
+    <tr><td>Middleware</td><td>Zwischenebene in Express, die Requests vor der Route verarbeitet</td></tr>
+    <tr><td>FK</td><td>Foreign Key – Fremdschlüssel zur Referenzierung anderer Tabellen</td></tr>
+  </tbody>
+</table>
+
+<h2>10.3 Eidesstattliche Erklärung</h2>
+<div class="callout">
+  Ich erkläre hiermit, dass ich die vorliegende Projektdokumentation selbstständig und ohne fremde Hilfe verfasst habe. Alle verwendeten Quellen und Hilfsmittel sind angegeben.
+</div>
+<p style="margin-top:32px">Ort, Datum: <span class="signature-line"></span></p>
+<p style="margin-top:32px">Unterschrift: <span class="signature-line"></span></p>
+
+
+<!-- ════════════════════════════════════════════════════════
+     ER-DIAGRAMM (Mermaid, geladen nach dem HTML)
+════════════════════════════════════════════════════════ -->
+<script type="module">
+import mermaid from 'https://esm.sh/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+await document.fonts.ready;
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'base',
+  fontFamily: 'Arial, sans-serif',
+  themeVariables: {
+    darkMode: false,
+    fontSize: '13px',
+    fontFamily: 'Arial, sans-serif',
+    lineColor: '#73726c',
+    textColor: '#1a1a1a',
+    primaryColor: '#ddeeff',
+    primaryBorderColor: '#3377bb',
+    primaryTextColor: '#1a3a5c',
+  },
+});
+const erdSrc = `erDiagram
+  users ||--o{ orders : "gibt auf"
+  users ||--o{ wishlist : "hat"
+  orders ||--|{ order_items : "enthält"
+  products ||--o{ order_items : "enthalten in"
+  products ||--o{ wishlist : "gespeichert in"
+
+  users {
+    INTEGER id PK
+    TEXT username
+    TEXT email
+    TEXT password_hash
+    TEXT role
+    DATETIME created_at
+  }
+  products {
+    INTEGER id PK
+    TEXT name
+    TEXT brand
+    TEXT concentration
+    INTEGER volume_ml
+    REAL price
+    INTEGER stock
+    TEXT image_url
+  }
+  orders {
+    INTEGER id PK
+    INTEGER user_id FK
+    REAL total
+    DATETIME created_at
+  }
+  order_items {
+    INTEGER id PK
+    INTEGER order_id FK
+    INTEGER product_id FK
+    INTEGER quantity
+    TEXT concentration
+    INTEGER volume_ml
+    REAL price
+  }
+  wishlist {
+    INTEGER id PK
+    INTEGER user_id FK
+    INTEGER product_id FK
+  }
+`;
+try {
+  const { svg } = await mermaid.render('erd-svg-main', erdSrc);
+  document.getElementById('erd-container').innerHTML = svg;
+  document.querySelectorAll('#erd-container svg .node').forEach(node => {
+    const fp = node.querySelector('path[d]');
+    if (!fp) return;
+    const nums = fp.getAttribute('d').match(/-?[\d.]+/g)?.map(Number);
+    if (!nums || nums.length < 8) return;
+    const xs = [nums[0], nums[2], nums[4], nums[6]];
+    const ys = [nums[1], nums[3], nums[5], nums[7]];
+    const x = Math.min(...xs), y = Math.min(...ys);
+    const w = Math.max(...xs) - x, h = Math.max(...ys) - y;
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('x', x); rect.setAttribute('y', y);
+    rect.setAttribute('width', w); rect.setAttribute('height', h);
+    rect.setAttribute('rx', '8');
+    for (const a of ['fill', 'stroke', 'stroke-width', 'class', 'style']) {
+      if (fp.hasAttribute(a)) rect.setAttribute(a, fp.getAttribute(a));
+    }
+    fp.replaceWith(rect);
+  });
+  document.querySelectorAll('#erd-container svg .row-rect-odd path, #erd-container svg .row-rect-even path').forEach(p => {
+    p.setAttribute('stroke', 'none');
+  });
+} catch(e) {
+  document.getElementById('erd-container').innerHTML = '<p style="color:#c00;font-size:10pt">ER-Diagramm konnte nicht geladen werden. Bitte Internetverbindung prüfen.</p>';
+}
+</script>
+
+</body>
+</html>

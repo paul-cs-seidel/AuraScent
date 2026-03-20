@@ -1,4 +1,68 @@
 /* ── DRAWER SHARED ───────────────────────────────────────────── */
+
+/* Unified modal header bar (drag + title + close) */
+.modal-bar {
+    flex-shrink:             0;
+    position:                sticky;
+    top:                     0;
+    z-index:                 10;
+    background:              rgba(255,255,255,0.72);
+    backdrop-filter:         saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom:           1px solid var(--border);
+    border-radius:           20px 20px 0 0;
+    cursor:                  grab;
+    user-select:             none;
+    touch-action:            none;
+}
+.modal-bar:active { cursor: grabbing; }
+
+.modal-bar-grab {
+    display:         flex;
+    justify-content: center;
+    padding:         10px 0 0;
+}
+.modal-bar-pill {
+    width:         40px;
+    height:        5px;
+    border-radius: 3px;
+    background:    rgba(0,0,0,0.18);
+    transition:    background 0.15s;
+}
+.modal-bar:hover .modal-bar-pill { background: rgba(0,0,0,0.3); }
+
+.modal-bar-content {
+    display:         flex;
+    justify-content: space-between;
+    align-items:     center;
+    padding:         0.6rem 1.5rem 0.75rem;
+}
+
+.modal-bar-title {
+    font-size:      1.15rem;
+    font-weight:    700;
+    letter-spacing: -0.02em;
+    color:          var(--ink);
+    margin:         0;
+}
+
+.modal-bar-close {
+    width:           32px;
+    height:          32px;
+    border-radius:   50%;
+    border:          none;
+    background:      rgba(0,0,0,0.06);
+    cursor:          pointer;
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+    color:           var(--ink);
+    padding:         0;
+    transition:      background 0.15s;
+    flex-shrink:     0;
+}
+.modal-bar-close:hover { background: rgba(0,0,0,0.10); }
+
 .drawer-header {
     display:         flex;
     justify-content: space-between;
@@ -27,6 +91,8 @@
     padding:         0;
     transition:      background 0.15s;
     flex-shrink:     0;
+    position:        relative;
+    z-index:         5;
 }
 .drawer-close:hover { background: rgba(0,0,0,0.10); }
 
@@ -42,8 +108,7 @@
 #auth-backdrop.hidden,
 #cart-backdrop.hidden { display: none; }
 
-#auth-drawer,
-#cart-drawer {
+#auth-drawer {
     position:       fixed;
     top:            0;
     right:          0;
@@ -56,6 +121,54 @@
     flex-direction: column;
     transition:     transform 0.35s var(--ease);
     overflow:       hidden;
+}
+
+#cart-drawer {
+    position:       fixed;
+    top:            0;
+    right:          0;
+    height:         100%;
+    width:          420px;
+    max-width:      100vw;
+    background:     var(--white);
+    z-index:        800;
+    display:        flex;
+    flex-direction: row;
+    transition:     transform 0.35s var(--ease);
+    overflow:       hidden;
+}
+
+/* Cart side drag strip */
+.cart-drag-strip {
+    flex-shrink:             0;
+    width:                   20px;
+    display:                 flex;
+    align-items:             center;
+    justify-content:         center;
+    cursor:                  grab;
+    user-select:             none;
+    touch-action:            none;
+    background:              rgba(255,255,255,0.72);
+    backdrop-filter:         saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-right:            1px solid var(--border);
+}
+.cart-drag-strip:active { cursor: grabbing; }
+.cart-drag-strip-bar {
+    width:         5px;
+    height:        40px;
+    border-radius: 3px;
+    background:    rgba(0,0,0,0.18);
+    transition:    background 0.15s;
+}
+.cart-drag-strip:hover .cart-drag-strip-bar { background: rgba(0,0,0,0.3); }
+
+.cart-main {
+    flex:            1;
+    display:         flex;
+    flex-direction:  column;
+    overflow:        hidden;
+    min-width:       0;
 }
 
 /* ── AUTH DRAWER ─────────────────────────────────────────────── */

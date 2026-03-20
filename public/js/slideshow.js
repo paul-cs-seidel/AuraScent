@@ -143,42 +143,137 @@ function initSlideshow() {
     }).join('');
 
     dots.innerHTML = slideshowData.map((_, i) =>
-        `<button class="slide-dot ${i === 0 ? 'dot-active' : ''}" onclick="goToSlide(${i})"></button>`
-    ).join('');
+        `<button class="slide-dot" data-dot="${i}" onclick="dotClickSlide(${i})"></button>`
+    ).join('') + '<div class="dots-indicator" id="dots-indicator"><div class="dots-indicator-fill" id="dots-indicator-fill"></div></div>';
+
+    // Initial render without transitions
+    const allSlides = track.querySelectorAll('.slide');
+    const indicator = document.getElementById('dots-indicator');
+    allSlides.forEach(s => s.style.transition = 'none');
+    if (indicator) indicator.style.transition = 'none';
 
     goToSlide(0);
+
+    void track.offsetHeight;
+    allSlides.forEach(s => s.style.transition = '');
+    if (indicator) indicator.style.transition = '';
+
     startSlideshowTimer();
     updatePlayIcon();
 }
 
 function goToSlide(i) {
-    slideshowIndex = i;
     const track  = document.getElementById('slideshow-track');
     const slides = track.querySelectorAll('.slide');
     const dots   = document.querySelectorAll('.slide-dot');
+    const total  = slides.length;
+
+    // Detect slides that must teleport (cross viewport invisibly)
+    const teleporting = [];
+    slides.forEach(s => {
+        const wasLeft  = s.classList.contains('slide-prev');
+        const wasRight = s.classList.contains('slide-next') || s.classList.contains('slide-far');
+        const idx      = parseInt(s.dataset.slide);
+        const willBePrev   = idx === ((i - 1 + total) % total);
+        const willBeActive = idx === i;
+        const willBeRight  = !willBeActive && !willBePrev;
+
+        if ((wasLeft && willBeRight) || (wasRight && willBePrev)) {
+            teleporting.push(s);
+            s.style.transition = 'none';
+        }
+    });
+
+    slideshowIndex = i;
 
     slides.forEach((s, idx) => {
         s.classList.remove('slide-prev', 'slide-active', 'slide-next', 'slide-far');
-        if (idx === i)        s.classList.add('slide-active');
-        else if (idx === i - 1 || (i === 0 && idx === slides.length - 1)) s.classList.add('slide-prev');
-        else if (idx === i + 1 || (i === slides.length - 1 && idx === 0)) s.classList.add('slide-next');
-        else                  s.classList.add('slide-far');
+        if (idx === i)                              s.classList.add('slide-active');
+        else if (idx === ((i - 1 + total) % total)) s.classList.add('slide-prev');
+        else if (idx === ((i + 1) % total))          s.classList.add('slide-next');
+        else                                         s.classList.add('slide-far');
     });
-    dots.forEach((d, idx) => d.classList.toggle('dot-active', idx === i));
+
+    if (teleporting.length) {
+        void track.offsetHeight;
+        requestAnimationFrame(() => teleporting.forEach(s => s.style.transition = ''));
+    }
+
+    updateDotsIndicator(i);
+}
+
+const SLIDE_DURATION = 7000; // ms per slide
+
+function dotClickSlide(target) {
+    if (target === slideshowIndex) return;
+
+    const track  = document.getElementById('slideshow-track');
+    const slides = track.querySelectorAll('.slide');
+    const total  = slides.length;
+
+    // Teleport the target slide to 'next' position instantly, then animate it in
+    slides.forEach(s => {
+        const idx = parseInt(s.dataset.slide);
+        if (idx !== slideshowIndex && idx !== target) {
+            s.style.transition = 'none';
+        }
+    });
+    const targetSlide = slides[target];
+    targetSlide.style.transition = 'none';
+    targetSlide.classList.remove('slide-prev', 'slide-active', 'slide-next', 'slide-far');
+    targetSlide.classList.add('slide-next');
+    void track.offsetHeight;
+    slides.forEach(s => s.style.transition = '');
+
+    goToSlide(target);
+    startSlideshowTimer();
+}
+
+function updateDotsIndicator(index) {
+    const container = document.getElementById('slideshow-dots');
+    const indicator = document.getElementById('dots-indicator');
+    const fill      = document.getElementById('dots-indicator-fill');
+    if (!container || !indicator) return;
+    const dots = container.querySelectorAll('.slide-dot');
+    const dot = dots[index];
+    if (!dot) return;
+    const x = dot.offsetLeft + (dot.offsetWidth - indicator.offsetWidth) / 2;
+    indicator.style.transform = `translateX(${x}px)`;
+    // Hide dot behind indicator, show all others
+    dots.forEach((d, i) => d.style.opacity = i === index ? '0' : '');
+    // Restart fill animation
+    if (fill) {
+        fill.classList.remove('filling');
+        void fill.offsetWidth;
+        if (slideshowPlaying) fill.classList.add('filling');
+    }
 }
 
 function startSlideshowTimer() {
     clearInterval(slideshowTimer);
+    // Restart fill animation
+    const fill = document.getElementById('dots-indicator-fill');
+    if (fill) {
+        fill.classList.remove('filling');
+        void fill.offsetWidth;
+        if (slideshowPlaying) fill.classList.add('filling');
+    }
     if (!slideshowPlaying) return;
     slideshowTimer = setInterval(() => {
         goToSlide((slideshowIndex + 1) % slideshowData.length);
-    }, 7000);
+        startSlideshowTimer();
+    }, SLIDE_DURATION);
 }
 
 function toggleSlideshow() {
     slideshowPlaying = !slideshowPlaying;
-    if (slideshowPlaying) startSlideshowTimer();
-    else clearInterval(slideshowTimer);
+    const fill = document.getElementById('dots-indicator-fill');
+    if (slideshowPlaying) {
+        startSlideshowTimer();
+    } else {
+        clearInterval(slideshowTimer);
+        if (fill) fill.classList.remove('filling');
+    }
     updatePlayIcon();
 }
 
@@ -192,6 +287,8 @@ function updatePlayIcon() {
 function pauseSlideshow() {
     slideshowPlaying = false;
     clearInterval(slideshowTimer);
+    const fill = document.getElementById('dots-indicator-fill');
+    if (fill) fill.classList.remove('filling');
     updatePlayIcon();
 }
 

@@ -1,8 +1,8 @@
 // ── UNIFIED MERGE BUY SYSTEM ──────────────────────────────────
 // Shared logic for product cards (prefix='') and slideshow (prefix='s-')
 
-function _mergePrefix(ctx) { return ctx === 'slide' ? 's-' : ''; }
-function _mergeState(ctx)  { return ctx === 'slide' ? slideKarteState : karteState; }
+function _mergePrefix(ctx) { return ctx === 'slide' ? 's-' : ctx === 'modal' ? 'm-' : ''; }
+function _mergeState(ctx)  { return ctx === 'slide' ? slideKarteState : ctx === 'modal' ? modalKarteState : karteState; }
 
 function _mergeExpand(ctx, itemId) {
     const p = _mergePrefix(ctx);
@@ -98,6 +98,7 @@ function _mergeWaehleKonz(ctx, itemId, konz) {
     document.getElementById(`${p}pill-ml-label-${itemId}`).textContent   = 'ml';
 
     if (ctx === 'card') updateKarteBild(itemId, konz);
+    if (ctx === 'modal') updateModalBild(itemId, konz);
 
     const popup = document.getElementById(`${p}popup-konz-${itemId}`);
     if (popup) popup.querySelectorAll('.merge-groesse-opt')
@@ -120,7 +121,7 @@ function _mergeUpdateMlPopup(ctx, itemId) {
 
     const popup = document.getElementById(`${p}popup-ml-${itemId}`);
     if (!popup) return;
-    const fnName = ctx === 'slide' ? 'slideWaehleMl' : 'waehleMl';
+    const fnName = ctx === 'slide' ? 'slideWaehleMl' : ctx === 'modal' ? 'modalWaehleMl' : 'waehleMl';
     popup.innerHTML = mlOptionen.map(ml =>
         `<button class="merge-groesse-opt" onclick="${fnName}(${itemId},'${ml}')">${ml}</button>`
     ).join('');
@@ -188,7 +189,7 @@ async function _mergeKaufen(ctx, itemId) {
     if (navBtn) { navBtn.style.transform = 'scale(1.25)'; setTimeout(() => navBtn.style.transform = '', 200); }
 
     state[itemId] = { konzentration: null, ml: null, menge: 1 };
-    const collapseFn = ctx === 'slide' ? slideCollapse : mergeCollapse;
+    const collapseFn = ctx === 'slide' ? slideCollapse : ctx === 'modal' ? modalCollapse : mergeCollapse;
     setTimeout(() => collapseFn(itemId), 650);
     await ladeWarenkorb();
 }
@@ -201,6 +202,15 @@ function waehleKonzentration(itemId, konz)  { _mergeWaehleKonz('card', itemId, k
 function waehleMl(itemId, ml)               { _mergeWaehleMl('card', itemId, ml); }
 function aenderMenge(itemId, delta)         { _mergeAenderMenge('card', itemId, delta); }
 async function mergeKaufen(itemId)          { await _mergeKaufen('card', itemId); }
+
+// ── MODAL MERGE API ────────────────────────────────────────────
+function modalExpand(itemId)                    { _mergeExpand('modal', itemId); }
+function modalCollapse(itemId)                  { _mergeCollapse('modal', itemId); }
+function modalTogglePopup(typ, itemId)          { _mergeTogglePopup('modal', typ, itemId); }
+function modalWaehleKonzentration(itemId, konz) { _mergeWaehleKonz('modal', itemId, konz); }
+function modalWaehleMl(itemId, ml)              { _mergeWaehleMl('modal', itemId, ml); }
+function modalAenderMenge(itemId, delta)        { _mergeAenderMenge('modal', itemId, delta); }
+async function modalKaufen(itemId)              { await _mergeKaufen('modal', itemId); }
 
 // ── PRODUKT KARTE ─────────────────────────────────────────────
 function erstelleKarte(item, katSlug) {
@@ -228,6 +238,9 @@ function erstelleKarte(item, katSlug) {
                 <span class="karte-placeholder" ${item.bild_url ? 'style="display:none"' : ''}>${escapeHtml(item.name)}</span>
                 <span class="karte-marke">${escapeHtml(item.marke || '')}</span>
             </div>
+            <button class="karte-plus-btn" onclick="event.stopPropagation();openProduktModal(${item.id})" title="Details">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
         </div>
         <div class="karte-konz" id="konz-${item.id}">${konzPills}</div>
         <div class="karte-name">${escapeHtml(item.name)}</div>
@@ -393,8 +406,15 @@ function openGridAll() {
     document.getElementById('grid-filter-bar').classList.remove('hidden');
     const overlay = document.getElementById('grid-overlay');
     overlay.classList.remove('hidden');
-    overlay.style.pointerEvents = 'auto';
     document.body.style.overflow = 'hidden';
+
+    const inner = document.getElementById('grid-overlay-inner');
+    inner.style.transition = 'none';
+    inner.style.transform  = 'translateY(100%)';
+    inner.getBoundingClientRect();
+    inner.style.transition = 'transform 0.4s cubic-bezier(.34,1.56,.64,1)';
+    inner.style.transform  = 'translateY(0)';
+
     applyGridFilter();
 }
 
@@ -432,8 +452,14 @@ function applyGridFilter() {
 
 function closeGrid() {
     const overlay = document.getElementById('grid-overlay');
-    overlay.classList.add('hidden');
-    overlay.style.pointerEvents = 'none';
-    document.body.style.overflow = '';
-    document.getElementById('grid-overlay-items').innerHTML = '';
+    const inner   = document.getElementById('grid-overlay-inner');
+    inner.style.transition = 'transform 0.3s var(--ease)';
+    inner.style.transform  = 'translateY(100%)';
+    setTimeout(() => {
+        overlay.classList.add('hidden');
+        inner.style.transition = '';
+        inner.style.transform  = '';
+        document.body.style.overflow = '';
+        document.getElementById('grid-overlay-items').innerHTML = '';
+    }, 300);
 }
