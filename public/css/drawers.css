@@ -253,6 +253,337 @@
     .info-body   { padding: 1.5rem 1.5rem 3rem; }
 }
 
+/* ── MAGAZINE ARTICLE STYLES (Transparent Lab) ───────────────── */
+.mag-article { padding: 0; }
+
+.mag-hero {
+    position:        relative;
+    padding:         6rem 3rem 4rem;
+    color:           #fff;
+    overflow:        hidden;
+}
+.mag-hero-inner {
+    max-width:  660px;
+    margin:     0 auto;
+}
+.mag-kicker {
+    display:        inline-block;
+    font-size:      0.65rem;
+    font-weight:    700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color:          rgba(255,255,255,0.5);
+    margin-bottom:  1rem;
+}
+.mag-hero-title {
+    font-size:      3rem;
+    font-weight:    800;
+    letter-spacing: -0.04em;
+    line-height:    1.05;
+    margin:         0 0 1.5rem;
+}
+.mag-hero-sub {
+    font-size:      1.05rem;
+    font-weight:    300;
+    line-height:    1.65;
+    color:          rgba(255,255,255,0.6);
+    max-width:      480px;
+}
+
+.mag-body {
+    max-width:   660px;
+    margin:      0 auto;
+    padding:     3rem 3rem 5rem;
+}
+.mag-body h2 {
+    font-size:      1.4rem;
+    font-weight:    700;
+    letter-spacing: -0.025em;
+    line-height:    1.2;
+    color:          var(--ink);
+    margin:         3rem 0 1rem;
+}
+.mag-body h2:first-child { margin-top: 0; }
+
+.mag-body p {
+    font-size:      0.93rem;
+    font-weight:    300;
+    line-height:    1.85;
+    color:          var(--ink-soft);
+    text-align:     justify;
+    hyphens:        auto;
+    -webkit-hyphens: auto;
+    margin:         0 0 1.25rem;
+}
+.mag-intro {
+    font-size:   1.08rem !important;
+    font-weight: 400 !important;
+    color:       var(--ink) !important;
+    line-height: 1.8 !important;
+    margin-bottom: 2.5rem !important;
+}
+
+/* Figures */
+.mag-fig {
+    margin:        2.5rem -1.5rem;
+    border-radius: 14px;
+    overflow:      hidden;
+}
+.mag-fig-wide {
+    margin-left:  -3rem;
+    margin-right: -3rem;
+    border-radius: 0;
+}
+.mag-fig img,
+.mag-fig video {
+    width:      100%;
+    height:     auto;
+    display:    block;
+    object-fit: cover;
+}
+.mag-fig figcaption {
+    font-size:   0.75rem;
+    font-weight: 400;
+    color:       var(--ink-muted);
+    padding:     0.75rem 1.5rem 0.5rem;
+    text-align:  center;
+    line-height: 1.5;
+}
+.mag-fig-wide figcaption { padding: 0.75rem 3rem 0.5rem; }
+
+/* Pull quote */
+.mag-quote {
+    margin:      2.5rem 0;
+    padding:     0 0 0 1.5rem;
+    border-left: 2px solid var(--ink);
+}
+.mag-quote p {
+    font-size:      1.15rem !important;
+    font-weight:    500 !important;
+    font-style:     italic;
+    color:          var(--ink) !important;
+    line-height:    1.6 !important;
+    text-align:     left !important;
+    margin-bottom:  0.5rem !important;
+}
+.mag-quote cite {
+    font-size:   0.78rem;
+    font-weight: 400;
+    font-style:  normal;
+    color:       var(--ink-muted);
+}
+
+/* Divider */
+.mag-divider {
+    width:      60px;
+    height:     1px;
+    background: var(--border);
+    margin:     3rem auto;
+}
+
+/* Stats row */
+.mag-stats {
+    display:       flex;
+    gap:           2rem;
+    margin:        2.5rem 0;
+    padding:       2rem 0;
+    border-top:    1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+.mag-stat {
+    flex:           1;
+    text-align:     center;
+    display:        flex;
+    flex-direction: column;
+    gap:            0.25rem;
+}
+.mag-stat-num {
+    font-size:      1.8rem;
+    font-weight:    800;
+    letter-spacing: -0.03em;
+    color:          var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+.mag-stat-label {
+    font-size:   0.72rem;
+    font-weight: 500;
+    color:       var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* Test / numbered items */
+.mag-test {
+    display:        flex;
+    flex-direction: column;
+    gap:            1.5rem;
+    margin:         2rem 0;
+}
+.mag-test-q {
+    display:  flex;
+    gap:      1.25rem;
+    align-items: flex-start;
+}
+.mag-test-num {
+    font-size:      0.72rem;
+    font-weight:    700;
+    color:          var(--ink-muted);
+    letter-spacing: 0.05em;
+    min-width:      1.5rem;
+    padding-top:    0.15rem;
+    font-variant-numeric: tabular-nums;
+}
+.mag-test-q p {
+    text-align: left !important;
+    margin:     0 !important;
+}
+
+/* Rules */
+.mag-rules {
+    display:        flex;
+    flex-direction: column;
+    gap:            2rem;
+    margin:         2rem 0;
+}
+.mag-rule {
+    display:     flex;
+    gap:         1.25rem;
+    align-items: flex-start;
+}
+.mag-rule-num {
+    font-size:      1.2rem;
+    font-weight:    300;
+    color:          var(--ink-muted);
+    min-width:      1.5rem;
+    font-style:     italic;
+    font-family:    Georgia, serif;
+}
+.mag-rule h3 {
+    font-size:      0.95rem;
+    font-weight:    700;
+    color:          var(--ink);
+    margin:         0 0 0.35rem;
+    letter-spacing: -0.01em;
+}
+.mag-rule p {
+    font-size:   0.88rem !important;
+    margin:      0 !important;
+}
+
+/* Brand list */
+.mag-brands {
+    display:        flex;
+    flex-direction: column;
+    gap:            2rem;
+    margin:         2rem 0;
+}
+.mag-brand h3 {
+    font-size:      1rem;
+    font-weight:    700;
+    color:          var(--ink);
+    margin:         0 0 0.35rem;
+}
+.mag-brand p {
+    font-size: 0.88rem !important;
+    margin:    0 !important;
+}
+
+/* Comparison */
+.mag-compare {
+    display: flex;
+    gap:     2rem;
+    margin:  2rem 0;
+}
+.mag-compare-col {
+    flex:           1;
+    padding:        1.5rem;
+    border-radius:  14px;
+    background:     var(--bg);
+}
+.mag-compare-col h3 {
+    font-size:      0.85rem;
+    font-weight:    700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color:          var(--ink);
+    margin:         0 0 1rem;
+}
+.mag-compare-col ul {
+    list-style: none;
+    padding:    0;
+    margin:     0;
+}
+.mag-compare-col li {
+    font-size:      0.85rem;
+    font-weight:    300;
+    color:          var(--ink-soft);
+    padding:        0.4rem 0;
+    border-bottom:  1px solid var(--border);
+}
+.mag-compare-col li:last-child { border-bottom: none; }
+
+/* Pyramid */
+.mag-pyramid {
+    display:        flex;
+    flex-direction: column;
+    gap:            0;
+    margin:         2rem 0;
+}
+.mag-pyramid-level {
+    padding:       1.5rem;
+    text-align:    center;
+}
+.mag-pyramid-level h3 {
+    font-size:      0.78rem;
+    font-weight:    700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color:          var(--ink);
+    margin:         0 0 0.5rem;
+}
+.mag-pyramid-level p {
+    font-size:      0.85rem !important;
+    text-align:     center !important;
+    margin:         0 !important;
+    max-width:      420px;
+    margin-left:    auto !important;
+    margin-right:   auto !important;
+}
+.mag-pyramid-top  { background: rgba(0,113,227,0.06); border-radius: 14px 14px 0 0; }
+.mag-pyramid-mid  { background: rgba(0,113,227,0.03); }
+.mag-pyramid-base { background: var(--bg); border-radius: 0 0 14px 14px; }
+
+/* Glossary */
+.mag-glossary dl {
+    margin:  0;
+    padding: 0;
+}
+.mag-glossary dt {
+    font-size:      0.92rem;
+    font-weight:    700;
+    color:          var(--ink);
+    margin-top:     1.25rem;
+}
+.mag-glossary dt:first-child { margin-top: 0; }
+.mag-glossary dd {
+    font-size:   0.88rem;
+    font-weight: 300;
+    color:       var(--ink-soft);
+    margin:      0.25rem 0 0;
+    line-height: 1.7;
+}
+
+@media (max-width: 768px) {
+    .mag-hero        { padding: 4rem 1.5rem 2.5rem; }
+    .mag-hero-title  { font-size: 2.2rem; }
+    .mag-body        { padding: 2rem 1.5rem 4rem; }
+    .mag-fig         { margin-left: -1.5rem; margin-right: -1.5rem; border-radius: 0; }
+    .mag-fig-wide    { margin-left: -1.5rem; margin-right: -1.5rem; }
+    .mag-fig-wide figcaption { padding: 0.75rem 1.5rem 0.5rem; }
+    .mag-stats       { flex-direction: column; gap: 1.5rem; }
+    .mag-compare     { flex-direction: column; }
+}
+
 /* ── AUTH DRAWER ─────────────────────────────────────────────── */
 #auth-drawer.auth-closed { transform: translateX(100%); }
 #auth-drawer.auth-open   { transform: translateX(0); }

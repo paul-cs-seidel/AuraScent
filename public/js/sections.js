@@ -123,6 +123,12 @@ function erstelleVideoSection(opts) {
                 <h2 class="video-title">${escapeHtml(opts.title || '')}</h2>
                 <p class="video-text">${escapeHtml(opts.text || '')}</p>
             </div>
+            <button class="video-read-btn" onclick="openInfoModal('article-progress')" aria-label="Artikel lesen">
+                <span class="fc-card-read-label">Lesen</span>
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
         </div>
     `;
     return section;
@@ -177,6 +183,7 @@ function erstelleFeatureCarousel() {
             title: 'Gegensätze\nziehen sich an.',
             bg: '#1D1D1F',
             isTextOnly: true,
+            articleKey: 'article-kontraste',
             textContent: `
                 <div class="fc-lab-grid">
                     <div class="fc-lab-item">
@@ -202,7 +209,8 @@ function erstelleFeatureCarousel() {
         title: 'Beyond\nMainstream.',
         bg: '#0A0A12',
         isVideo: true,
-        videoSrc: '/videos/perfume-niche.mp4'
+        videoSrc: '/videos/perfume-niche.mp4',
+        articleKey: 'article-niche'
     });
 
     const bo = alleKategorien[0]?.artikel[7];
@@ -237,6 +245,13 @@ function erstelleFeatureCarousel() {
                     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                         <circle cx="10" cy="10" r="9.5" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>
                         <path d="M10 5v10M5 10h10" stroke="rgba(255,255,255,0.9)" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                </button>`
+            : c.articleKey
+            ? `<button class="fc-card-read" onclick="openInfoModal('${c.articleKey}')" aria-label="Artikel lesen">
+                    <span class="fc-card-read-label">Lesen</span>
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                        <path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </button>`
             : '';
