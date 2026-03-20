@@ -316,7 +316,10 @@ function openProduktModal(artikelId) {
 
     if (isOpen) {
         document.getElementById('pm-scroll').scrollTo({ top: 0, behavior: 'smooth' });
-        if (modal.classList.contains('pm-full')) pmToPeek();
+        if (modal.classList.contains('pm-full')) {
+            document.getElementById('pm-bar-title').textContent = artikel.name;
+            pmPopulateGrid();
+        }
     } else {
         document.getElementById('pm-grid-section').classList.add('hidden');
         modal.classList.remove('hidden', 'pm-full');

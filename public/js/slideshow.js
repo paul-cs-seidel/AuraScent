@@ -51,43 +51,10 @@ let slideshowWasPlaying = false;
 // ── SLIDE BUY HTML ─────────────────────────────────────────────
 function slideBuyHTML(artikel) {
     const id = artikel.id;
-    const konzOpts = (artikel.konzentrationen || []).map(k =>
-        `<button class="merge-groesse-opt" onclick="slideWaehleKonzentration(${id},'${escapeHtml(k)}')">${escapeHtml(konzKurz(k))}</button>`
-    ).join('');
     return `
         <div class="slide-preis" id="s-preis-${id}">ab € ${artikel.preis.toFixed(2)}</div>
         <div class="slide-buy">
-            <div class="merge-wrap" id="s-merge-${id}">
-                <div class="merge-collapsed" id="s-merge-collapsed-${id}">
-                    <button class="merge-kaufen-btn" onclick="slideExpand(${id})">Kaufen</button>
-                </div>
-                <div class="merge-expanded hidden" id="s-merge-expanded-${id}">
-                    <div class="merge-pills">
-                        <div class="merge-pill-wrap" id="s-pill-konz-${id}">
-                            <button class="merge-pill" onclick="slideTogglePopup('konz',${id})">
-                                <span class="merge-pill-label" id="s-pill-konz-label-${id}">Konz.</span>
-                            </button>
-                            <div class="merge-popup hidden" id="s-popup-konz-${id}">${konzOpts}</div>
-                        </div>
-                        <div class="merge-pill-wrap" id="s-pill-ml-${id}">
-                            <button class="merge-pill" onclick="slideTogglePopup('ml',${id})">
-                                <span class="merge-pill-label" id="s-pill-ml-label-${id}">ml</span>
-                            </button>
-                            <div class="merge-popup hidden" id="s-popup-ml-${id}"></div>
-                        </div>
-                        <div class="merge-pill-wrap">
-                            <div class="merge-pill merge-pill-menge">
-                                <button class="menge-minus" onclick="slideAenderMenge(${id},-1)">−</button>
-                                <span class="merge-pill-label" id="s-pill-menge-label-${id}">1</span>
-                                <button class="menge-plus" onclick="slideAenderMenge(${id},+1)">+</button>
-                            </div>
-                        </div>
-                        <button class="merge-cart-btn merge-cart-btn-disabled" id="s-merge-cart-btn-${id}"
-                                onclick="slideMergeKaufen(${id})">${ICON_CART}</button>
-                    </div>
-                    <button class="merge-close-btn" onclick="slideCollapse(${id})">✕</button>
-                </div>
-            </div>
+            <button class="merge-kaufen-btn" onclick="event.stopPropagation();openProduktModal(${id})">Kaufen</button>
         </div>
     `;
 }
@@ -297,3 +264,86 @@ function resumeSlideshow() {
     startSlideshowTimer();
     updatePlayIcon();
 }
+
+// ── TOUCH / POINTER SWIPE ──────────────────────────────────────
+(function () {
+    const SWIPE_THRESHOLD = 50;
+    let startX = 0, startY = 0, tracking = false, wasPlaying = false;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const track = document.getElementById('slideshow-track');
+        if (!track) return;
+
+        track.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('.merge-kaufen-btn, .slideshow-play, .slide-dot')) return;
+            startX = e.clientX;
+            startY = e.clientY;
+            tracking = true;
+            wasPlaying = slideshowPlaying;
+            if (slideshowPlaying) pauseSlideshow();
+            track.setPointerCapture(e.pointerId);
+        });
+
+        track.addEventListener('pointermove', (e) => {
+            if (!tracking) return;
+            const dx = Math.abs(e.clientX - startX);
+            const dy = Math.abs(e.clientY - startY);
+            if (dx > dy && dx > 10) e.preventDefault();
+        });
+
+        track.addEventListener('pointerup', (e) => {
+            if (!tracking) return;
+            tracking = false;
+            const dx = e.clientX - startX;
+            const total = slideshowData.length;
+
+            if (Math.abs(dx) >= SWIPE_THRESHOLD) {
+                if (dx < 0) goToSlide((slideshowIndex + 1) % total);
+                else        goToSlide((slideshowIndex - 1 + total) % total);
+            }
+
+            if (wasPlaying) resumeSlideshow();
+            else startSlideshowTimer();
+        });
+
+        track.addEventListener('pointercancel', () => {
+            if (!tracking) return;
+            tracking = false;
+            if (wasPlaying) resumeSlideshow();
+        });
+
+        // Prevent native drag on images
+        track.addEventListener('dragstart', (e) => e.preventDefault());
+
+        // ── Trackpad / mouse wheel support ──
+        let wheelAccum = 0;
+        let wheelTimer = null;
+        let wheelCooldown = false;
+        const WHEEL_THRESHOLD = 80;
+        const WHEEL_COOLDOWN  = 900;
+
+        track.addEventListener('wheel', (e) => {
+            const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+            if (Math.abs(delta) < 2) return;
+
+            e.preventDefault();
+
+            if (wheelCooldown) return;
+
+            wheelAccum += delta;
+
+            if (Math.abs(wheelAccum) >= WHEEL_THRESHOLD) {
+                const total = slideshowData.length;
+                if (wheelAccum > 0) goToSlide((slideshowIndex + 1) % total);
+                else                goToSlide((slideshowIndex - 1 + total) % total);
+                wheelAccum = 0;
+                startSlideshowTimer();
+                wheelCooldown = true;
+                setTimeout(() => { wheelCooldown = false; }, WHEEL_COOLDOWN);
+            }
+
+            clearTimeout(wheelTimer);
+            wheelTimer = setTimeout(() => { wheelAccum = 0; }, 200);
+        }, { passive: false });
+    });
+})();

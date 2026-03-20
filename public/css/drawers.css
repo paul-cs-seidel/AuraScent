@@ -220,6 +220,7 @@
 
 @media (max-width: 768px) {
     .info-inner  { max-width: 100%; border-radius: 0; height: 100vh; height: 100dvh; }
+    .info-inner .modal-bar { border-radius: 0; }
     .info-body   { padding: 1.5rem 1.5rem 3rem; }
 }
 

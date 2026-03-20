@@ -369,17 +369,27 @@ function smoothScroll(el, ziel, dauer) {
 // ── GRID OVERLAY ─────────────────────────────────────────────
 let gridFilter = { geschlecht: 'alle', duftfamilie: 'alle', sort: 'name' };
 
-function openGrid() { openGridAll(); }
+function openGrid(slug) {
+    if (slug) {
+        const kat = alleKategorien.find(k => k.slug === slug);
+        if (kat) {
+            openGridAll();
+            const container = document.getElementById('grid-overlay-items');
+            container.innerHTML = '';
+            document.getElementById('grid-overlay-title').textContent = kat.name;
+            kat.artikel.forEach(a => container.appendChild(erstelleKarte(a, kat.slug)));
+            document.getElementById('filter-count').textContent = `${kat.artikel.length} Parfüms`;
+            document.getElementById('grid-filter-bar').classList.add('hidden');
+            return;
+        }
+    }
+    openGridAll();
+}
 
 function openGridWithKategorie(katName) {
-    openGridAll();
     const kat = alleKategorien.find(k => k.name === katName);
-    if (!kat) return;
-    const container = document.getElementById('grid-overlay-items');
-    container.innerHTML = '';
-    document.getElementById('grid-overlay-title').textContent = katName;
-    kat.artikel.forEach(a => container.appendChild(erstelleKarte(a, kat.slug)));
-    document.getElementById('filter-count').textContent = `${kat.artikel.length} Parfüms`;
+    if (kat) { openGrid(kat.slug); return; }
+    openGridAll();
 }
 
 function openGridAll() {
