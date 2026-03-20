@@ -263,15 +263,10 @@
 }
 
 /* Responsive slideshow */
-@media (max-width: 1024px) {
-    .slide             { width: calc(100% - 8rem); }
-    .slideshow-track   { height: 460px; }
-}
-
-@media (max-width: 768px) {
+@media (max-width: 1124px) {
     .slideshow-section { padding: 2rem 0 1.5rem; }
     .slideshow-track   { height: auto; min-height: 480px; }
-    .slide             { width: calc(100% - 3rem); border-radius: 22px; }
+    .slide             { width: calc(100% - 10rem); border-radius: 22px; }
     .slide-prev        { transform: translateX(calc(-100% - 0.75rem)) scale(0.92); }
     .slide-next        { transform: translateX(calc(100% + 0.75rem)) scale(0.92); }
 
