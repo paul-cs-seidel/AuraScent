@@ -31,7 +31,7 @@
     flex-wrap:       wrap;
     gap:             0.5rem;
 }
-.footer-bottom span          { font-size: 0.75rem; font-weight: 300; color: var(--ink-muted); }
-.footer-bottom-links         { display: flex; gap: 1.5rem; }
+.footer-bottom span,
 .footer-bottom-links a       { font-size: 0.75rem; font-weight: 300; color: var(--ink-muted); transition: color 0.15s; }
+.footer-bottom-links         { display: flex; gap: 1.5rem; }
 .footer-bottom-links a:hover { color: var(--ink); }

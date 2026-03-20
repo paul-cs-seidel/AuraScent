@@ -114,8 +114,8 @@
     left:                    1.5rem;
     transform:               translateY(-50%);
     background:              rgba(255,255,255,0.72);
-    backdrop-filter:         saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter:         var(--backdrop-blur);
+    -webkit-backdrop-filter: var(--backdrop-blur);
     border-radius:           10px;
     padding:                 0.4rem 0.85rem;
     font-size:               1rem;
@@ -134,8 +134,8 @@
     bottom:                  0.75rem;
     right:                   1.5rem;
     background:              rgba(255,255,255,0.72);
-    backdrop-filter:         saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter:         var(--backdrop-blur);
+    -webkit-backdrop-filter: var(--backdrop-blur);
     border-radius:           8px;
     padding:                 0.25rem 0.75rem;
     font-family:             var(--font-mono);
@@ -285,7 +285,8 @@
 .video-sound-hint:not(.is-muted) svg  { stroke: rgba(255,255,255,0.9); }
 .video-sound-hint:not(.is-muted)::after { content: 'Ton an'; font-size: 0.7rem; }
 
-.video-read-btn {
+.video-read-btn,
+.fc-card-read {
     position:                absolute;
     bottom:                  1.25rem;
     right:                   1.25rem;
@@ -304,7 +305,8 @@
     backdrop-filter:         blur(12px);
     -webkit-backdrop-filter: blur(12px);
 }
-.video-read-btn:hover {
+.video-read-btn:hover,
+.fc-card-read:hover {
     background:   rgba(255,255,255,0.18);
     border-color: rgba(255,255,255,0.4);
     transform:    translateX(-2px);
@@ -870,36 +872,11 @@
 }
 .fc-card-plus:hover { background: rgba(255,255,255,0.28); transform: scale(1.1); }
 
-/* ── ARTICLE READ BUTTON ─────────────────────────────────────── */
-.fc-card-read {
-    position:        absolute;
-    bottom:          1.25rem;
-    right:           1.25rem;
-    height:          32px;
-    border:          1px solid rgba(255,255,255,0.25);
-    background:      rgba(255,255,255,0.08);
-    border-radius:   16px;
-    display:         flex;
-    align-items:     center;
-    gap:             6px;
-    padding:         0 14px 0 16px;
-    cursor:          pointer;
-    color:           rgba(255,255,255,0.9);
-    transition:      background 0.2s, border-color 0.2s, transform 0.2s;
-    z-index:         3;
-    backdrop-filter:         blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-}
 .fc-card-read-label {
     font-size:      0.72rem;
     font-weight:    600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-}
-.fc-card-read:hover {
-    background:   rgba(255,255,255,0.18);
-    border-color: rgba(255,255,255,0.4);
-    transform:    translateX(-2px);
 }
 
 .fc-arrows {

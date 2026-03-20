@@ -152,15 +152,14 @@
     flex-shrink:    0;
     letter-spacing: 0.02em;
 }
-.konz-pill.active {
-    background:   rgba(0,0,0,0.04);
-    color:        var(--ink);
-    border-color: rgba(0,0,0,0.1);
-    box-shadow:   var(--shadow-inset);
-}
+.konz-pill.active,
 .konz-pill:hover {
     background: rgba(0,0,0,0.04);
     box-shadow: var(--shadow-inset);
+}
+.konz-pill.active {
+    color:        var(--ink);
+    border-color: rgba(0,0,0,0.1);
 }
 
 .karte-marke {
@@ -457,9 +456,11 @@
     transition:    background 0.12s, border-color 0.12s, box-shadow 0.12s;
     min-width:     36px;
 }
-.merge-groesse-opt:hover  { background: rgba(0,0,0,0.04); box-shadow: var(--shadow-inset); }
-.merge-groesse-opt:active { transform: scale(0.94); background: rgba(0,0,0,0.04); box-shadow: var(--shadow-inset); }
-.merge-groesse-opt.aktiv  { background: rgba(0,0,0,0.04); color: var(--ink); border-color: rgba(0,0,0,0.18); box-shadow: var(--shadow-inset); }
+.merge-groesse-opt:hover,
+.merge-groesse-opt:active,
+.merge-groesse-opt.aktiv  { background: rgba(0,0,0,0.04); box-shadow: var(--shadow-inset); }
+.merge-groesse-opt:active { transform: scale(0.94); }
+.merge-groesse-opt.aktiv  { color: var(--ink); border-color: rgba(0,0,0,0.18); }
 
 /* ── HERZ BUTTON ─────────────────────────────────────────────── */
 .herz-btn {
@@ -485,7 +486,7 @@
 .pm-backdrop {
     position:   fixed;
     inset:      0;
-    background: rgba(0,0,0,0.45);
+    background: var(--overlay-dark);
     z-index:    700;
 }
 .pm-backdrop.hidden { display: none; }
