@@ -42,9 +42,11 @@
 
 ```
 Backend:    Node.js 18+ · Express 4.21 · better-sqlite3 11
-Auth:       bcryptjs · express-session · session-file-store
-Frontend:   Vanilla JS (modular) · CSS Custom Properties · Responsive Design
+Auth:       bcryptjs (12 Runden) · express-session · session-file-store
+Frontend:   Vanilla JS (modular) · JSDoc + @ts-check Typsicherheit · CSS Custom Properties · Responsive Design
+Typen:      jsconfig.json · frontend.d.ts (30+ Interfaces) · TypeScript-Level Checking ohne Build-Schritt
 Database:   SQLite (WAL mode) · Foreign Keys · Atomic Transactions
+Tests:      Node.js Test Runner (node:test) · 22 Tests
 ```
 
 ---
@@ -57,7 +59,7 @@ Database:   SQLite (WAL mode) · Foreign Keys · Atomic Transactions
 graph TB
     subgraph Client["Browser (Frontend)"]
         HTML["index.html<br>SPA-Einstieg"]
-        JS["JS Modules<br>main · shop · cart<br>auth · admin · slideshow · sections"]
+        JS["JS Modules<br>main · shop · cart · auth<br>admin · slideshow · sections · infoContent"]
         CSS["CSS Modules<br>base · header · products<br>drawers · grid · slideshow · sections · footer"]
     end
 
@@ -191,7 +193,7 @@ Kategorie (z.B. "Bestseller")
 
 | Methode | Pfad | Beschreibung | Auth |
 |---------|------|-------------|------|
-| `POST` | `/register` | Registrierung (Name, E-Mail, Passwort ≥6 Zeichen) | ✗ |
+| `POST` | `/register` | Registrierung (Name, E-Mail, Passwort ≥8 Zeichen, Groß+Klein+Ziffer) | ✗ |
 | `POST` | `/login` | Login mit Rate-Limiting (5 Versuche / 15 Min) | ✗ |
 | `POST` | `/logout` | Session zerstören | ✗ |
 | `GET` | `/me` | Aktueller Benutzer (ohne sensible Daten) | ✗ |
@@ -277,11 +279,18 @@ graph LR
         CART["cart.js<br>Warenkorb · Checkout"]
         AUTH["auth.js<br>Login · Register · Wishlist"]
         ADMIN["admin.js<br>CRUD · Detail-View"]
+        INFOC["infoContent.js<br>AGB · Datenschutz · Magazine"]
+    end
+
+    subgraph "Type Safety"
+        JSCONF["jsconfig.json<br>checkJs: true"]
+        TYPES["frontend.d.ts<br>30+ Interfaces"]
     end
 
     STATE --> MERGE & KARTE & SLIDE & AUTH & CART
-    HELPERS --> MERGE & KARTE & SLIDE & SECT & AUTH & ADMIN
+    HELPERS --> MERGE & KARTE & SLIDE & SECT & AUTH & ADMIN & INFOC
     DRAG --> MODAL & INFO & CART & GRID
+    TYPES --> JSCONF
 ```
 
 ### CSS-Module
@@ -426,7 +435,7 @@ sequenceDiagram
 |----------|-----------|
 | **CSRF-Schutz** | Strikte Origin-Prüfung für POST/PUT/DELETE auf `/api` |
 | **Rate-Limiting** | 5 Login/Register-Versuche pro IP alle 15 Minuten |
-| **Passwort-Hashing** | bcrypt mit 12 Salt-Runden |
+| **Passwort-Hashing** | bcrypt mit 12 Salt-Runden, Passwort-Policy (≥8 Zeichen, Groß-/Kleinbuchstaben, Ziffer) |
 | **Legacy-Support** | Alte SHA256-Hashes werden bei Login automatisch auf bcrypt migriert |
 | **Session-Sicherheit** | httpOnly-Cookies, SameSite=Lax, Secure im Production-Modus |
 | **XSS-Prävention** | `escapeHtml()` für alle dynamischen Inhalte im Frontend |
@@ -482,17 +491,21 @@ NoName/
 ├── shop.db                      # SQLite-Datenbank (auto-generiert)
 │
 ├── src/
-│   ├── database.js              # DB-Schema, Migration, Passwort-Helpers, Konstanten
+│   ├── database.ts              # DB-Schema, Migration, Passwort-Helpers, Konstanten
+│   ├── database.js              # Kompilierte Version
+│   ├── types.d.ts               # TypeScript Session-Typen
 │   ├── seed.js                  # 10 Kategorien, 80+ Parfüms, Admin-User
 │   ├── middleware/
-│   │   └── authMiddleware.js    # istEingeloggt, istAdmin
+│   │   ├── authMiddleware.ts    # istEingeloggt, istAdmin
+│   │   └── authMiddleware.js    # Kompilierte Version
 │   └── routes/
-│       ├── authRoutes.js        # Register, Login, Logout, Me
-│       ├── categoriesRoutes.js  # Kategorien mit verschachtelten Daten
-│       ├── cartRoutes.js        # Warenkorb CRUD (session-basiert)
-│       ├── ordersRoutes.js      # Bestellung mit atomarer Transaktion
-│       ├── userRoutes.js        # Bestellhistorie, Wishlist
-│       └── adminRoutes.js       # Artikel/Konzentrationen/Varianten CRUD
+│       ├── authRoutes.ts        # Register, Login, Logout, Me
+│       ├── categoriesRoutes.ts  # Kategorien mit verschachtelten Daten
+│       ├── cartRoutes.ts        # Warenkorb CRUD (session-basiert)
+│       ├── ordersRoutes.ts      # Bestellung mit atomarer Transaktion
+│       ├── userRoutes.ts        # Bestellhistorie, Wishlist
+│       ├── adminRoutes.ts       # Artikel/Konzentrationen/Varianten CRUD
+│       └── *.js                 # Kompilierte Versionen
 │
 ├── public/
 │   ├── index.html               # SPA-Einstieg, alle UI-Strukturen
@@ -506,17 +519,24 @@ NoName/
 │   │   ├── drawers.css          # Auth, Cart, Info, Admin, Checkout, Magazine
 │   │   └── footer.css           # Footer
 │   ├── js/
+│   │   ├── jsconfig.json        # TypeScript-Checking (checkJs: true, ES2022+DOM)
+│   │   ├── frontend.d.ts        # 30+ Interfaces für API-Typen & DOM-Augmentierungen
 │   │   ├── main.js              # State, Helpers, Drag, Modal, Info, Suche, Nav
 │   │   ├── shop.js              # Merge-Buy, Karten, Slider, Grid
 │   │   ├── slideshow.js         # Carousel, Auto-Play, Swipe
 │   │   ├── sections.js          # Homepage-Sektionen, Video, Accordion
 │   │   ├── cart.js              # Warenkorb, Checkout
 │   │   ├── auth.js              # Login, Register, Wishlist
-│   │   └── admin.js             # Admin CRUD, Detail-View
+│   │   ├── admin.js             # Admin CRUD, Detail-View
+│   │   └── infoContent.js       # Statische Seiten (AGB, Datenschutz, Magazine)
 │   ├── assets/
 │   │   ├── font/                # Breul Grotesk (Webfont)
 │   │   └── images/slideshow/    # Slideshow-Bilder
 │   └── videos/                  # Promo-Videos
+│
+├── tests/
+│   ├── database.test.js         # Schema-, Passwort- und Konstantentests (11 Tests)
+│   └── routes.test.js           # Auth-, Kategorien- und Warenkorb-API-Tests (11 Tests)
 │
 ├── documentation/               # Projekt-Dokumentation, Produkt-Recherche
 └── sessions/                    # Session-Dateien (auto-generiert, gitignored)

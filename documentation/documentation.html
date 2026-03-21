@@ -520,16 +520,22 @@
   <text class="sa-h1p" x="340" y="378" text-anchor="middle">SQLite Datenbank (better-sqlite3)</text>
 
   <!-- 5 table pills -->
-  <rect class="sa-inner-purple" x="46" y="392" width="98" height="32" rx="8"/>
-  <text class="sa-s1p" x="95" y="412" text-anchor="middle">users</text>
-  <rect class="sa-inner-purple" x="158" y="392" width="98" height="32" rx="8"/>
-  <text class="sa-s1p" x="207" y="412" text-anchor="middle">products</text>
-  <rect class="sa-inner-purple" x="270" y="392" width="98" height="32" rx="8"/>
-  <text class="sa-s1p" x="319" y="412" text-anchor="middle">orders</text>
-  <rect class="sa-inner-purple" x="382" y="392" width="124" height="32" rx="8"/>
-  <text class="sa-s1p" x="444" y="412" text-anchor="middle">order_items</text>
-  <rect class="sa-inner-purple" x="520" y="392" width="98" height="32" rx="8"/>
-  <text class="sa-s1p" x="569" y="412" text-anchor="middle">wishlist</text>
+  <rect class="sa-inner-purple" x="26" y="392" width="78" height="32" rx="8"/>
+  <text class="sa-s1p" x="65" y="412" text-anchor="middle">users</text>
+  <rect class="sa-inner-purple" x="112" y="392" width="78" height="32" rx="8"/>
+  <text class="sa-s1p" x="151" y="412" text-anchor="middle">kategorien</text>
+  <rect class="sa-inner-purple" x="198" y="392" width="78" height="32" rx="8"/>
+  <text class="sa-s1p" x="237" y="412" text-anchor="middle">artikel</text>
+  <rect class="sa-inner-purple" x="284" y="392" width="108" height="32" rx="8"/>
+  <text class="sa-s1p" x="338" y="412" text-anchor="middle">artikel_konz.</text>
+  <rect class="sa-inner-purple" x="400" y="392" width="108" height="32" rx="8"/>
+  <text class="sa-s1p" x="454" y="412" text-anchor="middle">artikel_var.</text>
+  <rect class="sa-inner-purple" x="516" y="392" width="108" height="32" rx="8"/>
+  <text class="sa-s1p" x="570" y="412" text-anchor="middle">bestellungen</text>
+  <rect class="sa-inner-purple" x="26" y="434" width="108" height="32" rx="8"/>
+  <text class="sa-s1p" x="80" y="454" text-anchor="middle">best._artikel</text>
+  <rect class="sa-inner-purple" x="142" y="434" width="78" height="32" rx="8"/>
+  <text class="sa-s1p" x="181" y="454" text-anchor="middle">wishlist</text>
 </svg>
 <div class="diagram-caption">Abbildung 2: Systemarchitektur – 3-Schichten-Aufbau des AuraScent Webshops</div>
 </div>
@@ -541,65 +547,110 @@
     <tr><td>Laufzeitumgebung</td><td>Node.js</td><td>Weit verbreitet, JavaScript-basiert, kein Sprachwechsel nötig</td></tr>
     <tr><td>Webserver / Framework</td><td>Express.js 4.21</td><td>Leichtgewichtig, flexibel, große Community</td></tr>
     <tr><td>Datenbank</td><td>SQLite (better-sqlite3)</td><td>Serverlos, dateibasiert, ideal für Entwicklungsprojekte</td></tr>
-    <tr><td>Authentifizierung</td><td>bcryptjs 3.0</td><td>Sichere Passwort-Hashing-Bibliothek</td></tr>
+    <tr><td>Authentifizierung</td><td>bcryptjs 3.0</td><td>Sichere Passwort-Hashing-Bibliothek (12 Salt-Runden)</td></tr>
     <tr><td>Session-Management</td><td>express-session + session-file-store</td><td>Serverseitige Sessions, persistente Speicherung</td></tr>
     <tr><td>Frontend</td><td>HTML5, CSS3, Vanilla JavaScript</td><td>Keine Framework-Abhängigkeit, direktes DOM-Handling</td></tr>
+    <tr><td>Typsicherheit</td><td>JSDoc + @ts-check + jsconfig.json</td><td>TypeScript-Level Checking im Frontend ohne Build-Schritt</td></tr>
+    <tr><td>Tests</td><td>Node.js Test Runner (node:test)</td><td>Integriertes Testframework, keine externen Abhängigkeiten</td></tr>
   </tbody>
 </table>
 
 <h2>5.3 Datenbankdesign</h2>
-<p>Die Datenbank umfasst fünf Tabellen. Die folgende Tabelle zeigt das Datenbankschema im Detail:</p>
+<p>Die Datenbank umfasst acht Tabellen in einer 3-stufigen Produkthierarchie (Artikel → Konzentrationen → Varianten). Die folgende Tabelle zeigt das Datenbankschema im Detail:</p>
 
 <h3>Tabelle: users</h3>
 <table>
   <thead><tr><th>Spalte</th><th>Typ</th><th>Beschreibung</th></tr></thead>
   <tbody>
     <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Eindeutige Benutzer-ID</td></tr>
-    <tr><td>username</td><td>TEXT</td><td>Benutzername</td></tr>
+    <tr><td>name</td><td>TEXT</td><td>Benutzername</td></tr>
     <tr><td>email</td><td>TEXT UNIQUE</td><td>E-Mail-Adresse</td></tr>
-    <tr><td>password_hash</td><td>TEXT</td><td>bcrypt-gehashtes Passwort</td></tr>
-    <tr><td>role</td><td>TEXT</td><td><code>user</code> oder <code>admin</code></td></tr>
-    <tr><td>created_at</td><td>DATETIME</td><td>Registrierungszeitpunkt</td></tr>
+    <tr><td>salt</td><td>TEXT</td><td>Leeres Feld (bcryptjs verwaltet Salt intern)</td></tr>
+    <tr><td>passwort</td><td>TEXT</td><td>bcrypt-gehashtes Passwort (12 Runden)</td></tr>
+    <tr><td>rolle</td><td>TEXT</td><td><code>user</code> oder <code>admin</code></td></tr>
+    <tr><td>erstellt_am</td><td>DATETIME</td><td>Registrierungszeitpunkt</td></tr>
+  </tbody>
+</table>
+
+<h3>Tabelle: kategorien</h3>
+<table>
+  <thead><tr><th>Spalte</th><th>Typ</th><th>Beschreibung</th></tr></thead>
+  <tbody>
+    <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Kategorie-ID</td></tr>
+    <tr><td>name</td><td>TEXT</td><td>Kategoriename (z.B. &bdquo;Bestseller&ldquo;)</td></tr>
+    <tr><td>slug</td><td>TEXT UNIQUE</td><td>URL-freundlicher Bezeichner</td></tr>
+    <tr><td>highlight_titel</td><td>TEXT</td><td>Titel für Highlight-Anzeige</td></tr>
+    <tr><td>highlight_text</td><td>TEXT</td><td>Beschreibungstext für Highlight</td></tr>
+    <tr><td>highlight_farbe</td><td>TEXT</td><td>Akzentfarbe für Highlight</td></tr>
+  </tbody>
+</table>
+
+<h3>Tabelle: artikel</h3>
+<table>
+  <thead><tr><th>Spalte</th><th>Typ</th><th>Beschreibung</th></tr></thead>
+  <tbody>
+    <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Artikel-ID</td></tr>
+    <tr><td>kategorie_id</td><td>INTEGER (FK)</td><td>Referenz auf kategorien.id</td></tr>
+    <tr><td>name</td><td>TEXT</td><td>Produktname</td></tr>
+    <tr><td>marke</td><td>TEXT</td><td>Marke</td></tr>
+    <tr><td>duftfamilie</td><td>TEXT</td><td>Duftfamilie (z.B. holzig, orientalisch)</td></tr>
+    <tr><td>geschlecht</td><td>TEXT</td><td>Herren, Damen oder Unisex</td></tr>
+  </tbody>
+</table>
+
+<h3>Tabelle: artikel_konzentrationen</h3>
+<table>
+  <thead><tr><th>Spalte</th><th>Typ</th><th>Beschreibung</th></tr></thead>
+  <tbody>
+    <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Konzentrations-ID</td></tr>
+    <tr><td>artikel_id</td><td>INTEGER (FK)</td><td>Referenz auf artikel.id</td></tr>
+    <tr><td>konzentration</td><td>TEXT</td><td>EDT, EDP, Parfum, Elixir, etc.</td></tr>
+    <tr><td>beschreibung</td><td>TEXT</td><td>Beschreibung der Konzentration</td></tr>
+    <tr><td>kopfnoten</td><td>TEXT</td><td>Kopfnoten der Duftpyramide</td></tr>
+    <tr><td>herznoten</td><td>TEXT</td><td>Herznoten der Duftpyramide</td></tr>
+    <tr><td>basisnoten</td><td>TEXT</td><td>Basisnoten der Duftpyramide</td></tr>
+    <tr><td>bild_url</td><td>TEXT</td><td>Bild-URL für diese Konzentration</td></tr>
+  </tbody>
+</table>
+
+<h3>Tabelle: artikel_varianten</h3>
+<table>
+  <thead><tr><th>Spalte</th><th>Typ</th><th>Beschreibung</th></tr></thead>
+  <tbody>
+    <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Varianten-ID</td></tr>
+    <tr><td>konzentration_id</td><td>INTEGER (FK)</td><td>Referenz auf artikel_konzentrationen.id</td></tr>
+    <tr><td>ml</td><td>TEXT</td><td>Füllmenge (z.B. &bdquo;100ml&ldquo;)</td></tr>
+    <tr><td>preis</td><td>REAL</td><td>Preis in Euro</td></tr>
+    <tr><td>bestand</td><td>INTEGER</td><td>Lagerbestand</td></tr>
   </tbody>
 </table>
 
 <h3>Tabelle: products</h3>
-<table>
-  <thead><tr><th>Spalte</th><th>Typ</th><th>Beschreibung</th></tr></thead>
-  <tbody>
-    <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Produkt-ID</td></tr>
-    <tr><td>name</td><td>TEXT</td><td>Produktname</td></tr>
-    <tr><td>brand</td><td>TEXT</td><td>Marke</td></tr>
-    <tr><td>concentration</td><td>TEXT</td><td>EDT, EDP, Parfum, etc.</td></tr>
-    <tr><td>volume_ml</td><td>INTEGER</td><td>Füllmenge in ml</td></tr>
-    <tr><td>price</td><td>REAL</td><td>Preis in Euro</td></tr>
-    <tr><td>stock</td><td>INTEGER</td><td>Lagerbestand</td></tr>
-    <tr><td>image_url</td><td>TEXT</td><td>Bild-URL</td></tr>
-  </tbody>
-</table>
+<p><em>Hinweis: Die Tabelle &bdquo;products&ldquo; existiert nicht. Produkte werden über die 3-stufige Hierarchie <code>artikel</code> → <code>artikel_konzentrationen</code> → <code>artikel_varianten</code> abgebildet (siehe oben).</em></p>
 
-<h3>Tabelle: orders</h3>
+<h3>Tabelle: bestellungen</h3>
 <table>
   <thead><tr><th>Spalte</th><th>Typ</th><th>Beschreibung</th></tr></thead>
   <tbody>
     <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Bestell-ID</td></tr>
     <tr><td>user_id</td><td>INTEGER (FK)</td><td>Referenz auf users.id</td></tr>
-    <tr><td>total</td><td>REAL</td><td>Gesamtbetrag</td></tr>
-    <tr><td>created_at</td><td>DATETIME</td><td>Bestellzeitpunkt</td></tr>
+    <tr><td>datum</td><td>TEXT</td><td>Bestellzeitpunkt</td></tr>
+    <tr><td>gesamt</td><td>REAL</td><td>Gesamtbetrag</td></tr>
   </tbody>
 </table>
 
-<h3>Tabelle: order_items</h3>
+<h3>Tabelle: bestellung_artikel</h3>
 <table>
   <thead><tr><th>Spalte</th><th>Typ</th><th>Beschreibung</th></tr></thead>
   <tbody>
     <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Position-ID</td></tr>
-    <tr><td>order_id</td><td>INTEGER (FK)</td><td>Referenz auf orders.id</td></tr>
-    <tr><td>product_id</td><td>INTEGER (FK)</td><td>Referenz auf products.id</td></tr>
-    <tr><td>quantity</td><td>INTEGER</td><td>Menge</td></tr>
-    <tr><td>concentration</td><td>TEXT</td><td>Gewählte Konzentration</td></tr>
-    <tr><td>volume_ml</td><td>INTEGER</td><td>Gewählte Füllmenge</td></tr>
-    <tr><td>price</td><td>REAL</td><td>Einzelpreis</td></tr>
+    <tr><td>bestellung_id</td><td>INTEGER (FK)</td><td>Referenz auf bestellungen.id</td></tr>
+    <tr><td>variante_id</td><td>INTEGER (FK)</td><td>Referenz auf artikel_varianten.id</td></tr>
+    <tr><td>artikel_name</td><td>TEXT</td><td>Artikelname (Snapshot)</td></tr>
+    <tr><td>konzentration</td><td>TEXT</td><td>Gewählte Konzentration</td></tr>
+    <tr><td>ml</td><td>TEXT</td><td>Gewählte Füllmenge</td></tr>
+    <tr><td>preis</td><td>REAL</td><td>Einzelpreis</td></tr>
+    <tr><td>menge</td><td>INTEGER</td><td>Menge</td></tr>
   </tbody>
 </table>
 
@@ -609,7 +660,7 @@
   <tbody>
     <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Eintrag-ID</td></tr>
     <tr><td>user_id</td><td>INTEGER (FK)</td><td>Referenz auf users.id</td></tr>
-    <tr><td>product_id</td><td>INTEGER (FK)</td><td>Referenz auf products.id</td></tr>
+    <tr><td>artikel_id</td><td>INTEGER (FK)</td><td>Referenz auf artikel.id</td></tr>
   </tbody>
 </table>
 
@@ -628,28 +679,29 @@
 <h2>6.1 Backend – Server und Routing</h2>
 <p>Der Server wird über <code>server.js</code> gestartet. Express übernimmt die Verarbeitung aller eingehenden HTTP-Anfragen. Statische Dateien werden aus dem <code>public/</code>-Verzeichnis ausgeliefert. API-Endpunkte sind nach Themenbereich strukturiert:</p>
 <ul>
-  <li><code>/api/products</code> – Produktabfragen und Bestandsabfragen</li>
+  <li><code>/api/kategorien</code> – Produktkatalog mit verschachtelten Artikeln, Konzentrationen und Varianten</li>
   <li><code>/api/auth</code> – Login, Registrierung, Logout</li>
-  <li><code>/api/cart</code> – Warenkorb-Operationen</li>
-  <li><code>/api/orders</code> – Bestellprozess</li>
+  <li><code>/api/warenkorb</code> – Warenkorb-Operationen (session-basiert)</li>
+  <li><code>/api/bestellen</code> – Bestellprozess mit atomarer Transaktion</li>
   <li><code>/api/admin</code> – Admin-Funktionen (Middleware-geschützt)</li>
-  <li><code>/api/wishlist</code> – Wunschliste</li>
+  <li><code>/api/user/wishlist</code> – Wunschliste (Login erforderlich)</li>
+  <li><code>/api/user/bestellungen/meine</code> – Bestellhistorie (Login erforderlich)</li>
+  <li><code>/api/csrf-token</code> – CSRF-Token für sichere Formulare</li>
 </ul>
 
 <h2>6.2 Authentifizierung und Session-Management</h2>
-<p>Die Authentifizierung basiert auf einem klassischen Session-Konzept. Bei der Registrierung wird das Passwort mit <code>bcryptjs</code> gehasht und als <code>password_hash</code> in der Datenbank gespeichert. Klartextpasswörter werden zu keinem Zeitpunkt persistiert.</p>
+<p>Die Authentifizierung basiert auf einem klassischen Session-Konzept. Bei der Registrierung wird das Passwort mit <code>bcryptjs</code> gehasht und als <code>passwort</code> in der Datenbank gespeichert. Klartextpasswörter werden zu keinem Zeitpunkt persistiert. Passwörter müssen mindestens 8 Zeichen lang sein und Groß-, Kleinbuchstaben sowie eine Ziffer enthalten.</p>
 
 <pre>const bcrypt = require('bcryptjs');
-const hash = await bcrypt.hash(password, 10);</pre>
+const hash = bcrypt.hashSync(password, 12);</pre>
 
-<p>Nach dem Login wird eine serverseitige Session erzeugt und über <code>express-session</code> in Verbindung mit <code>session-file-store</code> auf dem Server gespeichert. Admin-Routen sind durch eine Middleware geschützt:</p>
+<p>Nach dem Login wird eine serverseitige Session erzeugt und über <code>express-session</code> in Verbindung mit <code>session-file-store</code> auf dem Server gespeichert. Alle nicht-lesenden API-Anfragen erfordern ein CSRF-Token. Admin-Routen sind durch eine Middleware geschützt:</p>
 
-<pre>function requireAdmin(req, res, next) {
-    if (req.session.user && req.session.user.role === 'admin') {
-        next();
-    } else {
-        res.status(403).json({ error: 'Zugriff verweigert' });
-    }
+<pre>function istAdmin(req, res, next) {
+    if (!req.session.userId) return res.status(401).json({ fehler: 'Nicht eingeloggt' });
+    const user = db.prepare('SELECT rolle FROM users WHERE id = ?').get(req.session.userId);
+    if (!user || user.rolle !== 'admin') return res.status(403).json({ fehler: 'Kein Zugriff' });
+    next();
 }</pre>
 
 <h3>Aktivitätsdiagramm – Login-Prozess</h3>
@@ -734,7 +786,7 @@ const hash = await bcrypt.hash(password, 10);</pre>
   <!-- Session erstellen -->
   <rect class="ad-box-blue" x="220" y="542" width="240" height="50" rx="8"/>
   <text class="ad-lbl" x="340" y="562" text-anchor="middle">Session erstellen</text>
-  <text class="ad-slbl" x="340" y="580" text-anchor="middle">user_id, role speichern</text>
+  <text class="ad-slbl" x="340" y="580" text-anchor="middle">userId, rolle speichern</text>
 
   <!-- End -->
   <line class="ad-arr" x1="340" y1="592" x2="340" y2="600" marker-end="url(#ad-arrow)"/>
@@ -745,17 +797,17 @@ const hash = await bcrypt.hash(password, 10);</pre>
 </div>
 
 <h2>6.3 Warenkorb und Produktoptionen</h2>
-<p>Der Warenkorb wird serverseitig in der Session gespeichert, sodass er beim erneuten Aufrufen der Seite erhalten bleibt. Beim Hinzufügen eines Produkts werden neben der Produkt-ID auch die gewählte Konzentration (EDT, EDP, Parfum, Eau de Cologne) sowie die Füllmenge in ml übergeben. Diese Optionen ermöglichen es, dasselbe Produkt in verschiedenen Varianten im Warenkorb zu führen.</p>
+<p>Der Warenkorb wird serverseitig in der Session gespeichert (<code>req.session.warenkorb</code>), sodass er beim erneuten Aufrufen der Seite erhalten bleibt. Jede Position referenziert eine <code>variante_id</code> aus der Tabelle <code>artikel_varianten</code> sowie eine Menge (max. 10). Beim Abruf werden über JOINs die zugehörigen Artikeldaten (Name, Marke, Konzentration, Bild, Preis) angereichert. Der Warenkorb unterstützt zudem das Wechseln der Füllmenge (PUT <code>/api/warenkorb/variante</code>), wobei automatisch zu einer anderen <code>variante_id</code> derselben Konzentration gewechselt wird.</p>
 
 <h2>6.4 Kaufprozess und Bestandsreduzierung</h2>
-<p>Der Demo-Kaufprozess simuliert eine vollständige Bestellung. Beim Abschluss des Kaufvorgangs werden folgende Schritte ausgeführt:</p>
+<p>Der Demo-Kaufprozess simuliert eine vollständige Bestellung. Beim Abschluss des Kaufvorgangs werden folgende Schritte in einer atomaren Datenbank-Transaktion ausgeführt:</p>
 <ol>
   <li>Warenkorb-Inhalt wird aus der Session gelesen</li>
-  <li>Für jede Position wird der Bestand in der <code>products</code>-Tabelle geprüft</li>
-  <li>Reicht der Bestand aus, wird er reduziert (<code>stock = stock - quantity</code>)</li>
-  <li>Eine neue Bestellung wird in der <code>orders</code>-Tabelle angelegt</li>
-  <li>Die Bestellpositionen werden in <code>order_items</code> gespeichert</li>
-  <li>Der Warenkorb wird geleert</li>
+  <li>Für jede Position wird der Bestand in der <code>artikel_varianten</code>-Tabelle geprüft</li>
+  <li>Reicht der Bestand aus, wird er reduziert (<code>bestand = bestand - menge</code>)</li>
+  <li>Eine neue Bestellung wird in der <code>bestellungen</code>-Tabelle angelegt</li>
+  <li>Die Bestellpositionen werden in <code>bestellung_artikel</code> gespeichert</li>
+  <li>Der Warenkorb in der Session wird geleert</li>
 </ol>
 
 <h3>Sequenzdiagramm – Demo-Kaufprozess</h3>
@@ -800,7 +852,7 @@ const hash = await bcrypt.hash(password, 10);</pre>
 
   <!-- 1 POST checkout -->
   <line class="sq-arr" x1="87" y1="96" x2="267" y2="96" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
-  <text class="sq-ann" x="176" y="90" text-anchor="middle">POST /api/orders/checkout</text>
+  <text class="sq-ann" x="176" y="90" text-anchor="middle">POST /api/bestellen</text>
 
   <!-- 2 Session prüfen -->
   <line class="sq-arr" x1="272" y1="120" x2="452" y2="120" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
@@ -812,23 +864,23 @@ const hash = await bcrypt.hash(password, 10);</pre>
 
   <!-- 4 SELECT stock -->
   <line class="sq-arr" x1="272" y1="174" x2="607" y2="174" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
-  <text class="sq-ann" x="440" y="168" text-anchor="middle">SELECT stock FROM products</text>
+  <text class="sq-ann" x="440" y="168" text-anchor="middle">SELECT bestand FROM artikel_varianten</text>
 
   <!-- 5 Bestand OK -->
   <line class="sq-ret" x1="607" y1="196" x2="274" y2="196" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
-  <text class="sq-ann" x="440" y="190" text-anchor="middle">stock ≥ quantity → OK</text>
+  <text class="sq-ann" x="440" y="190" text-anchor="middle">bestand ≥ menge → OK</text>
 
   <!-- 6 UPDATE stock -->
   <line class="sq-arr" x1="272" y1="226" x2="607" y2="226" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
-  <text class="sq-ann" x="440" y="220" text-anchor="middle">UPDATE products SET stock = stock − qty</text>
+  <text class="sq-ann" x="440" y="220" text-anchor="middle">UPDATE artikel_varianten SET bestand = bestand − menge</text>
 
   <!-- 7 INSERT orders -->
   <line class="sq-arr" x1="272" y1="256" x2="607" y2="256" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
-  <text class="sq-ann" x="440" y="250" text-anchor="middle">INSERT INTO orders</text>
+  <text class="sq-ann" x="440" y="250" text-anchor="middle">INSERT INTO bestellungen</text>
 
   <!-- 8 INSERT order_items -->
   <line class="sq-arr" x1="272" y1="286" x2="607" y2="286" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
-  <text class="sq-ann" x="440" y="280" text-anchor="middle">INSERT INTO order_items</text>
+  <text class="sq-ann" x="440" y="280" text-anchor="middle">INSERT INTO bestellung_artikel</text>
 
   <!-- 9 DB Bestätigung -->
   <line class="sq-ret" x1="607" y1="308" x2="274" y2="308" marker-end="url(#sq-arrow)" stroke-width="1.3"/>
@@ -860,10 +912,21 @@ const hash = await bcrypt.hash(password, 10);</pre>
 </div>
 
 <h2>6.5 Admin-Panel</h2>
-<p>Das Admin-Panel ist eine separate HTML-Seite, die nur bei vorhandener Admin-Session zugänglich ist. Admins können neue Produkte mit allen Attributen anlegen, bestehende Lagerbestände anpassen sowie Produktinformationen bearbeiten. Der Zugriff wird serverseitig durch die <code>requireAdmin</code>-Middleware abgesichert.</p>
+<p>Das Admin-Panel ist als Overlay innerhalb der Single-Page-Anwendung (<code>index.html</code>) realisiert und wird über den Admin-Tab im Benutzerdrawer geöffnet. Admins können Artikel mit allen Attributen (Name, Marke, Duftfamilie, Geschlecht) anlegen, Konzentrationen mit Beschreibung und Duftnoten hinzufügen, Varianten (ml, Preis, Bestand) verwalten sowie Nutzer und Bestellungen einsehen. Der Zugriff auf alle <code>/api/admin/*</code>-Routen wird serverseitig durch die <code>istAdmin</code>-Middleware abgesichert, die sowohl Login-Status als auch die Rolle <code>admin</code> prüft.</p>
 
 <h2>6.6 Frontend</h2>
-<p>Das Frontend ist in reinem HTML5, CSS3 und Vanilla JavaScript umgesetzt. Es wurden bewusst keine Frontend-Frameworks eingesetzt, um die Komplexität überschaubar zu halten. Die Slideshow auf der Startseite wurde über <code>add_slideshow_products.js</code> realisiert. Produktdaten aus EAN-Lookups wurden als JSON-Dateien aufbereitet und zur Befüllung der Datenbank verwendet.</p>
+<p>Das Frontend ist in reinem HTML5, CSS3 und Vanilla JavaScript umgesetzt – bewusst ohne Frontend-Frameworks, um die Komplexität überschaubar zu halten. Der Code ist in 8 modulare Dateien aufgeteilt:</p>
+<ul>
+  <li><code>main.js</code> – Zentrale Initialisierung, Drawer-Steuerung, globale Hilfsfunktionen (<code>apiFetch</code>, <code>escapeHtml</code>)</li>
+  <li><code>shop.js</code> – Produktkarten-Rendering, Merge-Buy-System für Konzentration/ml-Auswahl</li>
+  <li><code>cart.js</code> – Warenkorb-Logik (Laden, Mengenänderung, Variantenwechsel, Checkout)</li>
+  <li><code>auth.js</code> – Login, Registrierung, Passwortvalidierung, Kontobereich mit Bestellhistorie und Wunschliste</li>
+  <li><code>admin.js</code> – Admin-Panel mit CRUD für Artikel, Konzentrationen, Varianten, Nutzer und Bestellungen</li>
+  <li><code>sections.js</code> – Kategorienavigation, Produktfilterung, Suchfunktion mit 150 ms Debounce</li>
+  <li><code>slideshow.js</code> – Fullscreen-Slideshow mit Touch-Gesten und Auto-Play</li>
+  <li><code>infoContent.js</code> – Statische Inhalte für Info-Seiten (Über uns, Versand, FAQ etc.)</li>
+</ul>
+<p>Alle Dateien verwenden <code>// @ts-check</code> und JSDoc-Annotationen zur statischen Typsicherheit. Die gemeinsamen Interfaces sind in <code>frontend.d.ts</code> definiert (30+ Typen). Die Konfiguration erfolgt über <code>jsconfig.json</code> mit aktiviertem <code>strict</code>-Modus.</p>
 
 
 <!-- ════════════════════════════════════════════════════════
@@ -872,9 +935,25 @@ const hash = await bcrypt.hash(password, 10);</pre>
 <h1>7 Testphase</h1>
 
 <h2>7.1 Teststrategie</h2>
-<p>Die Anwendung wurde manuell durch Funktionstests im Browser getestet. Dabei wurden alle zentralen User-Flows systematisch durchgegangen und protokolliert.</p>
+<p>Die Anwendung wird sowohl durch automatisierte Tests als auch durch manuelle Funktionstests abgesichert. Die automatisierten Tests nutzen den integrierten <code>node:test</code> Test-Runner von Node.js und decken Datenbankschema, Passwort-Hashing, Passwortrüchtlinien sowie die zentralen API-Routen (Auth, Warenkorb, Kategorien) ab. Ergänzend wurden alle User-Flows manuell im Browser überprüft.</p>
 
-<h2>7.2 Testfälle</h2>
+<h2>7.2 Automatisierte Tests</h2>
+<p>Insgesamt 22 automatisierte Tests in zwei Dateien:</p>
+<table>
+  <thead><tr><th>Datei</th><th>Suite</th><th>Tests</th><th>Prüft</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="4"><code>database.test.js</code></td><td>validatePassword</td><td>5</td><td>Passwortrichtlinie (≥8 Zeichen, Groß-/Kleinbuchstabe, Ziffer)</td></tr>
+    <tr><td>hashPassword / verifyPassword</td><td>2</td><td>bcrypt-Hashing und -Verifikation</td></tr>
+    <tr><td>constants</td><td>2</td><td>ML_OPTIONEN und KONZENTRATIONEN vorhanden</td></tr>
+    <tr><td>database schema</td><td>2</td><td>Alle 8 Tabellen existieren, Foreign Keys aktiv</td></tr>
+    <tr><td rowspan="3"><code>routes.test.js</code></td><td>Auth Routes</td><td>6</td><td>Register, Login, Duplikate, schwache Passwörter, Session</td></tr>
+    <tr><td>Categories Route</td><td>1</td><td>Kategorien mit Artikeln werden geladen</td></tr>
+    <tr><td>Cart Routes</td><td>4</td><td>Leerer Warenkorb, Hinzufügen, Mengenänderung, Entfernen</td></tr>
+  </tbody>
+</table>
+<p>Ausführung: <code>npm test</code> (Node.js &ge; 18 erforderlich).</p>
+
+<h2>7.3 Manuelle Testfälle</h2>
 <table>
   <thead><tr><th>Test-ID</th><th>Testfall</th><th>Erwartetes Ergebnis</th><th style="text-align:center">Status</th></tr></thead>
   <tbody>
@@ -891,7 +970,7 @@ const hash = await bcrypt.hash(password, 10);</pre>
   </tbody>
 </table>
 
-<h2>7.3 Fehler und Korrekturen</h2>
+<h2>7.4 Fehler und Korrekturen</h2>
 <p>Während der Testphase wurden folgende Probleme identifiziert und behoben:</p>
 <ul>
   <li><strong>Problem:</strong> Bei nicht vorhandenem Bestand konnte trotzdem eine Bestellung abgeschlossen werden. <strong>Lösung:</strong> Bestandsprüfung vor Kaufabschluss wurde als serverseitige Validierung ergänzt.</li>
@@ -914,7 +993,7 @@ const hash = await bcrypt.hash(password, 10);</pre>
     <tr><td>Wunschliste &amp; Bestellhistorie</td><td style="text-align:center;color:green">✔</td><td style="text-align:center;color:green">✔</td></tr>
     <tr><td>Demo-Kaufprozess</td><td style="text-align:center;color:green">✔</td><td style="text-align:center;color:green">✔</td></tr>
     <tr><td>Admin-Panel</td><td style="text-align:center;color:green">✔</td><td style="text-align:center;color:green">✔</td></tr>
-    <tr><td>Suchfunktion</td><td style="text-align:center;color:green">✔</td><td style="text-align:center;color:#e07000">in Bearbeitung</td></tr>
+    <tr><td>Suchfunktion</td><td style="text-align:center;color:green">✔</td><td style="text-align:center;color:green">✔ umgesetzt</td></tr>
   </tbody>
 </table>
 
@@ -949,11 +1028,11 @@ const hash = await bcrypt.hash(password, 10);</pre>
 <h2>9.3 Ausblick</h2>
 <p>Für zukünftige Erweiterungen bieten sich folgende Funktionen an:</p>
 <ul>
-  <li>Implementierung der Suchfunktion mit Filter- und Sortiermöglichkeiten</li>
-  <li>Produktbewertungen und Kundenbewertungen</li>
-  <li>Echte Zahlungsanbindung (z. B. Stripe)</li>
-  <li>Responsives Design für mobile Endgeräte</li>
-  <li>E-Mail-Benachrichtigungen bei Bestellungen</li>
+  <li>Echte Zahlungsanbindung (z.&nbsp;B. Stripe, PayPal)</li>
+  <li>E-Mail-Benachrichtigungen bei Registrierung und Bestellungen</li>
+  <li>Produktbewertungen und Kundenrezensionen</li>
+  <li>PWA-Unterstützung (Offline-Fähigkeit, Push-Benachrichtigungen)</li>
+  <li>Erweiterte Filterung nach Duftfamilie, Geschlecht und Preis</li>
 </ul>
 
 
@@ -972,6 +1051,9 @@ const hash = await bcrypt.hash(password, 10);</pre>
     <tr><td>bcryptjs</td><td>3.0.3</td><td>MIT</td></tr>
     <tr><td>express-session</td><td>1.18.0</td><td>MIT</td></tr>
     <tr><td>session-file-store</td><td>1.5.0</td><td>MIT</td></tr>
+    <tr><td>express-validator</td><td>7.3.1</td><td>MIT</td></tr>
+    <tr><td>helmet</td><td>8.1.0</td><td>MIT</td></tr>
+    <tr><td>dotenv</td><td>17.3.1</td><td>BSD-2-Clause</td></tr>
   </tbody>
 </table>
 
@@ -987,6 +1069,8 @@ const hash = await bcrypt.hash(password, 10);</pre>
     <tr><td>SQLite</td><td>Serverlose, dateibasierte relationale Datenbank</td></tr>
     <tr><td>Middleware</td><td>Zwischenebene in Express, die Requests vor der Route verarbeitet</td></tr>
     <tr><td>FK</td><td>Foreign Key – Fremdschlüssel zur Referenzierung anderer Tabellen</td></tr>
+    <tr><td>CSRF</td><td>Cross-Site Request Forgery – Angriff durch gefälschte Anfragen, verhindert durch Token-Validierung</td></tr>
+    <tr><td>JSDoc</td><td>Annotationsformat für JavaScript-Typdokumentation, hier mit @ts-check zur statischen Prüfung</td></tr>
   </tbody>
 </table>
 
@@ -1021,49 +1105,73 @@ mermaid.initialize({
   },
 });
 const erdSrc = `erDiagram
-  users ||--o{ orders : "gibt auf"
+  kategorien ||--o{ artikel : "enthält"
+  artikel ||--o{ artikel_konzentrationen : "hat"
+  artikel_konzentrationen ||--o{ artikel_varianten : "hat"
+  users ||--o{ bestellungen : "gibt auf"
   users ||--o{ wishlist : "hat"
-  orders ||--|{ order_items : "enthält"
-  products ||--o{ order_items : "enthalten in"
-  products ||--o{ wishlist : "gespeichert in"
+  bestellungen ||--|{ bestellung_artikel : "enthält"
+  artikel_varianten ||--o{ bestellung_artikel : "enthalten in"
+  artikel ||--o{ wishlist : "gespeichert in"
 
-  users {
-    INTEGER id PK
-    TEXT username
-    TEXT email
-    TEXT password_hash
-    TEXT role
-    DATETIME created_at
-  }
-  products {
+  kategorien {
     INTEGER id PK
     TEXT name
-    TEXT brand
-    TEXT concentration
-    INTEGER volume_ml
-    REAL price
-    INTEGER stock
-    TEXT image_url
+    TEXT slug
   }
-  orders {
+  artikel {
+    INTEGER id PK
+    INTEGER kategorie_id FK
+    TEXT name
+    TEXT marke
+    TEXT duftfamilie
+    TEXT geschlecht
+  }
+  artikel_konzentrationen {
+    INTEGER id PK
+    INTEGER artikel_id FK
+    TEXT konzentration
+    TEXT beschreibung
+    TEXT kopfnoten
+    TEXT herznoten
+    TEXT basisnoten
+    TEXT bild_url
+  }
+  artikel_varianten {
+    INTEGER id PK
+    INTEGER konzentration_id FK
+    TEXT ml
+    REAL preis
+    INTEGER bestand
+  }
+  users {
+    INTEGER id PK
+    TEXT name
+    TEXT email
+    TEXT passwort
+    TEXT rolle
+    DATETIME erstellt_am
+  }
+  bestellungen {
     INTEGER id PK
     INTEGER user_id FK
-    REAL total
-    DATETIME created_at
+    TEXT datum
+    REAL gesamt
   }
-  order_items {
+  bestellung_artikel {
     INTEGER id PK
-    INTEGER order_id FK
-    INTEGER product_id FK
-    INTEGER quantity
-    TEXT concentration
-    INTEGER volume_ml
-    REAL price
+    INTEGER bestellung_id FK
+    INTEGER variante_id FK
+    TEXT artikel_name
+    TEXT konzentration
+    TEXT ml
+    REAL preis
+    INTEGER menge
   }
   wishlist {
     INTEGER id PK
     INTEGER user_id FK
-    INTEGER product_id FK
+    INTEGER artikel_id FK
   }
 `;
 try {
