@@ -7,7 +7,7 @@ let adminArtikelDetail = null;
 
 async function oeffneAdmin() {
     document.getElementById('admin-panel').classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
+    lockScroll();
     adminZeigeListenView();
     await Promise.all([
         ladeAdminArtikel(),
@@ -19,7 +19,7 @@ async function oeffneAdmin() {
 
 function schliesseAdmin() {
     document.getElementById('admin-panel').classList.add('hidden');
-    document.body.style.overflow = '';
+    unlockScroll();
     adminArtikelDetail = null;
 }
 

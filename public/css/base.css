@@ -50,7 +50,7 @@
 
 /* ── RESET ───────────────────────────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-html { scroll-behavior: smooth; overflow-x: hidden; }
+html { scroll-behavior: smooth; overflow-x: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
     font-family:            var(--font);
     background:             var(--white);
@@ -65,6 +65,15 @@ body {
 a { text-decoration: none; color: inherit; }
 button, input, select, textarea { font-family: inherit; }
 .hidden { display: none; }
+
+/* ── SCROLL LOCK (iOS-safe) ─────────────────────────────────── */
+body.no-scroll {
+    position: fixed;
+    left: 0;
+    right: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
 
 @media (max-width: 480px) {
     :root {

@@ -15,12 +15,32 @@ let _csrfToken        = null;
 /** @type {string[]} */
 const ML_SIZES        = ['30ml','50ml','75ml','100ml','150ml','200ml'];
 
+// ── SCROLL LOCK (iOS-safe) ─────────────────────────────────────
+let _scrollLockCount = 0;
+function lockScroll() {
+    if (_scrollLockCount++ === 0) {
+        const scrollY = window.scrollY;
+        document.body.classList.add('no-scroll');
+        document.body.style.top = `-${scrollY}px`;
+        document.body.dataset.scrollY = String(scrollY);
+    }
+}
+function unlockScroll() {
+    if (_scrollLockCount > 0) _scrollLockCount--;
+    if (_scrollLockCount === 0) {
+        const scrollY = parseInt(document.body.dataset.scrollY || '0', 10);
+        document.body.classList.remove('no-scroll');
+        document.body.style.top = '';
+        window.scrollTo(0, scrollY);
+    }
+}
+
 // ── PANEL UTILITIES ────────────────────────────────────────────
 function showSheet(innerId, backdropId, transition) {
     const inner = document.getElementById(innerId);
     if (!inner) return;
     if (backdropId) document.getElementById(backdropId)?.classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
+    lockScroll();
     inner.style.transition = 'none';
     inner.style.transform = 'translateY(100%)';
     inner.getBoundingClientRect();
@@ -45,7 +65,7 @@ function hideSheet(innerId, backdropId, opts = {}) {
         }
         inner.style.transition = '';
         inner.style.transform = '';
-        document.body.style.overflow = '';
+        unlockScroll();
         if (opts.onHidden) opts.onHidden();
     }, ms);
 }
@@ -58,7 +78,7 @@ function toggleDrawer(drawerId, backdropId, openCls, closedCls, opts = {}) {
     } else {
         drawer.classList.replace(closedCls, openCls);
         document.getElementById(backdropId)?.classList.remove('hidden');
-        document.body.style.overflow = 'hidden';
+        lockScroll();
         if (opts.onOpen) opts.onOpen();
     }
 }
@@ -76,12 +96,12 @@ function closeDrawer(drawerId, backdropId, openCls, closedCls, animate) {
             if (backdrop) { backdrop.classList.add('hidden'); backdrop.style.transition = ''; backdrop.style.opacity = ''; }
             drawer.style.transition = '';
             drawer.style.transform = '';
-            document.body.style.overflow = '';
+            unlockScroll();
         }, 350);
     } else {
         drawer.classList.replace(openCls, closedCls);
         if (backdrop) backdrop.classList.add('hidden');
-        document.body.style.overflow = '';
+        unlockScroll();
     }
 }
 
