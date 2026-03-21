@@ -657,6 +657,23 @@
     .mag-fig-wide     { margin-left: -1rem; margin-right: -1rem; }
 }
 
+/* ── MOBILE FULL-BLEED KAUFEN BUTTON ─────────────────────────── */
+@media (max-width: 480px) {
+
+    /* generischer kaufen button (anpassen falls andere klasse) */
+    .kaufen-btn,
+    .btn-kaufen,
+    .product-buy-btn,
+    .info-body button {
+        display: block;
+        width: calc(100% + 2.5rem);   /* gleicht parent padding (1.25rem links + rechts) aus */
+        margin-left: -1.25rem;        /* zieht bis ganz links */
+        margin-right: -1.25rem;       /* optional: auch rechts bündig */
+        border-radius: 0;             /* optional: edge-to-edge */
+    }
+
+}
+
 /* ── AUTH DRAWER ─────────────────────────────────────────────── */
 #auth-drawer.auth-closed { transform: translateX(100%); }
 #auth-drawer.auth-open   { transform: translateX(0); }
