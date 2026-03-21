@@ -40,10 +40,13 @@ if (isProd) {
         contentSecurityPolicy: {
             directives: {
                 defaultSrc:  ["'self'"],
-                scriptSrc:   ["'self'", "'unsafe-inline'"],
+                scriptSrc:   ["'self'"],
+                scriptSrcAttr: ["'unsafe-inline'"],
                 styleSrc:    ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
                 fontSrc:     ["'self'", "https://fonts.gstatic.com"],
-                imgSrc:      ["'self'", "data:"],
+                imgSrc:      ["'self'", "data:",
+                              "https://cdn.flaconi.net", "https://cdn.flaconi.de",
+                              "https://cdn.notinoimg.com", "https://media.parfumo.com"],
                 connectSrc:  ["'self'"],
                 mediaSrc:    ["'self'"],
                 objectSrc:   ["'none'"],
