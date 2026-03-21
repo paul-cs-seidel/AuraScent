@@ -21,7 +21,7 @@ function renderAlles() {
     container.appendChild(erstelleBannerSection());
 
     setTimeout(() => {
-        const revealEls = document.querySelectorAll('.kat-sektion, .accordion-section, .wide-highlight-section, .video-section, .spotlight-section, .duo-spotlight-section, .banner-section, .slideshow-section, .feature-carousel-section, .passt-section');
+        const revealEls = document.querySelectorAll('.kat-sektion, .video-section, .banner-section, .slideshow-section, .feature-carousel-section, .passt-section');
         revealEls.forEach(el => {
             el.style.opacity    = '0';
             el.style.transform  = 'translateY(40px)';

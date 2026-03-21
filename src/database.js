@@ -3,20 +3,14 @@ const crypto   = require('crypto');
 const bcrypt   = require('bcryptjs');
 
 const db = new Database('shop.db');
-
-// Fremdschlüssel aktivieren
 db.pragma('foreign_keys = ON');
+db.pragma('journal_mode = WAL');
 
-// ── MIGRATION: Konzentrations-Tabelle erkennen ─────────────────
+// Migration: drop legacy schema if concentration table is missing
 const hasKonzTable = db.prepare("SELECT COUNT(*) as c FROM sqlite_master WHERE type='table' AND name='artikel_konzentrationen'").get();
 if (!hasKonzTable || hasKonzTable.c === 0) {
-    db.exec('DROP TABLE IF EXISTS bestellung_artikel');
-    db.exec('DROP TABLE IF EXISTS bestellungen');
-    db.exec('DROP TABLE IF EXISTS wishlist');
-    db.exec('DROP TABLE IF EXISTS artikel_varianten');
-    db.exec('DROP TABLE IF EXISTS artikel_konzentrationen');
-    db.exec('DROP TABLE IF EXISTS artikel');
-    db.exec('DROP TABLE IF EXISTS kategorien');
+    ['bestellung_artikel','bestellungen','wishlist','artikel_varianten','artikel_konzentrationen','artikel','kategorien']
+        .forEach(t => db.exec(`DROP TABLE IF EXISTS ${t}`));
 }
 
 // ── TABELLEN ───────────────────────────────────────────────────
@@ -101,17 +95,18 @@ db.exec(`CREATE TABLE IF NOT EXISTS wishlist (
     FOREIGN KEY (artikel_id) REFERENCES artikel(id) ON DELETE CASCADE
 )`);
 
-// ── ML-OPTIONEN & KONZENTRATIONEN ──────────────────────────────
-const ML_OPTIONEN = ['30ml', '50ml', '75ml', '100ml', '150ml', '200ml'];
+// Constants
+const ML_OPTIONEN     = ['30ml', '50ml', '75ml', '100ml', '150ml', '200ml'];
 const KONZENTRATIONEN = ['Eau de Cologne', 'Eau de Toilette', 'Eau de Parfum', 'Parfum', 'Elixir'];
 
-// ── PASSWORT HELPERS ───────────────────────────────────────────
+// Password Helpers
 function hashPassword(password) {
     return bcrypt.hashSync(password, 12);
 }
 
 function verifyPassword(password, hash, salt) {
     if (hash.startsWith('$2')) return bcrypt.compareSync(password, hash);
+    // Legacy SHA256 compatibility
     return crypto.createHash('sha256').update(password + salt).digest('hex') === hash;
 }
 

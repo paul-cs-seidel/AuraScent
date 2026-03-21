@@ -1,7 +1,7 @@
 {
-  "name": "AuraScent-shop",
+  "name": "aurascent-shop",
   "version": "1.0.0",
-  "description": "E-Commerce Fashion Shop",
+  "description": "AuraScent – E-Commerce-Shop für Parfüms & Düfte (Node.js/Express/SQLite)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

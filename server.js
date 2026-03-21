@@ -2,14 +2,12 @@ const express   = require('express');
 const session   = require('express-session');
 const FileStore = require('session-file-store')(session);
 
-// DB + Seed beim Start
 require('./src/database');
 const { seed, seedAdmin } = require('./src/seed');
 seed();
 seedAdmin();
 
-// Routes
-const authRoutes = require('./src/routes/authRoutes');
+const authRoutes     = require('./src/routes/authRoutes');
 const categoryRoutes = require('./src/routes/categoriesRoutes');
 const cartRoutes     = require('./src/routes/cartRoutes');
 const orderRoutes    = require('./src/routes/ordersRoutes');
@@ -17,14 +15,14 @@ const userRoutes     = require('./src/routes/userRoutes');
 const adminRoutes    = require('./src/routes/adminRoutes');
 
 const app = express();
+app.use(express.json({ limit: '100kb' }));
 
-app.use(express.json());
-
-// Sicherheits-Header
 app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-XSS-Protection', '0');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     next();
 });
 
@@ -38,15 +36,14 @@ app.use(session({
     cookie:            { maxAge: 86400000, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' }
 }));
 
-// CSRF-Schutz (strikte Origin-Prüfung)
+// CSRF Protection
 app.use('/api', (req, res, next) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
     const origin = req.get('origin');
-    const host = req.get('host');
     if (origin) {
         try {
-            const originHost = new URL(origin).host;
-            if (originHost !== host) return res.status(403).json({ fehler: 'Anfrage abgelehnt' });
+            if (new URL(origin).host !== req.get('host'))
+                return res.status(403).json({ fehler: 'Anfrage abgelehnt' });
         } catch {
             return res.status(403).json({ fehler: 'Anfrage abgelehnt' });
         }
@@ -54,7 +51,6 @@ app.use('/api', (req, res, next) => {
     next();
 });
 
-// ── API ROUTEN ─────────────────────────────────────────────────
 app.use('/api/auth',       authRoutes);
 app.use('/api/kategorien', categoryRoutes);
 app.use('/api/warenkorb',  cartRoutes);
@@ -62,5 +58,11 @@ app.use('/api/bestellen',  orderRoutes);
 app.use('/api/user',       userRoutes);
 app.use('/api/admin',      adminRoutes);
 
+// Global Error Handler
+app.use((err, _req, res, _next) => {
+    console.error('Unhandled error:', err.message);
+    res.status(500).json({ fehler: 'Interner Serverfehler' });
+});
+
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`✅ http://localhost:${PORT}`));
+app.listen(PORT, () => console.log(`Server: http://localhost:${PORT}`));
