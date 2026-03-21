@@ -86,6 +86,10 @@
 <!-- ── AUTH DRAWER ─────────────────────────────────────────────── -->
 <div id="auth-backdrop" class="hidden" onclick="toggleAuthDrawer()" aria-hidden="true"></div>
 <aside id="auth-drawer" class="auth-closed" role="dialog" aria-modal="true" aria-label="Benutzerkonto">
+    <div class="auth-drag-strip" id="auth-drag-handle">
+        <div class="auth-drag-strip-bar"></div>
+    </div>
+    <div class="auth-main">
 
     <!-- LOGIN -->
     <div id="auth-view-login" class="auth-view">
@@ -162,6 +166,7 @@
         </div>
     </div>
 
+    </div><!-- /.auth-main -->
 </aside>
 
 <!-- ── WARENKORB DRAWER ─────────────────────────────────────────── -->
@@ -307,32 +312,23 @@
                 </div>
             </div>
             <div id="grid-filter-bar" class="grid-filter-bar hidden" role="toolbar" aria-label="Filter">
-            <div class="filter-group">
-                <span class="filter-label">Geschlecht</span>
-                <div class="filter-pills" id="filter-geschlecht">
-                    <button class="filter-pill active" data-value="alle" onclick="setFilter('geschlecht','alle',this)">Alle</button>
-                    <button class="filter-pill" data-value="Herren" onclick="setFilter('geschlecht','Herren',this)">Herren</button>
-                    <button class="filter-pill" data-value="Damen" onclick="setFilter('geschlecht','Damen',this)">Damen</button>
-                    <button class="filter-pill" data-value="Unisex" onclick="setFilter('geschlecht','Unisex',this)">Unisex</button>
-                </div>
+                <select class="filter-dropdown" id="filter-geschlecht" onchange="setDropdownFilter('geschlecht', this.value)" oninput="setDropdownFilter('geschlecht', this.value)">
+                    <option value="alle">Geschlecht</option>
+                    <option value="Herren">Herren</option>
+                    <option value="Damen">Damen</option>
+                    <option value="Unisex">Unisex</option>
+                </select>
+                <select class="filter-dropdown" id="filter-duftfamilie" onchange="setDropdownFilter('duftfamilie', this.value)" oninput="setDropdownFilter('duftfamilie', this.value)">
+                    <option value="alle">Duftfamilie</option>
+                </select>
+                <select class="filter-dropdown" id="filter-sort" onchange="setDropdownFilter('sort', this.value)" oninput="setDropdownFilter('sort', this.value)">
+                    <option value="name">Sortierung</option>
+                    <option value="preis-asc">Preis ↑</option>
+                    <option value="preis-desc">Preis ↓</option>
+                    <option value="marke">Marke</option>
+                </select>
+                <span class="filter-count" id="filter-count"></span>
             </div>
-            <div class="filter-group">
-                <span class="filter-label">Duftfamilie</span>
-                <div class="filter-pills" id="filter-duftfamilie">
-                    <button class="filter-pill active" data-value="alle" onclick="setFilter('duftfamilie','alle',this)">Alle</button>
-                </div>
-            </div>
-            <div class="filter-group">
-                <span class="filter-label">Sortierung</span>
-                <div class="filter-pills" id="filter-sort">
-                    <button class="filter-pill active" data-value="name" onclick="setFilter('sort','name',this)">Name</button>
-                    <button class="filter-pill" data-value="preis-asc" onclick="setFilter('sort','preis-asc',this)">Preis ↑</button>
-                    <button class="filter-pill" data-value="preis-desc" onclick="setFilter('sort','preis-desc',this)">Preis ↓</button>
-                    <button class="filter-pill" data-value="marke" onclick="setFilter('sort','marke',this)">Marke</button>
-                </div>
-            </div>
-            <div class="filter-count" id="filter-count"></div>
-        </div>
         <div id="grid-overlay-items" class="grid-full"></div>
         </div>
     </div>

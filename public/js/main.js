@@ -375,28 +375,30 @@ function openProduktModal(artikelId) {
     aktuellesModalArtikelId = artikelId;
     renderPmHero(artikel);
 
-    // On mobile, auto-expand the selection pills so suggestions are visible immediately
-    if (window.innerWidth <= 480) {
-        const collapsed = document.getElementById(`m-merge-collapsed-${artikelId}`);
-        const expanded  = document.getElementById(`m-merge-expanded-${artikelId}`);
-        if (collapsed && expanded) {
-            collapsed.classList.add('hidden');
-            expanded.classList.remove('hidden');
-        }
-    }
+    const isMobile = window.innerWidth <= 650;
 
     if (isOpen) {
         document.getElementById('pm-scroll').scrollTo({ top: 0, behavior: 'smooth' });
         if (modal.classList.contains('pm-full')) {
-            document.getElementById('pm-bar-title').textContent = artikel.name;
+            document.getElementById('pm-bar-title').textContent = isMobile ? 'Ähnliche Düfte' : artikel.name;
             pmPopulateGrid();
         }
     } else {
-        document.getElementById('pm-grid-section').classList.add('hidden');
-        modal.classList.remove('hidden', 'pm-full');
-        modal.classList.add('pm-peek');
+        modal.classList.remove('hidden', 'pm-full', 'pm-peek');
         document.getElementById('pm-backdrop').classList.remove('hidden');
         document.body.style.overflow = 'hidden';
+
+        if (isMobile) {
+            // Mobile: open directly in full mode
+            modal.classList.add('pm-full');
+            document.getElementById('pm-grid-section').classList.remove('hidden');
+            document.getElementById('pm-bar-title').textContent = 'Ähnliche Düfte';
+            pmPopulateGrid();
+        } else {
+            // Desktop: open in peek mode
+            document.getElementById('pm-grid-section').classList.add('hidden');
+            modal.classList.add('pm-peek');
+        }
 
         const inner = document.getElementById('pm-inner');
         inner.style.transition = 'none';
@@ -463,6 +465,9 @@ function renderPmHero(artikel) {
                     `).join('')}
                 </div>
             ` : ''}
+            <div class="pm-hero-preis">ab € ${artikel.preis.toFixed(2)}</div>
+        </div>
+        <div class="pm-hero-preis-row">
             <div class="pm-hero-preis">ab € ${artikel.preis.toFixed(2)}</div>
         </div>
         <div class="pm-hero-buy">
@@ -733,6 +738,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
+// ── AUTH DRAWER DRAG ──────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+    setupHorizontalDrag('auth-drag-handle', 'auth-drawer', 'auth-backdrop', {
+        closeThreshold: 100,
+        onClose: (drawer, backdrop) => {
+            setTimeout(() => {
+                drawer.classList.replace('auth-open', 'auth-closed');
+                if (backdrop) backdrop.classList.add('hidden');
+                drawer.style.transition = '';
+                drawer.style.transform  = '';
+                drawer.style.width      = '';
+                document.body.style.overflow = '';
+            }, 350);
+        }
+    });
+});
+
 // ── MOBILE MENU DRAG ──────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
     setupHorizontalDrag('menu-drag-handle', 'mobile-menu', 'mobile-menu-backdrop', {
@@ -756,11 +778,16 @@ document.addEventListener('DOMContentLoaded', () => {
         onClose: (inner, overlay) => {
             inner.style.transform = 'translateY(100%)';
             setTimeout(() => {
-                closeGrid();
+                if (overlay) {
+                    overlay.classList.add('hidden');
+                    overlay.style.transition = '';
+                    overlay.style.background = '';
+                }
                 inner.style.transition = '';
                 inner.style.transform  = '';
                 inner.style.height     = '';
-                if (overlay) overlay.style.transition = '';
+                document.body.style.overflow = '';
+                document.getElementById('grid-overlay-items').innerHTML = '';
             }, 400);
         }
     });

@@ -157,8 +157,8 @@ function fcProductCard(artikel, eyebrow, bg) {
                 <div class="fc-prod-marke">${escapeHtml(artikel.marke || '')}</div>
                 <p class="fc-prod-desc">${escapeHtml(artikel.beschreibung || '')}</p>
                 <div class="fc-prod-notes">${notesHTML}</div>
+                <div class="fc-prod-konz">${konzHTML}</div>
                 <div class="fc-prod-footer">
-                    <div class="fc-prod-konz">${konzHTML}</div>
                     <div class="fc-prod-preis">ab € ${artikel.preis.toFixed(2)}</div>
                 </div>
             </div>

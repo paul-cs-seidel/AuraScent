@@ -347,21 +347,20 @@ function openGridAll() {
     gridFilter = { geschlecht: 'alle', duftfamilie: 'alle', sort: 'name' };
     document.getElementById('grid-overlay-title').textContent = 'Alle Parfüms';
 
-    document.querySelectorAll('#grid-filter-bar .filter-pill').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('#grid-filter-bar .filter-pill[data-value="alle"]').forEach(p => p.classList.add('active'));
-    document.querySelector('#filter-sort .filter-pill[data-value="name"]').classList.add('active');
+    // Reset dropdowns
+    document.getElementById('filter-geschlecht').value = 'alle';
+    document.getElementById('filter-sort').value = 'name';
 
+    // Populate duftfamilie dropdown dynamically
     const allArticles = alleKategorien.flatMap(k => k.artikel);
     const familien = [...new Set(allArticles.map(a => (a.duftfamilie || '').split(' ')[0]).filter(Boolean))].sort((a,b) => a.localeCompare(b,'de'));
-    const duftContainer = document.getElementById('filter-duftfamilie');
-    duftContainer.innerHTML = '<button class="filter-pill active" data-value="alle" onclick="setFilter(\'duftfamilie\',\'alle\',this)">Alle</button>';
+    const duftSelect = document.getElementById('filter-duftfamilie');
+    duftSelect.innerHTML = '<option value="alle">Duftfamilie</option>';
     familien.forEach(f => {
-        const btn = document.createElement('button');
-        btn.className = 'filter-pill';
-        btn.dataset.value = f;
-        btn.textContent = f;
-        btn.onclick = function() { setFilter('duftfamilie', f, this); };
-        duftContainer.appendChild(btn);
+        const opt = document.createElement('option');
+        opt.value = f;
+        opt.textContent = f;
+        duftSelect.appendChild(opt);
     });
 
     document.getElementById('grid-filter-bar').classList.remove('hidden');
@@ -379,11 +378,8 @@ function openGridAll() {
     applyGridFilter();
 }
 
-function setFilter(type, value, btn) {
+function setDropdownFilter(type, value) {
     gridFilter[type] = value;
-    const group = btn.closest('.filter-pills');
-    group.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
     applyGridFilter();
 }
 

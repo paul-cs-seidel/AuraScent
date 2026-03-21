@@ -105,8 +105,40 @@
     transition: transform 0.35s var(--ease);
     overflow:   hidden;
 }
-#auth-drawer { flex-direction: column; }
+#auth-drawer { flex-direction: row; }
 #cart-drawer { flex-direction: row; }
+
+/* Auth side drag strip (like cart) */
+.auth-drag-strip {
+    flex-shrink:             0;
+    width:                   20px;
+    display:                 flex;
+    align-items:             center;
+    justify-content:         center;
+    cursor:                  grab;
+    user-select:             none;
+    touch-action:            none;
+    background:              rgba(255,255,255,0.72);
+    backdrop-filter:         var(--backdrop-blur);
+    -webkit-backdrop-filter: var(--backdrop-blur);
+    border-right:            1px solid var(--border);
+}
+.auth-drag-strip:active { cursor: grabbing; }
+.auth-drag-strip-bar {
+    width:         5px;
+    height:        40px;
+    border-radius: 3px;
+    background:    rgba(0,0,0,0.18);
+    transition:    background 0.15s;
+}
+.auth-drag-strip:hover .auth-drag-strip-bar { background: rgba(0,0,0,0.3); }
+
+.auth-main {
+    flex:            1;
+    display:         flex;
+    flex-direction:  column;
+    overflow:        hidden;
+}
 
 /* Cart side drag strip */
 .cart-drag-strip {
@@ -251,9 +283,10 @@
 
     /* Hide drag strip on cart/auth drawers on mobile */
     .cart-drag-strip    { display: none; }
+    .auth-drag-strip    { display: none; }
 
     /* Info modal */
-    .info-body          { padding: 1.25rem 1.25rem 2.5rem; }
+    .info-body          { padding: 1.25rem 1.25rem; padding-bottom: calc(2.5rem + env(safe-area-inset-bottom, 0px)); }
     .info-body h3       { font-size: 1.1rem; margin: 1.5rem 0 0.6rem; }
     .info-body p,
     .info-body li       { font-size: 0.85rem; }
@@ -262,17 +295,17 @@
 
     /* Cart */
     #cart-items         { padding: 0.75rem 1.25rem; }
-    #cart-footer        { padding: 1rem 1.25rem 0.75rem; }
-    .checkout-body      { padding: 0.5rem 1.25rem 2rem; }
+    #cart-footer        { padding: 1rem 1.25rem; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+    .checkout-body      { padding: 0.5rem 1.25rem; padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px)); }
     .checkout-handle    { padding: 0.75rem 1.25rem 0.4rem; }
 
     /* Auth */
-    .auth-form-body     { padding: 1.25rem 1.25rem 1.5rem; }
+    .auth-form-body     { padding: 1.25rem 1.25rem; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
     .user-tabs          { padding: 0 1.25rem; }
-    .user-tab-content   { padding: 1rem 1.25rem; }
+    .user-tab-content   { padding: 1rem 1.25rem; padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
 
     /* Admin */
-    .admin-inner        { padding: 0 1rem 3rem; }
+    .admin-inner        { padding: 0 1rem; padding-bottom: calc(3rem + env(safe-area-inset-bottom, 0px)); }
     .admin-header       { padding: 1.25rem 0 1rem; margin-bottom: 1rem; }
     .admin-header h2    { font-size: 1.15rem; }
 
