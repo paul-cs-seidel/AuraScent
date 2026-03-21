@@ -24,6 +24,59 @@
     border: 0;
 }
 
+/* ── iOS VIEWPORT FIX ───────────────────────────────────────── */
+@supports (height: 100dvh) {
+    html, body {
+        height: 100dvh;
+    }
+}
+
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    
+    /* Safe Areas berücksichtigen */
+    padding-top: calc(52px + env(safe-area-inset-top));
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ── FULL HEIGHT MODALS (iOS FIX) ───────────────────────────── */
+.info-modal,
+#auth-drawer,
+#cart-drawer {
+    height: 100vh;
+    height: 100dvh;
+}
+
+/* inner container */
+.info-inner {
+    height: 100%;
+    max-height: 100%;
+}
+
+/* Inhalt darf bis in Safe Areas gehen */
+.info-body {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+/* Header / Modal-Bar Abstand zur Dynamic Island */
+.modal-bar {
+    padding-top: env(safe-area-inset-top);
+}
+
+/* ── FALLBACK: KEIN WEISSER RAND ────────────────────────────── */
+html, body {
+    background: var(--white);
+}
+
+/* Backdrop ebenfalls full */
+.info-backdrop,
+#auth-backdrop,
+#cart-backdrop {
+    height: 100vh;
+    height: 100dvh;
+}
+
 /* ── VARIABLEN ────────────────────────────────────────────────── */
 :root {
     --white:        #FFFFFF;
