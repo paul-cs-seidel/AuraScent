@@ -1,8 +1,7 @@
-// ── UNIFIED MERGE BUY SYSTEM ──────────────────────────────────
-// Shared logic for product cards (prefix='') and slideshow (prefix='s-')
+// ── MODAL MERGE BUY SYSTEM ────────────────────────────────────
 
-function _mergePrefix(ctx) { return ctx === 'slide' ? 's-' : ctx === 'modal' ? 'm-' : ''; }
-function _mergeState(ctx)  { return ctx === 'slide' ? slideKarteState : ctx === 'modal' ? modalKarteState : karteState; }
+function _mergePrefix() { return 'm-'; }
+function _mergeState()  { return modalKarteState; }
 
 function _mergeExpand(ctx, itemId) {
     const p = _mergePrefix(ctx);
@@ -97,8 +96,7 @@ function _mergeWaehleKonz(ctx, itemId, konz) {
     document.getElementById(`${p}pill-konz-label-${itemId}`).textContent = konzKurz(konz);
     document.getElementById(`${p}pill-ml-label-${itemId}`).textContent   = 'ml';
 
-    if (ctx === 'card') updateKarteBild(itemId, konz);
-    if (ctx === 'modal') updateModalBild(itemId, konz);
+    updateModalBild(itemId, konz);
 
     const popup = document.getElementById(`${p}popup-konz-${itemId}`);
     if (popup) popup.querySelectorAll('.merge-groesse-opt')
@@ -121,7 +119,7 @@ function _mergeUpdateMlPopup(ctx, itemId) {
 
     const popup = document.getElementById(`${p}popup-ml-${itemId}`);
     if (!popup) return;
-    const fnName = ctx === 'slide' ? 'slideWaehleMl' : ctx === 'modal' ? 'modalWaehleMl' : 'waehleMl';
+    const fnName = 'modalWaehleMl';
     popup.innerHTML = mlOptionen.map(ml =>
         `<button class="merge-groesse-opt" onclick="${fnName}(${itemId},'${ml}')">${ml}</button>`
     ).join('');
@@ -189,19 +187,13 @@ async function _mergeKaufen(ctx, itemId) {
     if (navBtn) { navBtn.style.transform = 'scale(1.25)'; setTimeout(() => navBtn.style.transform = '', 200); }
 
     state[itemId] = { konzentration: null, ml: null, menge: 1 };
-    const collapseFn = ctx === 'slide' ? slideCollapse : ctx === 'modal' ? modalCollapse : mergeCollapse;
+    const collapseFn = modalCollapse;
     setTimeout(() => collapseFn(itemId), 650);
     await ladeWarenkorb();
 }
 
-// ── CARD MERGE API ─────────────────────────────────────────────
+// ── CARD API ───────────────────────────────────────────────────
 function mergeExpand(itemId)                { openProduktModal(itemId); }
-function mergeCollapse(itemId)              { _mergeCollapse('card', itemId); }
-function toggleMergePopup(typ, itemId)      { _mergeTogglePopup('card', typ, itemId); }
-function waehleKonzentration(itemId, konz)  { _mergeWaehleKonz('card', itemId, konz); }
-function waehleMl(itemId, ml)               { _mergeWaehleMl('card', itemId, ml); }
-function aenderMenge(itemId, delta)         { _mergeAenderMenge('card', itemId, delta); }
-async function mergeKaufen(itemId)          { await _mergeKaufen('card', itemId); }
 
 // ── MODAL MERGE API ────────────────────────────────────────────
 function modalExpand(itemId)                    { _mergeExpand('modal', itemId); }
@@ -217,18 +209,12 @@ function erstelleKarte(item, katSlug) {
     const karte = document.createElement('div');
     karte.className = 'produkt-karte';
 
-    if (!karteState[item.id]) karteState[item.id] = { konzentration: null, ml: null, menge: 1 };
-
     const konzPills = (item.konzentrationen || []).map((k, i) => `
         <span class="konz-pill ${i === 0 ? 'active' : ''}"
               onclick="konzWechsel(event,${item.id},${i})"
               title="${escapeHtml(k)}">
             ${escapeHtml(konzKurz(k))}
         </span>
-    `).join('');
-
-    const mergeKonzOpts = (item.konzentrationen || []).map(k => `
-        <button class="merge-groesse-opt" onclick="waehleKonzentration(${item.id},'${escapeHtml(k)}')">${escapeHtml(konzKurz(k))}</button>
     `).join('');
 
     karte.innerHTML = `
@@ -248,37 +234,7 @@ function erstelleKarte(item, katSlug) {
         <div class="karte-spacer"></div>
         <div class="karte-preis" id="preis-${item.id}">ab € ${item.preis.toFixed(2)}</div>
         <div class="karte-actions">
-            <div class="merge-wrap" id="merge-${item.id}">
-                <div class="merge-collapsed" id="merge-collapsed-${item.id}">
-                    <button class="merge-kaufen-btn" onclick="mergeExpand(${item.id})">Kaufen</button>
-                </div>
-                <div class="merge-expanded hidden" id="merge-expanded-${item.id}">
-                    <div class="merge-pills">
-                        <div class="merge-pill-wrap" id="pill-konz-${item.id}">
-                            <button class="merge-pill" onclick="toggleMergePopup('konz',${item.id})">
-                                <span class="merge-pill-label" id="pill-konz-label-${item.id}">Konz.</span>
-                            </button>
-                            <div class="merge-popup hidden" id="popup-konz-${item.id}">${mergeKonzOpts}</div>
-                        </div>
-                        <div class="merge-pill-wrap" id="pill-ml-${item.id}">
-                            <button class="merge-pill" onclick="toggleMergePopup('ml',${item.id})">
-                                <span class="merge-pill-label" id="pill-ml-label-${item.id}">ml</span>
-                            </button>
-                            <div class="merge-popup hidden" id="popup-ml-${item.id}"></div>
-                        </div>
-                        <div class="merge-pill-wrap" id="pill-menge-${item.id}">
-                            <div class="merge-pill merge-pill-menge">
-                                <button class="menge-minus" onclick="aenderMenge(${item.id},-1)">−</button>
-                                <span class="merge-pill-label" id="pill-menge-label-${item.id}">1</span>
-                                <button class="menge-plus" onclick="aenderMenge(${item.id},+1)">+</button>
-                            </div>
-                        </div>
-                        <button class="merge-cart-btn merge-cart-btn-disabled" id="merge-cart-btn-${item.id}"
-                                onclick="mergeKaufen(${item.id})">${ICON_CART}</button>
-                    </div>
-                    <button class="merge-close-btn" onclick="mergeCollapse(${item.id})">✕</button>
-                </div>
-            </div>
+            <button class="merge-kaufen-btn" onclick="mergeExpand(${item.id})">Kaufen</button>
             <button class="herz-btn ${wishlistIds.has(item.id) ? 'herz-aktiv' : ''}"
                 data-id="${item.id}"
                 onclick="wishlistToggle(event,${item.id})"
@@ -328,11 +284,6 @@ function konzWechsel(e, itemId, index) {
     const minP  = Math.min(...konzV.map(v => v.preis));
     const preisEl = document.getElementById(`preis-${itemId}`);
     if (preisEl) preisEl.textContent = `ab € ${minP.toFixed(2)}`;
-
-    if (karteState[itemId]) {
-        karteState[itemId].konzentration = sel;
-        karteState[itemId].ml = null;
-    }
 
     updateKarteBild(itemId, sel);
 }

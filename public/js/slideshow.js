@@ -46,7 +46,7 @@ const slideshowData = [
 let slideshowIndex     = 0;
 let slideshowTimer     = null;
 let slideshowPlaying   = true;
-let slideshowWasPlaying = false;
+
 
 // ── SLIDE BUY HTML ─────────────────────────────────────────────
 function slideBuyHTML(artikel) {
@@ -59,21 +59,7 @@ function slideBuyHTML(artikel) {
     `;
 }
 
-// ── SLIDE MERGE WRAPPERS (delegate to unified merge) ───────────
-function slideExpand(itemId) {
-    openProduktModal(itemId);
-}
 
-function slideCollapse(itemId) {
-    _mergeCollapse('slide', itemId);
-    if (slideshowWasPlaying) resumeSlideshow();
-}
-
-function slideTogglePopup(typ, itemId)           { _mergeTogglePopup('slide', typ, itemId); }
-function slideWaehleKonzentration(itemId, konz)  { _mergeWaehleKonz('slide', itemId, konz); }
-function slideWaehleMl(itemId, ml)               { _mergeWaehleMl('slide', itemId, ml); }
-function slideAenderMenge(itemId, delta)          { _mergeAenderMenge('slide', itemId, delta); }
-async function slideMergeKaufen(itemId)          { await _mergeKaufen('slide', itemId); }
 
 // ── INIT & NAVIGATION ─────────────────────────────────────────
 function initSlideshow() {
@@ -83,9 +69,6 @@ function initSlideshow() {
 
     track.innerHTML = slideshowData.map((s, i) => {
         const artikel = findeSlideshowArtikel(s.name, s.marke);
-        if (artikel && !slideKarteState[artikel.id]) {
-            slideKarteState[artikel.id] = { konzentration: null, ml: null, menge: 1 };
-        }
         const buyHTML = artikel ? slideBuyHTML(artikel) : '';
 
         return `

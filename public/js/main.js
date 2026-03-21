@@ -2,8 +2,6 @@
 let alleKategorien    = [];
 let currentUser       = null;
 let wishlistIds       = new Set();
-const karteState      = {};
-const slideKarteState = {};
 const modalKarteState = {};
 
 // ── HELPERS ────────────────────────────────────────────────────

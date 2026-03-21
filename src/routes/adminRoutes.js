@@ -1,5 +1,5 @@
 const { Router } = require('express');
-const { db, ML_OPTIONEN, KONZENTRATIONEN } = require('../database');
+const { db } = require('../database');
 const { istAdmin } = require('../middleware/authMiddleware');
 
 const router = Router();

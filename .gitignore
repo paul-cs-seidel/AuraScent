@@ -1,5 +1,9 @@
 node_modules/
 sessions/
 shop.db
+shop.db-wal
+shop.db-shm
+shop.db.bak
 .env
 .DS_Store
+_temp_cleanup/

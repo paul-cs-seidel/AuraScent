@@ -285,17 +285,7 @@
     object-fit:     cover;
     pointer-events: none;
 }
-.fc-card-video-overlay {
-    position:        absolute;
-    inset:           0;
-    display:         flex;
-    align-items:     center;
-    justify-content: center;
-    background:      rgba(0,0,0,0.15);
-    pointer-events:  none;
-    transition:      opacity 0.3s ease;
-}
-.fc-card:hover .fc-card-video-overlay { opacity: 0.6; }
+
 
 
 /* Product Text Card */
