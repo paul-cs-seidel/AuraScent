@@ -1,7 +1,11 @@
+// @ts-check
+/// <reference path="frontend.d.ts" />
+
 // ── INFO-SEITEN & MAGAZINE-ARTIKEL ────────────────────────────
 // Ausgelagert aus main.js – enthält alle statischen Inhalte
 // für das Info-Modal (AGB, Datenschutz, Magazine etc.)
 
+/** @type {Record<string, InfoSeite>} */
 const infoSeiten = {
     agb: {
         titel: 'AGB',

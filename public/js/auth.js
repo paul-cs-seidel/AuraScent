@@ -1,3 +1,6 @@
+// @ts-check
+/// <reference path="frontend.d.ts" />
+
 // ── USER LADEN ────────────────────────────────────────────────
 async function ladeCurrentUser() {
     try {
@@ -23,38 +26,22 @@ function aktualisiereUserUI() {
 
 // ── AUTH DRAWER ───────────────────────────────────────────────
 function toggleAuthDrawer() {
-    const drawer   = document.getElementById('auth-drawer');
-    const backdrop = document.getElementById('auth-backdrop');
-    const isOpen   = drawer.classList.contains('auth-open');
-
-    if (isOpen) {
-        drawer.classList.replace('auth-open', 'auth-closed');
-        backdrop.classList.add('hidden');
-        document.body.style.overflow = '';
-    } else {
-        drawer.classList.replace('auth-closed', 'auth-open');
-        backdrop.classList.remove('hidden');
-        document.body.style.overflow = 'hidden';
-        currentUser ? zeigeUserView() : zeigeLogin();
-    }
+    toggleDrawer('auth-drawer', 'auth-backdrop', 'auth-open', 'auth-closed', {
+        onOpen: () => currentUser ? zeigeUserView() : zeigeLogin()
+    });
 }
 
-function zeigeLogin() {
-    document.getElementById('auth-view-login').classList.remove('hidden');
-    document.getElementById('auth-view-register').classList.add('hidden');
-    document.getElementById('auth-view-user').classList.add('hidden');
+function _zeigeAuthView(activeId) {
+    ['auth-view-login', 'auth-view-register', 'auth-view-user'].forEach(id =>
+        document.getElementById(id).classList.toggle('hidden', id !== activeId)
+    );
 }
 
-function zeigeRegister() {
-    document.getElementById('auth-view-login').classList.add('hidden');
-    document.getElementById('auth-view-register').classList.remove('hidden');
-    document.getElementById('auth-view-user').classList.add('hidden');
-}
+function zeigeLogin() { _zeigeAuthView('auth-view-login'); }
+function zeigeRegister() { _zeigeAuthView('auth-view-register'); }
 
 async function zeigeUserView() {
-    document.getElementById('auth-view-login').classList.add('hidden');
-    document.getElementById('auth-view-register').classList.add('hidden');
-    document.getElementById('auth-view-user').classList.remove('hidden');
+    _zeigeAuthView('auth-view-user');
     document.getElementById('user-greeting').textContent = `Hallo, ${currentUser.name.split(' ')[0]}!`;
     if (currentUser.rolle === 'admin')
         document.getElementById('tab-admin-btn').style.display = 'block';
@@ -63,32 +50,50 @@ async function zeigeUserView() {
 }
 
 // ── LOGIN / REGISTER / LOGOUT ─────────────────────────────────
-async function login() {
-    const email    = document.getElementById('login-email').value.trim();
-    const passwort = document.getElementById('login-passwort').value;
-    const fehler   = document.getElementById('login-fehler');
-
+/**
+ * @param {string} endpoint
+ * @param {Object} body
+ * @param {string} fehlerId
+ * @returns {Promise<AuthResponse|null>}
+ */
+async function _authRequest(endpoint, body, fehlerId) {
+    const fehler = document.getElementById(fehlerId);
     let res;
     try {
-        res = await apiFetch('/api/auth/login', {
+        res = await apiFetch(endpoint, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, passwort })
+            body: JSON.stringify(body)
         });
     } catch (e) {
         fehler.textContent = 'Verbindungsfehler. Bitte erneut versuchen.';
         fehler.classList.remove('hidden');
-        return;
+        return null;
     }
-
     if (!res.erfolg) {
         fehler.textContent = res.meldung;
         fehler.classList.remove('hidden');
-        return;
+        return null;
     }
     fehler.classList.add('hidden');
+    return res;
+}
+
+async function login() {
+    const email    = document.getElementById('login-email').value.trim();
+    const passwort = document.getElementById('login-passwort').value;
+    if (!email || !passwort) {
+        const f = document.getElementById('login-fehler');
+        f.textContent = 'Bitte E-Mail und Passwort eingeben.';
+        f.classList.remove('hidden');
+        return;
+    }
+
+    const res = await _authRequest('/api/auth/login', { email, passwort }, 'login-fehler');
+    if (!res) return;
+
     currentUser = res.user;
     aktualisiereUserUI();
-    await fetchCsrfToken(); // Neues Token nach Session-Regeneration
+    await fetchCsrfToken();
     await ladeWishlist();
     zeigeUserView();
 }
@@ -97,29 +102,19 @@ async function register() {
     const name     = document.getElementById('reg-name').value.trim();
     const email    = document.getElementById('reg-email').value.trim();
     const passwort = document.getElementById('reg-passwort').value;
-    const fehler   = document.getElementById('reg-fehler');
-
-    let res;
-    try {
-        res = await apiFetch('/api/auth/register', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, email, passwort })
-        });
-    } catch (e) {
-        fehler.textContent = 'Verbindungsfehler. Bitte erneut versuchen.';
-        fehler.classList.remove('hidden');
+    if (!name || !email || !passwort) {
+        const f = document.getElementById('reg-fehler');
+        f.textContent = 'Bitte alle Felder ausfüllen.';
+        f.classList.remove('hidden');
         return;
     }
 
-    if (!res.erfolg) {
-        fehler.textContent = res.meldung;
-        fehler.classList.remove('hidden');
-        return;
-    }
-    fehler.classList.add('hidden');
+    const res = await _authRequest('/api/auth/register', { name, email, passwort }, 'reg-fehler');
+    if (!res) return;
+
     currentUser = res.user;
     aktualisiereUserUI();
-    await fetchCsrfToken(); // Neues Token nach Session-Regeneration
+    await fetchCsrfToken();
     zeigeUserView();
 }
 
@@ -143,6 +138,7 @@ function wechsleTab(btn, tabId) {
 }
 
 // ── WISHLIST ─────────────────────────────────────────────────
+/** @param {boolean} aktiv @returns {string} */
 function herzSVG(aktiv) {
     const fill   = aktiv ? '#FF3B30' : 'none';
     const stroke = aktiv ? '#FF3B30' : 'currentColor';
@@ -161,6 +157,10 @@ async function ladeWishlist() {
     } catch (e) { console.error('Wishlist laden fehlgeschlagen:', e); }
 }
 
+/**
+ * @param {Event} event
+ * @param {number} artikelId
+ */
 async function wishlistToggle(event, artikelId) {
     event.stopPropagation();
     if (!currentUser) { toggleAuthDrawer(); return; }
@@ -178,7 +178,7 @@ async function wishlistToggle(event, artikelId) {
 
 function aktualisiereHerzen() {
     document.querySelectorAll('.herz-btn').forEach(btn => {
-        const id    = parseInt(btn.dataset.id);
+        const id    = parseInt(btn.dataset.id, 10);
         const aktiv = wishlistIds.has(id);
         btn.classList.toggle('herz-aktiv', aktiv);
         btn.innerHTML = herzSVG(aktiv);
@@ -213,12 +213,9 @@ async function ladeWishlistView() {
     });
 }
 
+/** @param {number} artikelId */
 function springeZuArtikel(artikelId) {
-    const drawer   = document.getElementById('auth-drawer');
-    const backdrop = document.getElementById('auth-backdrop');
-    drawer.classList.replace('auth-open', 'auth-closed');
-    backdrop.classList.add('hidden');
-    document.body.style.overflow = '';
+    closeDrawer('auth-drawer', 'auth-backdrop', 'auth-open', 'auth-closed');
 
     const bild = document.getElementById(`bild-wrap-${artikelId}`);
     if (bild) {

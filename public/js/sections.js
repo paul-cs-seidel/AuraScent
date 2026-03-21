@@ -1,3 +1,6 @@
+// @ts-check
+/// <reference path="frontend.d.ts" />
+
 // ── ALLES RENDERN ─────────────────────────────────────────────
 function renderAlles() {
     const container = document.getElementById('kategorien-container');
@@ -49,6 +52,7 @@ function renderAlles() {
 }
 
 // ── KATEGORIE SEKTION ─────────────────────────────────────────
+/** @param {Kategorie} kat @returns {HTMLElement} */
 function erstelleKatSektion(kat) {
     const sektion = document.createElement('section');
     sektion.className = 'kat-sektion';
@@ -98,6 +102,7 @@ function erstelleKatSektion(kat) {
 }
 
 // ── VIDEO SECTION ─────────────────────────────────────────────
+/** @param {{eyebrow?: string, title?: string, text?: string, bg?: string, videoSrc?: string}} opts @returns {HTMLElement} */
 function erstelleVideoSection(opts) {
     const section     = document.createElement('div');
     section.className = 'video-section';
@@ -135,6 +140,12 @@ function erstelleVideoSection(opts) {
 }
 
 // ── FEATURE CARDS CAROUSEL ────────────────────────────────────
+/**
+ * @param {Artikel} artikel
+ * @param {string} eyebrow
+ * @param {string} [bg]
+ * @returns {FeatureCard}
+ */
 function fcProductCard(artikel, eyebrow, bg) {
     const noteRows = [];
     if (artikel.kopfnoten) noteRows.push({ label: 'Kopfnote', value: artikel.kopfnoten });
@@ -166,10 +177,12 @@ function fcProductCard(artikel, eyebrow, bg) {
     };
 }
 
+/** @returns {HTMLElement} */
 function erstelleFeatureCarousel() {
     const section = document.createElement('section');
     section.className = 'feature-carousel-section';
 
+    /** @type {FeatureCard[]} */
     const cards = [];
 
     const dmArtikel = alleKategorien[0]?.artikel[3];
@@ -365,30 +378,29 @@ function erstellePasstPerfekt() {
         </div>
     `;
 
-    setTimeout(() => {
-        const allItems = section.querySelectorAll('.passt-item');
-        const rightPanel = section.querySelector('.passt-right');
-        const rightImg   = rightPanel?.querySelector('img');
+    // Attach accordion listeners directly (section is in-memory, no setTimeout needed)
+    const allItems = section.querySelectorAll('.passt-item');
+    const rightPanel = section.querySelector('.passt-right');
+    const rightImg   = rightPanel?.querySelector('img');
 
-        allItems.forEach((el) => {
-            el.querySelector('.passt-item-header').addEventListener('click', () => {
-                if (el.classList.contains('offen')) return;
-                allItems.forEach(x => x.classList.remove('offen'));
-                el.classList.add('offen');
-                const idx = parseInt(el.dataset.passtIdx, 10);
-                const item = items[idx];
-                if (rightPanel && item?.artikel) {
-                    if (rightImg) {
-                        rightImg.style.opacity = '0';
-                        setTimeout(() => {
-                            rightImg.src = item.artikel.bild_url || '';
-                            rightImg.style.opacity = '1';
-                        }, 200);
-                    }
+    allItems.forEach((el) => {
+        el.querySelector('.passt-item-header').addEventListener('click', () => {
+            if (el.classList.contains('offen')) return;
+            allItems.forEach(x => x.classList.remove('offen'));
+            el.classList.add('offen');
+            const idx = parseInt(el.dataset.passtIdx, 10);
+            const item = items[idx];
+            if (rightPanel && item?.artikel) {
+                if (rightImg) {
+                    rightImg.style.opacity = '0';
+                    setTimeout(() => {
+                        rightImg.src = item.artikel.bild_url || '';
+                        rightImg.style.opacity = '1';
+                    }, 200);
                 }
-            });
+            }
         });
-    }, 50);
+    });
 
     return section;
 }

@@ -1,4 +1,8 @@
+// @ts-check
+/// <reference path="frontend.d.ts" />
+
 // ── SLIDESHOW DATA ─────────────────────────────────────────────
+/** @type {SlideshowSlide[]} */
 const slideshowData = [
     {
         name: 'Burberry Hero',
@@ -49,6 +53,7 @@ let slideshowPlaying   = true;
 
 
 // ── SLIDE BUY HTML ─────────────────────────────────────────────
+/** @param {Artikel} artikel @returns {string} */
 function slideBuyHTML(artikel) {
     const id = artikel.id;
     return `
@@ -110,6 +115,7 @@ function initSlideshow() {
     updatePlayIcon();
 }
 
+/** @param {number} i */
 function goToSlide(i) {
     const track  = document.getElementById('slideshow-track');
     const slides = track.querySelectorAll('.slide');
@@ -121,7 +127,7 @@ function goToSlide(i) {
     slides.forEach(s => {
         const wasLeft  = s.classList.contains('slide-prev');
         const wasRight = s.classList.contains('slide-next') || s.classList.contains('slide-far');
-        const idx      = parseInt(s.dataset.slide);
+        const idx      = parseInt(s.dataset.slide, 10);
         const willBePrev   = idx === ((i - 1 + total) % total);
         const willBeActive = idx === i;
         const willBeRight  = !willBeActive && !willBePrev;
@@ -152,6 +158,7 @@ function goToSlide(i) {
 
 const SLIDE_DURATION = 7000; // ms per slide
 
+/** @param {number} target */
 function dotClickSlide(target) {
     if (target === slideshowIndex) return;
 
@@ -161,7 +168,7 @@ function dotClickSlide(target) {
 
     // Teleport the target slide to 'next' position instantly, then animate it in
     slides.forEach(s => {
-        const idx = parseInt(s.dataset.slide);
+        const idx = parseInt(s.dataset.slide, 10);
         if (idx !== slideshowIndex && idx !== target) {
             s.style.transition = 'none';
         }

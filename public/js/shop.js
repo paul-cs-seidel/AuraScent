@@ -1,8 +1,17 @@
+// @ts-check
+/// <reference path="frontend.d.ts" />
+
 // ── MODAL MERGE BUY SYSTEM ────────────────────────────────────
 
-function _mergePrefix() { return 'm-'; }
-function _mergeState()  { return modalKarteState; }
+/** @param {string} [_ctx] @returns {string} */
+function _mergePrefix(_ctx) { return 'm-'; }
+/** @param {string} [_ctx] @returns {Record<number, MergeState>} */
+function _mergeState(_ctx)  { return modalKarteState; }
 
+/**
+ * @param {string} ctx
+ * @param {number} itemId
+ */
 function _mergeExpand(ctx, itemId) {
     const p = _mergePrefix(ctx);
     const state = _mergeState(ctx);
@@ -40,6 +49,10 @@ function _mergeExpand(ctx, itemId) {
     }, 150);
 }
 
+/**
+ * @param {string} ctx
+ * @param {number} itemId
+ */
 function _mergeCollapse(ctx, itemId) {
     const p = _mergePrefix(ctx);
     const collapsed = document.getElementById(`${p}merge-collapsed-${itemId}`);
@@ -72,6 +85,11 @@ function _mergeCollapse(ctx, itemId) {
     }, 150);
 }
 
+/**
+ * @param {string} ctx
+ * @param {string} typ
+ * @param {number} itemId
+ */
 function _mergeTogglePopup(ctx, typ, itemId) {
     const p = _mergePrefix(ctx);
     const popup = document.getElementById(`${p}popup-${typ}-${itemId}`);
@@ -88,6 +106,11 @@ function _mergeClosePopups(ctx, itemId) {
     });
 }
 
+/**
+ * @param {string} ctx
+ * @param {number} itemId
+ * @param {string} konz
+ */
 function _mergeWaehleKonz(ctx, itemId, konz) {
     const p = _mergePrefix(ctx);
     const state = _mergeState(ctx);
@@ -119,12 +142,19 @@ function _mergeUpdateMlPopup(ctx, itemId) {
 
     const popup = document.getElementById(`${p}popup-ml-${itemId}`);
     if (!popup) return;
-    const fnName = 'modalWaehleMl';
     popup.innerHTML = mlOptionen.map(ml =>
-        `<button class="merge-groesse-opt" onclick="${fnName}(${itemId},'${ml}')">${ml}</button>`
+        `<button class="merge-groesse-opt" data-ml="${ml}">${ml}</button>`
     ).join('');
+    popup.querySelectorAll('.merge-groesse-opt').forEach(btn => {
+        btn.addEventListener('click', () => _mergeWaehleMl(ctx, itemId, btn.dataset.ml));
+    });
 }
 
+/**
+ * @param {string} ctx
+ * @param {number} itemId
+ * @param {string} ml
+ */
 function _mergeWaehleMl(ctx, itemId, ml) {
     const p = _mergePrefix(ctx);
     const state = _mergeState(ctx);
@@ -137,11 +167,16 @@ function _mergeWaehleMl(ctx, itemId, ml) {
     _mergeUpdateCartBtn(ctx, itemId);
 }
 
+/**
+ * @param {string} ctx
+ * @param {number} itemId
+ * @param {number} delta
+ */
 function _mergeAenderMenge(ctx, itemId, delta) {
     const p = _mergePrefix(ctx);
     const state = _mergeState(ctx);
     state[itemId].menge = Math.max(1, Math.min(10, (state[itemId].menge || 1) + delta));
-    document.getElementById(`${p}pill-menge-label-${itemId}`).textContent = state[itemId].menge;
+    document.getElementById(`${p}pill-menge-label-${itemId}`).textContent = String(state[itemId].menge);
 }
 
 function _mergeUpdateCartBtn(ctx, itemId) {
@@ -154,6 +189,10 @@ function _mergeUpdateCartBtn(ctx, itemId) {
     btn.classList.toggle('merge-cart-btn-disabled', !bereit);
 }
 
+/**
+ * @param {string} ctx
+ * @param {number} itemId
+ */
 async function _mergeKaufen(ctx, itemId) {
     const p = _mergePrefix(ctx);
     const state = _mergeState(ctx);
@@ -205,6 +244,11 @@ function modalAenderMenge(itemId, delta)        { _mergeAenderMenge('modal', ite
 async function modalKaufen(itemId)              { await _mergeKaufen('modal', itemId); }
 
 // ── PRODUKT KARTE ─────────────────────────────────────────────
+/**
+ * @param {Artikel} item
+ * @param {string} katSlug
+ * @returns {HTMLDivElement}
+ */
 function erstelleKarte(item, katSlug) {
     const karte = document.createElement('div');
     karte.className = 'produkt-karte';
@@ -364,16 +408,8 @@ function openGridAll() {
     });
 
     document.getElementById('grid-filter-bar').classList.remove('hidden');
-    const overlay = document.getElementById('grid-overlay');
-    overlay.classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
-
-    const inner = document.getElementById('grid-overlay-inner');
-    inner.style.transition = 'none';
-    inner.style.transform  = 'translateY(100%)';
-    inner.getBoundingClientRect();
-    inner.style.transition = 'transform 0.5s cubic-bezier(.22,1,.36,1)';
-    inner.style.transform  = 'translateY(0)';
+    document.getElementById('grid-overlay').classList.remove('hidden');
+    showSheet('grid-overlay-inner', null);
 
     applyGridFilter();
 }
@@ -418,15 +454,10 @@ function applyGridFilter() {
 }
 
 function closeGrid() {
-    const overlay = document.getElementById('grid-overlay');
-    const inner   = document.getElementById('grid-overlay-inner');
-    inner.style.transition = 'transform 0.3s var(--ease)';
-    inner.style.transform  = 'translateY(100%)';
-    setTimeout(() => {
-        overlay.classList.add('hidden');
-        inner.style.transition = '';
-        inner.style.transform  = '';
-        document.body.style.overflow = '';
-        document.getElementById('grid-overlay-items').innerHTML = '';
-    }, 300);
+    hideSheet('grid-overlay-inner', null, {
+        onHidden: () => {
+            document.getElementById('grid-overlay').classList.add('hidden');
+            document.getElementById('grid-overlay-items').innerHTML = '';
+        }
+    });
 }

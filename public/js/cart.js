@@ -1,10 +1,13 @@
+// @ts-check
+/// <reference path="frontend.d.ts" />
+
+/** @type {string} */
 let checkoutOriginalHTML = '';
-const ML_ORDER = ['30ml','50ml','75ml','100ml','150ml','200ml'];
 
 // ── WARENKORB LADEN ───────────────────────────────────────────
 async function ladeWarenkorb() {
     try {
-        const wk = await fetch('/api/warenkorb').then(r => r.json());
+        const wk = await apiFetch('/api/warenkorb');
         renderWarenkorb(wk);
     } catch (e) {
         console.error('Warenkorb laden fehlgeschlagen:', e);
@@ -12,6 +15,7 @@ async function ladeWarenkorb() {
 }
 
 // ── WARENKORB RENDERN ─────────────────────────────────────────
+/** @param {WarenkorbItem[]} wk */
 function renderWarenkorb(wk) {
     const items         = document.getElementById('cart-items');
     const footer        = document.getElementById('cart-footer');
@@ -22,7 +26,7 @@ function renderWarenkorb(wk) {
     const anzahl = wk.reduce((s, i) => s + i.menge, 0);
     const total  = wk.reduce((s, i) => s + i.preis * i.menge, 0);
 
-    count.textContent = anzahl;
+    count.textContent = String(anzahl);
     anzahl > 0 ? count.classList.remove('hidden') : count.classList.add('hidden');
 
     items.innerHTML = '';
@@ -42,11 +46,11 @@ function renderWarenkorb(wk) {
     wk.forEach(item => {
         const div = document.createElement('div');
         div.className       = 'cart-item';
-        div.dataset.variante = item.id;
+        div.dataset.variante = String(item.id);
 
         const sortiert = (item.geschwister || []).slice().sort((a, b) => {
-            const ia = ML_ORDER.indexOf(a.ml);
-            const ib = ML_ORDER.indexOf(b.ml);
+            const ia = ML_SIZES.indexOf(a.ml);
+            const ib = ML_SIZES.indexOf(b.ml);
             return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
         });
 
@@ -83,39 +87,19 @@ function renderWarenkorb(wk) {
 
 // ── DRAWER TOGGLE ─────────────────────────────────────────────
 function toggleCart() {
-    const drawer   = document.getElementById('cart-drawer');
-    const backdrop = document.getElementById('cart-backdrop');
-    const isOpen   = drawer.classList.contains('cart-open');
-
-    if (isOpen) {
-        // Animate out
-        drawer.style.transition = 'transform 0.35s var(--ease)';
-        drawer.style.transform  = 'translateX(100%)';
-        backdrop.style.transition = 'opacity 0.3s ease';
-        backdrop.style.opacity    = '0';
-        setTimeout(() => {
-            drawer.classList.replace('cart-open', 'cart-closed');
-            backdrop.classList.add('hidden');
-            drawer.style.transition = '';
-            drawer.style.transform  = '';
-            backdrop.style.transition = '';
-            backdrop.style.opacity    = '';
-            document.body.style.overflow = '';
-        }, 350);
-    } else {
-        drawer.classList.replace('cart-closed', 'cart-open');
-        backdrop.classList.remove('hidden');
-        document.body.style.overflow = 'hidden';
-        ladeWarenkorb();
-    }
+    toggleDrawer('cart-drawer', 'cart-backdrop', 'cart-open', 'cart-closed', {
+        animate: true,
+        onOpen: () => ladeWarenkorb()
+    });
 }
 
 // ── ARTIKEL ENTFERNEN (mit Animation) ─────────────────────────
-function entfernenAnimiert(varianteId) {
+/** @param {number} varianteId */
+async function entfernenAnimiert(varianteId) {
     const items = document.getElementById('cart-items');
 
     items.querySelectorAll('.cart-item').forEach(zeile => {
-        if (parseInt(zeile.dataset.variante) === varianteId) {
+        if (parseInt(zeile.dataset.variante, 10) === varianteId) {
             zeile.style.transition = 'opacity 0.15s ease, transform 0.15s ease';
             zeile.style.opacity    = '0';
             zeile.style.transform  = 'translateX(20px)';
@@ -123,47 +107,59 @@ function entfernenAnimiert(varianteId) {
         }
     });
 
-    setTimeout(() => {
-        if (!items.querySelectorAll('.cart-item').length) {
-            items.innerHTML = '<div class="cart-empty">Dein Warenkorb ist leer.</div>';
-            document.getElementById('cart-footer').classList.add('hidden');
-            document.getElementById('cart-count').classList.add('hidden');
-        }
-    }, 160);
-
-    apiFetch(`/api/warenkorb/${varianteId}`, { method: 'DELETE' })
-        .then(() => setTimeout(ladeWarenkorb, 200))
-        .catch(e => console.error('Entfernen fehlgeschlagen:', e));
+    try {
+        await apiFetch(`/api/warenkorb/${varianteId}`, { method: 'DELETE' });
+    } catch (e) {
+        console.error('Entfernen fehlgeschlagen:', e);
+    }
+    // Tiny delay for animation, then reload definitive state
+    setTimeout(ladeWarenkorb, 200);
 }
 
 // ── MENGE ÄNDERN ─────────────────────────────────────────────
+/**
+ * @param {number} varianteId
+ * @param {number} delta
+ */
 async function aenderCartMenge(varianteId, delta) {
     if (delta === -1) {
         const zeile = document.querySelector(`.cart-item[data-variante="${varianteId}"]`);
         const mengeEl = zeile?.querySelector('.cart-menge-zahl');
-        const aktMenge = parseInt(mengeEl?.textContent || '1');
+        const aktMenge = parseInt(mengeEl?.textContent || '1', 10);
         if (aktMenge <= 1) {
             if (!confirm('Artikel aus dem Warenkorb entfernen?')) return;
             entfernenAnimiert(varianteId);
             return;
         }
     }
-    await apiFetch('/api/warenkorb', {
-        method:  'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ variante_id: varianteId, delta })
-    });
+    try {
+        await apiFetch('/api/warenkorb', {
+            method:  'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({ variante_id: varianteId, delta })
+        });
+    } catch (e) {
+        console.error('Menge ändern fehlgeschlagen:', e);
+    }
     ladeWarenkorb();
 }
 
 // ── ML ÄNDERN ─────────────────────────────────────────────────
+/**
+ * @param {number} alteVarianteId
+ * @param {number} neueVarianteId
+ */
 async function aenderCartMl(alteVarianteId, neueVarianteId) {
     if (alteVarianteId === neueVarianteId) return;
-    await apiFetch('/api/warenkorb/variante', {
-        method:  'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ variante_id: alteVarianteId, neue_variante_id: neueVarianteId })
-    });
+    try {
+        await apiFetch('/api/warenkorb/variante', {
+            method:  'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({ variante_id: alteVarianteId, neue_variante_id: neueVarianteId })
+        });
+    } catch (e) {
+        console.error('ML ändern fehlgeschlagen:', e);
+    }
     ladeWarenkorb();
 }
 
@@ -181,6 +177,7 @@ function verbergeCheckout() {
     panel.classList.add('checkout-hidden');
 }
 
+/** @param {string} methode */
 async function bezahlen(methode) {
     const panel = document.getElementById('checkout-panel');
     if (!checkoutOriginalHTML) checkoutOriginalHTML = panel.innerHTML;

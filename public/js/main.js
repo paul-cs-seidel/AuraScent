@@ -1,16 +1,98 @@
+// @ts-check
+/// <reference path="frontend.d.ts" />
+
 // ── GLOBALER STATE ─────────────────────────────────────────────
+/** @type {Kategorie[]} */
 let alleKategorien    = [];
+/** @type {User | null} */
 let currentUser       = null;
+/** @type {Set<number>} */
 let wishlistIds       = new Set();
+/** @type {Record<number, MergeState>} */
 const modalKarteState = {};
+/** @type {string | null} */
 let _csrfToken        = null;
+/** @type {string[]} */
+const ML_SIZES        = ['30ml','50ml','75ml','100ml','150ml','200ml'];
+
+// ── PANEL UTILITIES ────────────────────────────────────────────
+function showSheet(innerId, backdropId, transition) {
+    const inner = document.getElementById(innerId);
+    if (!inner) return;
+    if (backdropId) document.getElementById(backdropId)?.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    inner.style.transition = 'none';
+    inner.style.transform = 'translateY(100%)';
+    inner.getBoundingClientRect();
+    inner.style.transition = transition || 'transform 0.5s cubic-bezier(.22,1,.36,1)';
+    inner.style.transform = 'translateY(0)';
+}
+
+function hideSheet(innerId, backdropId, opts = {}) {
+    const inner = document.getElementById(innerId);
+    if (!inner) return;
+    const ms = opts.duration || 300;
+    inner.style.transition = `transform ${ms / 1000}s var(--ease)`;
+    inner.style.transform = 'translateY(100%)';
+    if (backdropId) {
+        const bd = document.getElementById(backdropId);
+        if (bd) { bd.style.transition = `opacity ${ms / 1000}s ease`; bd.style.opacity = '0'; }
+    }
+    setTimeout(() => {
+        if (backdropId) {
+            const bd = document.getElementById(backdropId);
+            if (bd) { bd.classList.add('hidden'); bd.style.transition = ''; bd.style.opacity = ''; }
+        }
+        inner.style.transition = '';
+        inner.style.transform = '';
+        document.body.style.overflow = '';
+        if (opts.onHidden) opts.onHidden();
+    }, ms);
+}
+
+function toggleDrawer(drawerId, backdropId, openCls, closedCls, opts = {}) {
+    const drawer = document.getElementById(drawerId);
+    if (!drawer) return;
+    if (drawer.classList.contains(openCls)) {
+        closeDrawer(drawerId, backdropId, openCls, closedCls, opts.animate);
+    } else {
+        drawer.classList.replace(closedCls, openCls);
+        document.getElementById(backdropId)?.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        if (opts.onOpen) opts.onOpen();
+    }
+}
+
+function closeDrawer(drawerId, backdropId, openCls, closedCls, animate) {
+    const drawer = document.getElementById(drawerId);
+    const backdrop = document.getElementById(backdropId);
+    if (!drawer) return;
+    if (animate) {
+        drawer.style.transition = 'transform 0.35s var(--ease)';
+        drawer.style.transform = 'translateX(100%)';
+        if (backdrop) { backdrop.style.transition = 'opacity 0.3s ease'; backdrop.style.opacity = '0'; }
+        setTimeout(() => {
+            drawer.classList.replace(openCls, closedCls);
+            if (backdrop) { backdrop.classList.add('hidden'); backdrop.style.transition = ''; backdrop.style.opacity = ''; }
+            drawer.style.transition = '';
+            drawer.style.transform = '';
+            document.body.style.overflow = '';
+        }, 350);
+    } else {
+        drawer.classList.replace(openCls, closedCls);
+        if (backdrop) backdrop.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+}
 
 // ── HELPERS ────────────────────────────────────────────────────
+/** @param {string | null | undefined} str @returns {string} */
 function escapeHtml(str) {
     if (str == null) return '';
     return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
+/** @param {string} c @returns {string} */
 function safeColor(c) {
     return /^#[0-9A-Fa-f]{6}$/.test(c) ? c : '#CCCCCC';
 }
@@ -25,6 +107,11 @@ async function fetchCsrfToken() {
     }
 }
 
+/**
+ * @param {string} url
+ * @param {RequestInit} [opts]
+ * @returns {Promise<any>}
+ */
 async function apiFetch(url, opts = {}) {
     // Automatisch CSRF-Token für zustandsverändernde Requests setzen
     const method = (opts.method || 'GET').toUpperCase();
@@ -34,7 +121,7 @@ async function apiFetch(url, opts = {}) {
     const r = await fetch(url, opts);
     if (!r.ok) {
         const body = await r.json().catch(() => ({}));
-        const err = new Error(body.meldung || body.fehler || `HTTP ${r.status}`);
+        const err = /** @type {Error & {status: number, body: any}} */ (new Error(body.meldung || body.fehler || `HTTP ${r.status}`));
         err.status = r.status;
         err.body = body;
         throw err;
@@ -42,6 +129,7 @@ async function apiFetch(url, opts = {}) {
     return r.json();
 }
 
+/** @param {string} k @returns {string} */
 function konzKurz(k) {
     const map = {
         'Eau de Cologne': 'EdC', 'Eau de Toilette': 'EdT',
@@ -52,6 +140,7 @@ function konzKurz(k) {
     return map[k] || k;
 }
 
+/** @param {number} itemId @returns {Artikel | null} */
 function findeArtikel(itemId) {
     for (const kat of alleKategorien) {
         const a = kat.artikel.find(a => a.id === itemId);
@@ -60,6 +149,11 @@ function findeArtikel(itemId) {
     return null;
 }
 
+/**
+ * @param {string} name
+ * @param {string} marke
+ * @returns {Artikel | null}
+ */
 function findeSlideshowArtikel(name, marke) {
     for (const kat of alleKategorien) {
         const a = kat.artikel.find(a => a.name === name && a.marke === marke);
@@ -226,6 +320,82 @@ const ICON_ARROW_RIGHT = `<svg width="9" height="15" viewBox="0 0 9 15" fill="no
 
 // ── INIT ───────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
+    // Drag-Handlers
+    setupVerticalDrag('pm-drag-handle', 'pm-inner', 'pm-backdrop', {
+        closeThreshold: 100,
+        expandThreshold: 60,
+        upTransition: 'transform 0.5s cubic-bezier(.22,1,.36,1), height 0.5s cubic-bezier(.22,1,.36,1), border-radius 0.4s var(--ease)',
+        onClose: () => closeProduktModal(),
+        onExpand: () => { if (document.getElementById('produkt-modal').classList.contains('pm-peek')) pmExpandFull(); }
+    });
+    setupVerticalDrag('info-drag-handle', 'info-inner', 'info-backdrop', {
+        closeThreshold: 100,
+        onClose: () => closeInfoModal()
+    });
+    setupVerticalDrag('grid-drag-handle', 'grid-overlay-inner', 'grid-overlay', {
+        closeThreshold: 120,
+        isOverlayBg: true,
+        onClose: (inner, overlay) => {
+            inner.style.transform = 'translateY(100%)';
+            setTimeout(() => {
+                if (overlay) {
+                    overlay.classList.add('hidden');
+                    overlay.style.transition = '';
+                    overlay.style.background = '';
+                }
+                inner.style.transition = '';
+                inner.style.transform  = '';
+                inner.style.height     = '';
+                document.body.style.overflow = '';
+                document.getElementById('grid-overlay-items').innerHTML = '';
+            }, 400);
+        }
+    });
+    setupHorizontalDrag('cart-drag-handle', 'cart-drawer', 'cart-backdrop', {
+        closeThreshold: 100,
+        onClose: (drawer, backdrop) => {
+            setTimeout(() => {
+                drawer.classList.replace('cart-open', 'cart-closed');
+                if (backdrop) backdrop.classList.add('hidden');
+                drawer.style.transition = '';
+                drawer.style.transform  = '';
+                drawer.style.width      = '';
+                document.body.style.overflow = '';
+            }, 350);
+        }
+    });
+    setupHorizontalDrag('auth-drag-handle', 'auth-drawer', 'auth-backdrop', {
+        closeThreshold: 100,
+        onClose: (drawer, backdrop) => {
+            setTimeout(() => {
+                drawer.classList.replace('auth-open', 'auth-closed');
+                if (backdrop) backdrop.classList.add('hidden');
+                drawer.style.transition = '';
+                drawer.style.transform  = '';
+                drawer.style.width      = '';
+                document.body.style.overflow = '';
+            }, 350);
+        }
+    });
+    setupHorizontalDrag('menu-drag-handle', 'mobile-menu', 'mobile-menu-backdrop', {
+        closeThreshold: 80,
+        onClose: (drawer, backdrop) => {
+            setTimeout(() => {
+                closeMobileMenu();
+                drawer.style.transition = '';
+                drawer.style.transform  = '';
+                drawer.style.width      = '';
+            }, 350);
+        }
+    });
+
+    // Suche
+    initSearchInput();
+
+    // Nav Scroll-Fade
+    initNavFade();
+
+    // Daten laden
     await fetchCsrfToken();
     try {
         alleKategorien = await apiFetch('/api/kategorien');
@@ -276,26 +446,11 @@ function renderNav() {
 
 // ── MOBILE MENU ──────────────────────────────────────────────
 function toggleMobileMenu() {
-    const menu     = document.getElementById('mobile-menu');
-    const backdrop = document.getElementById('mobile-menu-backdrop');
-    const isOpen   = menu.classList.contains('mobile-menu-open');
-    if (isOpen) {
-        closeMobileMenu();
-    } else {
-        backdrop.classList.remove('hidden');
-        menu.classList.remove('mobile-menu-closed');
-        menu.classList.add('mobile-menu-open');
-        document.body.style.overflow = 'hidden';
-    }
+    toggleDrawer('mobile-menu', 'mobile-menu-backdrop', 'mobile-menu-open', 'mobile-menu-closed');
 }
 
 function closeMobileMenu() {
-    const menu     = document.getElementById('mobile-menu');
-    const backdrop = document.getElementById('mobile-menu-backdrop');
-    menu.classList.remove('mobile-menu-open');
-    menu.classList.add('mobile-menu-closed');
-    backdrop.classList.add('hidden');
-    document.body.style.overflow = '';
+    closeDrawer('mobile-menu', 'mobile-menu-backdrop', 'mobile-menu-open', 'mobile-menu-closed');
 }
 
 // ── SCROLL REVEAL (Apple-Style staggered) ────────────────────
@@ -385,27 +540,18 @@ function openProduktModal(artikelId) {
         }
     } else {
         modal.classList.remove('hidden', 'pm-full', 'pm-peek');
-        document.getElementById('pm-backdrop').classList.remove('hidden');
-        document.body.style.overflow = 'hidden';
 
         if (isMobile) {
-            // Mobile: open directly in full mode
             modal.classList.add('pm-full');
             document.getElementById('pm-grid-section').classList.remove('hidden');
             document.getElementById('pm-bar-title').textContent = 'Ähnliche Düfte';
             pmPopulateGrid();
         } else {
-            // Desktop: open in peek mode
             document.getElementById('pm-grid-section').classList.add('hidden');
             modal.classList.add('pm-peek');
         }
 
-        const inner = document.getElementById('pm-inner');
-        inner.style.transition = 'none';
-        inner.style.transform  = 'translateY(100%)';
-        inner.getBoundingClientRect();
-        inner.style.transition = 'transform 0.5s cubic-bezier(.22,1,.36,1)';
-        inner.style.transform  = 'translateY(0)';
+        showSheet('pm-inner', 'pm-backdrop');
     }
 }
 
@@ -513,27 +659,15 @@ function renderPmHero(artikel) {
 }
 
 function closeProduktModal() {
-    const modal    = document.getElementById('produkt-modal');
-    const inner    = document.getElementById('pm-inner');
-    const backdrop = document.getElementById('pm-backdrop');
-
-    inner.style.transition    = 'transform 0.3s var(--ease)';
-    inner.style.transform     = 'translateY(100%)';
-    backdrop.style.transition = 'opacity 0.3s ease';
-    backdrop.style.opacity    = '0';
-
-    setTimeout(() => {
-        modal.classList.add('hidden');
-        modal.classList.remove('pm-peek', 'pm-full');
-        backdrop.classList.add('hidden');
-        backdrop.style.opacity    = '';
-        backdrop.style.transition = '';
-        inner.style.transition    = '';
-        inner.style.transform     = '';
-        document.getElementById('pm-grid').innerHTML = '';
-        document.body.style.overflow = '';
-        aktuellesModalArtikelId = null;
-    }, 300);
+    hideSheet('pm-inner', 'pm-backdrop', {
+        onHidden: () => {
+            const modal = document.getElementById('produkt-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('pm-peek', 'pm-full');
+            document.getElementById('pm-grid').innerHTML = '';
+            aktuellesModalArtikelId = null;
+        }
+    });
 }
 
 function pmExpandFull() {
@@ -654,17 +788,6 @@ function updateModalBild(itemId, konzentration) {
     }
 }
 
-// Drag-Handle
-document.addEventListener('DOMContentLoaded', () => {
-    setupVerticalDrag('pm-drag-handle', 'pm-inner', 'pm-backdrop', {
-        closeThreshold: 100,
-        expandThreshold: 60,
-        upTransition: 'transform 0.5s cubic-bezier(.22,1,.36,1), height 0.5s cubic-bezier(.22,1,.36,1), border-radius 0.4s var(--ease)',
-        onClose: () => closeProduktModal(),
-        onExpand: () => { if (document.getElementById('produkt-modal').classList.contains('pm-peek')) pmExpandFull(); }
-    });
-});
-
 // ── INFO MODAL (Inhalte in infoContent.js) ───────────────────
 
 // infoSeiten wird in infoContent.js definiert (vor main.js geladen)
@@ -672,10 +795,8 @@ function openInfoModal(key) {
     const seite = infoSeiten[key];
     if (!seite) return;
 
-    const modal    = document.getElementById('info-modal');
-    const backdrop = document.getElementById('info-backdrop');
-    const inner    = document.getElementById('info-inner');
-    const body     = document.getElementById('info-body');
+    const modal = document.getElementById('info-modal');
+    const body  = document.getElementById('info-body');
 
     document.getElementById('info-bar-title').textContent = seite.titel;
     body.innerHTML = seite.inhalt;
@@ -683,115 +804,17 @@ function openInfoModal(key) {
     document.getElementById('info-scroll').scrollTo(0, 0);
 
     modal.classList.remove('hidden');
-    backdrop.classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
-
-    inner.style.transition = 'none';
-    inner.style.transform  = 'translateY(100%)';
-    inner.getBoundingClientRect();
-    inner.style.transition = 'transform 0.5s cubic-bezier(.22,1,.36,1)';
-    inner.style.transform  = 'translateY(0)';
+    showSheet('info-inner', 'info-backdrop');
 }
 
 function closeInfoModal() {
-    const modal    = document.getElementById('info-modal');
-    const backdrop = document.getElementById('info-backdrop');
-    const inner    = document.getElementById('info-inner');
-
-    inner.style.transition = 'transform 0.35s var(--ease)';
-    inner.style.transform  = 'translateY(100%)';
-    backdrop.style.transition = 'opacity 0.3s ease';
-    backdrop.style.opacity    = '0';
-    setTimeout(() => {
-        modal.classList.add('hidden');
-        backdrop.classList.add('hidden');
-        inner.style.transition = '';
-        inner.style.transform  = '';
-        backdrop.style.transition = '';
-        backdrop.style.opacity    = '';
-        document.body.style.overflow = '';
-    }, 350);
+    hideSheet('info-inner', 'info-backdrop', {
+        duration: 350,
+        onHidden: () => {
+            document.getElementById('info-modal').classList.add('hidden');
+        }
+    });
 }
-
-// Info-Modal Drag
-document.addEventListener('DOMContentLoaded', () => {
-    setupVerticalDrag('info-drag-handle', 'info-inner', 'info-backdrop', {
-        closeThreshold: 100,
-        onClose: () => closeInfoModal()
-    });
-});
-
-// ── WARENKORB DRAG ────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
-    setupHorizontalDrag('cart-drag-handle', 'cart-drawer', 'cart-backdrop', {
-        closeThreshold: 100,
-        onClose: (drawer, backdrop) => {
-            setTimeout(() => {
-                drawer.classList.replace('cart-open', 'cart-closed');
-                if (backdrop) backdrop.classList.add('hidden');
-                drawer.style.transition = '';
-                drawer.style.transform  = '';
-                drawer.style.width      = '';
-                document.body.style.overflow = '';
-            }, 350);
-        }
-    });
-});
-
-// ── AUTH DRAWER DRAG ──────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
-    setupHorizontalDrag('auth-drag-handle', 'auth-drawer', 'auth-backdrop', {
-        closeThreshold: 100,
-        onClose: (drawer, backdrop) => {
-            setTimeout(() => {
-                drawer.classList.replace('auth-open', 'auth-closed');
-                if (backdrop) backdrop.classList.add('hidden');
-                drawer.style.transition = '';
-                drawer.style.transform  = '';
-                drawer.style.width      = '';
-                document.body.style.overflow = '';
-            }, 350);
-        }
-    });
-});
-
-// ── MOBILE MENU DRAG ──────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
-    setupHorizontalDrag('menu-drag-handle', 'mobile-menu', 'mobile-menu-backdrop', {
-        closeThreshold: 80,
-        onClose: (drawer, backdrop) => {
-            setTimeout(() => {
-                closeMobileMenu();
-                drawer.style.transition = '';
-                drawer.style.transform  = '';
-                drawer.style.width      = '';
-            }, 350);
-        }
-    });
-});
-
-// ── GRID OVERLAY DRAG ─────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
-    setupVerticalDrag('grid-drag-handle', 'grid-overlay-inner', 'grid-overlay', {
-        closeThreshold: 120,
-        isOverlayBg: true,
-        onClose: (inner, overlay) => {
-            inner.style.transform = 'translateY(100%)';
-            setTimeout(() => {
-                if (overlay) {
-                    overlay.classList.add('hidden');
-                    overlay.style.transition = '';
-                    overlay.style.background = '';
-                }
-                inner.style.transition = '';
-                inner.style.transform  = '';
-                inner.style.height     = '';
-                document.body.style.overflow = '';
-                document.getElementById('grid-overlay-items').innerHTML = '';
-            }, 400);
-        }
-    });
-});
 
 // ── PARFUM-SUCHE ──────────────────────────────────────────────
 function toggleSearch() {
@@ -818,13 +841,16 @@ function schliesseSearch() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+function initSearchInput() {
     const input = document.getElementById('search-input');
     if (!input) return;
+    let _searchTimer = null;
     input.addEventListener('input', () => {
-        const q = input.value.trim().toLowerCase();
-        const container = document.getElementById('search-results');
-        if (q.length < 1) { container.innerHTML = ''; return; }
+        clearTimeout(_searchTimer);
+        _searchTimer = setTimeout(() => {
+            const q = input.value.trim().toLowerCase();
+            const container = document.getElementById('search-results');
+            if (q.length < 1) { container.innerHTML = ''; return; }
 
         const treffer = [];
         const seen = new Set();
@@ -855,12 +881,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="search-result-preis">ab € ${a.preis.toFixed(2)}</div>
             </div>
         `).join('');
+        }, 150);
     });
 
     input.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') schliesseSearch();
     });
-});
+}
 
 function sucheNavigiere(artikelId) {
     schliesseSearch();
@@ -868,7 +895,7 @@ function sucheNavigiere(artikelId) {
 }
 
 // ── NAV SCROLL FADE INDICATOR ─────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
+function initNavFade() {
     const navLinks = document.getElementById('nav-links');
     const navFade  = document.getElementById('nav-fade');
     const wrap     = navLinks?.closest('.nav-links-wrap');
@@ -885,4 +912,4 @@ document.addEventListener('DOMContentLoaded', () => {
     navLinks.addEventListener('scroll', updateFade, { passive: true });
     window.addEventListener('resize', updateFade);
     setTimeout(updateFade, 200);
-});
+}

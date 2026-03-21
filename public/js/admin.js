@@ -1,5 +1,9 @@
+// @ts-check
+/// <reference path="frontend.d.ts" />
+
 // ── ADMIN PANEL ───────────────────────────────────────────────
-let adminArtikelDetail = null; // currently viewed article
+/** @type {AdminArtikelDetail | null} */
+let adminArtikelDetail = null;
 
 async function oeffneAdmin() {
     document.getElementById('admin-panel').classList.remove('hidden');
@@ -34,6 +38,7 @@ function adminZeigeListenView() {
     adminArtikelDetail = null;
 }
 
+/** @param {number} id */
 async function adminZeigeDetailView(id) {
     let data;
     try {
@@ -94,10 +99,11 @@ async function artikelHinzufuegen() {
     const geschlecht  = document.getElementById('admin-geschlecht').value;
 
     if (!kat_id || !name) return alert('Kategorie und Name sind Pflichtfelder!');
+    if (name.length > 200 || marke.length > 200) return alert('Name/Marke darf max. 200 Zeichen lang sein.');
 
     const res = await apiFetch('/api/admin/artikel', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kategorie_id: parseInt(kat_id), name, marke, duftfamilie, geschlecht })
+        body: JSON.stringify({ kategorie_id: parseInt(kat_id, 10), name, marke, duftfamilie, geschlecht })
     }).catch(e => e.body || { fehler: e.message });
 
     if (res.fehler) return alert(res.fehler);
@@ -109,6 +115,7 @@ async function artikelHinzufuegen() {
     if (res.id) adminZeigeDetailView(res.id);
 }
 
+/** @param {number} id */
 async function artikelLoeschen(id) {
     if (!confirm('Artikel wirklich löschen?')) return;
     await apiFetch(`/api/admin/artikel/${id}`, { method: 'DELETE' });
@@ -155,12 +162,13 @@ function adminRenderDetail() {
     `;
 }
 
+/** @param {AdminKonzentration} k @returns {string} */
 function adminRenderKonzCard(k) {
     const variantenHTML = k.varianten.map(v => `
         <div class="admin-var-row" id="admin-var-${v.id}">
             <span class="admin-var-ml">${escapeHtml(v.ml)}</span>
             <input type="number" step="0.01" class="admin-input admin-input-sm" value="${v.preis}" onchange="adminSaveVariante(${v.id}, 'preis', parseFloat(this.value))">
-            <input type="number" class="admin-input admin-input-sm" value="${v.bestand}" onchange="adminSaveVariante(${v.id}, 'bestand', parseInt(this.value))">
+            <input type="number" class="admin-input admin-input-sm" value="${v.bestand}" onchange="adminSaveVariante(${v.id}, 'bestand', parseInt(this.value, 10))">
             <button class="admin-x-btn" onclick="adminDeleteVariante(${v.id},${k.id})" title="Variante löschen">&times;</button>
         </div>
     `).join('');
@@ -196,7 +204,7 @@ function adminRenderKonzCard(k) {
                 ${variantenHTML}
                 <div class="admin-var-add">
                     <select class="admin-input admin-input-sm" id="admin-new-ml-${k.id}">
-                        ${ML_OPTIONEN.map(ml => `<option value="${ml}">${ml}</option>`).join('')}
+                        ${ML_SIZES.map(ml => `<option value="${ml}">${ml}</option>`).join('')}
                     </select>
                     <input type="number" step="0.01" class="admin-input admin-input-sm" id="admin-new-preis-${k.id}" placeholder="Preis">
                     <button class="btn-primary admin-btn-sm" onclick="adminAddVariante(${k.id})">+</button>
@@ -261,21 +269,29 @@ async function adminNeueKonzentration() {
 
 async function adminSaveVariante(vid, feld, wert) {
     if (isNaN(wert)) return;
-    await apiFetch(`/api/admin/varianten/${vid}`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ [feld]: wert })
-    }).catch(() => {});
+    try {
+        await apiFetch(`/api/admin/varianten/${vid}`, {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ [feld]: wert })
+        });
+    } catch (e) {
+        console.error('Variante speichern fehlgeschlagen:', e);
+    }
 }
 
 async function adminDeleteVariante(vid, kid) {
-    await apiFetch(`/api/admin/varianten/${vid}`, { method: 'DELETE' });
+    try {
+        await apiFetch(`/api/admin/varianten/${vid}`, { method: 'DELETE' });
+    } catch (e) {
+        console.error('Variante löschen fehlgeschlagen:', e);
+    }
     await adminZeigeDetailView(adminArtikelDetail.id);
 }
 
 async function adminAddVariante(kid) {
     const ml = document.getElementById(`admin-new-ml-${kid}`).value;
     const preis = parseFloat(document.getElementById(`admin-new-preis-${kid}`).value);
-    if (!ml || !preis || preis <= 0) return alert('ml und Preis ausfüllen!');
+    if (!ml || !preis || preis <= 0 || preis > 99999) return alert('Gültige ml und Preis ausfüllen!');
 
     const res = await apiFetch('/api/admin/varianten', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -285,7 +301,6 @@ async function adminAddVariante(kid) {
     await adminZeigeDetailView(adminArtikelDetail.id);
 }
 
-const ML_OPTIONEN = ['30ml', '50ml', '75ml', '100ml', '150ml', '200ml'];
 
 // ── NUTZER ────────────────────────────────────────────────────
 async function ladeAdminUsers() {
