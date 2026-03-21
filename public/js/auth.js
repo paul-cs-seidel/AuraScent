@@ -88,6 +88,7 @@ async function login() {
     fehler.classList.add('hidden');
     currentUser = res.user;
     aktualisiereUserUI();
+    await fetchCsrfToken(); // Neues Token nach Session-Regeneration
     await ladeWishlist();
     zeigeUserView();
 }
@@ -118,16 +119,19 @@ async function register() {
     fehler.classList.add('hidden');
     currentUser = res.user;
     aktualisiereUserUI();
+    await fetchCsrfToken(); // Neues Token nach Session-Regeneration
     zeigeUserView();
 }
 
 async function logout() {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    await apiFetch('/api/auth/logout', { method: 'POST' });
     currentUser = null;
     wishlistIds.clear();
     aktualisiereUserUI();
     aktualisiereHerzen();
     toggleAuthDrawer();
+    // Neues CSRF-Token nach Session-Wechsel
+    await fetchCsrfToken();
 }
 
 // ── TABS ─────────────────────────────────────────────────────
@@ -151,7 +155,7 @@ function herzSVG(aktiv) {
 async function ladeWishlist() {
     if (!currentUser) return;
     try {
-        const items = await fetch('/api/user/wishlist').then(r => r.json());
+        const items = await apiFetch('/api/user/wishlist');
         wishlistIds = new Set(items.map(i => i.id));
         aktualisiereHerzen();
     } catch (e) { console.error('Wishlist laden fehlgeschlagen:', e); }
@@ -161,7 +165,7 @@ async function wishlistToggle(event, artikelId) {
     event.stopPropagation();
     if (!currentUser) { toggleAuthDrawer(); return; }
 
-    await fetch('/api/user/wishlist', {
+    await apiFetch('/api/user/wishlist', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ artikel_id: artikelId })
     });
@@ -183,7 +187,10 @@ function aktualisiereHerzen() {
 
 async function ladeWishlistView() {
     const container = document.getElementById('wishlist-items');
-    const items     = await fetch('/api/user/wishlist').then(r => r.json());
+    let items;
+    try {
+        items = await apiFetch('/api/user/wishlist');
+    } catch { container.innerHTML = '<p class="user-leer">Laden fehlgeschlagen.</p>'; return; }
 
     if (!items.length) {
         container.innerHTML = '<p class="user-leer">Noch nichts auf der Wunschliste.</p>';
@@ -240,7 +247,7 @@ async function ladeOrdersView() {
     const container    = document.getElementById('order-items');
     let bestellungen;
     try {
-        bestellungen = await fetch('/api/user/bestellungen/meine').then(r => r.json());
+        bestellungen = await apiFetch('/api/user/bestellungen/meine');
     } catch { container.innerHTML = '<p class="user-leer">Laden fehlgeschlagen.</p>'; return; }
 
     if (!bestellungen.length) {

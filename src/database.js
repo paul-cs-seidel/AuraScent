@@ -1,5 +1,4 @@
 const Database = require('better-sqlite3');
-const crypto   = require('crypto');
 const bcrypt   = require('bcryptjs');
 
 const db = new Database('shop.db');
@@ -100,14 +99,26 @@ const ML_OPTIONEN     = ['30ml', '50ml', '75ml', '100ml', '150ml', '200ml'];
 const KONZENTRATIONEN = ['Eau de Cologne', 'Eau de Toilette', 'Eau de Parfum', 'Parfum', 'Elixir'];
 
 // Password Helpers
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+
+function validatePassword(password) {
+    if (!password || password.length < PASSWORD_MIN_LENGTH) {
+        return 'Passwort muss mindestens 8 Zeichen haben.';
+    }
+    if (!PASSWORD_REGEX.test(password)) {
+        return 'Passwort muss Groß-, Kleinbuchstaben und eine Zahl enthalten.';
+    }
+    return null;
+}
+
 function hashPassword(password) {
     return bcrypt.hashSync(password, 12);
 }
 
-function verifyPassword(password, hash, salt) {
-    if (hash.startsWith('$2')) return bcrypt.compareSync(password, hash);
-    // Legacy SHA256 compatibility
-    return crypto.createHash('sha256').update(password + salt).digest('hex') === hash;
+function verifyPassword(password, hash) {
+    if (!hash.startsWith('$2')) return false; // Reject legacy hashes
+    return bcrypt.compareSync(password, hash);
 }
 
-module.exports = { db, hashPassword, verifyPassword, ML_OPTIONEN, KONZENTRATIONEN };
+module.exports = { db, hashPassword, verifyPassword, validatePassword, ML_OPTIONEN, KONZENTRATIONEN };

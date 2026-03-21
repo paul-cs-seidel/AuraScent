@@ -174,7 +174,7 @@ async function _mergeKaufen(ctx, itemId) {
     }
 
     try {
-        await fetch('/api/warenkorb', {
+        await apiFetch('/api/warenkorb', {
             method:  'POST',
             headers: { 'Content-Type': 'application/json' },
             body:    JSON.stringify({ variante_id: variante.id, menge: state[itemId].menge })

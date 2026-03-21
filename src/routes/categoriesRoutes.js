@@ -3,12 +3,59 @@ const { db } = require('../database');
 
 const router = Router();
 
+// Cache: Kategorien ändern sich selten, daher kurz cachen
+let cache = null;
+let cacheTime = 0;
+const CACHE_TTL = 30000; // 30 Sekunden
+
 router.get('/', (req, res) => {
+    const now = Date.now();
+    if (cache && (now - cacheTime) < CACHE_TTL) {
+        return res.json(cache);
+    }
+
     const kats = db.prepare('SELECT * FROM kategorien').all();
+
+    // Alle Daten in einem Durchgang laden (statt N+1 Queries)
+    const alleArtikel = db.prepare('SELECT * FROM artikel ORDER BY kategorie_id, id').all();
+    const alleKonz = db.prepare(`
+        SELECT ak.*, a.kategorie_id
+        FROM artikel_konzentrationen ak
+        JOIN artikel a ON a.id = ak.artikel_id
+        ORDER BY ak.artikel_id, ak.id
+    `).all();
+    const alleVarianten = db.prepare(`
+        SELECT v.*, ak.artikel_id, ak.konzentration
+        FROM artikel_varianten v
+        JOIN artikel_konzentrationen ak ON ak.id = v.konzentration_id
+        ORDER BY v.konzentration_id, v.id
+    `).all();
+
+    // Varianten nach konzentration_id gruppieren
+    const variantenMap = new Map();
+    for (const v of alleVarianten) {
+        if (!variantenMap.has(v.konzentration_id)) variantenMap.set(v.konzentration_id, []);
+        variantenMap.get(v.konzentration_id).push(v);
+    }
+
+    // Konzentrationen nach artikel_id gruppieren
+    const konzMap = new Map();
+    for (const kz of alleKonz) {
+        if (!konzMap.has(kz.artikel_id)) konzMap.set(kz.artikel_id, []);
+        konzMap.get(kz.artikel_id).push(kz);
+    }
+
+    // Artikel nach kategorie_id gruppieren
+    const artikelMap = new Map();
+    for (const a of alleArtikel) {
+        if (!artikelMap.has(a.kategorie_id)) artikelMap.set(a.kategorie_id, []);
+        artikelMap.get(a.kategorie_id).push(a);
+    }
+
     const result = kats.map(k => {
-        const artikelRows = db.prepare('SELECT * FROM artikel WHERE kategorie_id = ?').all(k.id);
+        const artikelRows = artikelMap.get(k.id) || [];
         const artikel = artikelRows.map(a => {
-            const konzList = db.prepare('SELECT * FROM artikel_konzentrationen WHERE artikel_id = ? ORDER BY id').all(a.id);
+            const konzList = konzMap.get(a.id) || [];
             const firstKonz = konzList[0] || {};
 
             const varianten = [];
@@ -25,7 +72,7 @@ router.get('/', (req, res) => {
                     basisnoten: kz.basisnoten,
                     bild_url: kz.bild_url
                 };
-                const vars = db.prepare('SELECT * FROM artikel_varianten WHERE konzentration_id = ?').all(kz.id);
+                const vars = variantenMap.get(kz.id) || [];
                 for (const v of vars) {
                     varianten.push({
                         id: v.id,
@@ -56,7 +103,16 @@ router.get('/', (req, res) => {
         });
         return { ...k, artikel };
     });
+
+    cache = result;
+    cacheTime = now;
     res.json(result);
 });
+
+// Cache invalidieren (wird von Admin-Routen aufgerufen)
+router.invalidateCache = function() {
+    cache = null;
+    cacheTime = 0;
+};
 
 module.exports = router;

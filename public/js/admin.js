@@ -37,7 +37,7 @@ function adminZeigeListenView() {
 async function adminZeigeDetailView(id) {
     let data;
     try {
-        data = await fetch(`/api/admin/artikel/${id}`).then(r => r.json());
+        data = await apiFetch(`/api/admin/artikel/${id}`);
     } catch { return alert('Fehler beim Laden.'); }
     if (data.fehler) return alert(data.fehler);
     adminArtikelDetail = data;
@@ -52,7 +52,7 @@ async function ladeAdminArtikel() {
     const container = document.getElementById('admin-artikel-liste');
     let artikel;
     try {
-        artikel = await fetch('/api/admin/artikel').then(r => r.json());
+        artikel = await apiFetch('/api/admin/artikel');
     } catch { container.innerHTML = '<p>Laden fehlgeschlagen.</p>'; return; }
     container.innerHTML = `
         <table class="admin-table">
@@ -79,7 +79,7 @@ async function ladeAdminArtikel() {
 async function ladeAdminKategorien() {
     let kats;
     try {
-        kats = await fetch('/api/admin/kategorien').then(r => r.json());
+        kats = await apiFetch('/api/admin/kategorien');
     } catch { return; }
     const sel = document.getElementById('admin-kat');
     sel.innerHTML = '<option value="">Kategorie wählen</option>';
@@ -95,10 +95,10 @@ async function artikelHinzufuegen() {
 
     if (!kat_id || !name) return alert('Kategorie und Name sind Pflichtfelder!');
 
-    const res = await fetch('/api/admin/artikel', {
+    const res = await apiFetch('/api/admin/artikel', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ kategorie_id: parseInt(kat_id), name, marke, duftfamilie, geschlecht })
-    }).then(r => r.json());
+    }).catch(e => e.body || { fehler: e.message });
 
     if (res.fehler) return alert(res.fehler);
 
@@ -111,7 +111,7 @@ async function artikelHinzufuegen() {
 
 async function artikelLoeschen(id) {
     if (!confirm('Artikel wirklich löschen?')) return;
-    await fetch(`/api/admin/artikel/${id}`, { method: 'DELETE' });
+    await apiFetch(`/api/admin/artikel/${id}`, { method: 'DELETE' });
     adminZeigeListenView();
     await ladeAdminArtikel();
 }
@@ -210,7 +210,7 @@ function adminRenderKonzCard(k) {
 async function adminSaveGrunddaten() {
     const id = adminArtikelDetail?.id;
     if (!id) return;
-    const res = await fetch(`/api/admin/artikel/${id}`, {
+    const res = await apiFetch(`/api/admin/artikel/${id}`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             name: document.getElementById('ad-name').value.trim(),
@@ -218,7 +218,7 @@ async function adminSaveGrunddaten() {
             duftfamilie: document.getElementById('ad-duftfamilie').value.trim(),
             geschlecht: document.getElementById('ad-geschlecht').value
         })
-    }).then(r => r.json());
+    }).catch(e => e.body || { fehler: e.message });
     if (res.erfolg) {
         await adminZeigeDetailView(id);
         await ladeAdminArtikel();
@@ -226,7 +226,7 @@ async function adminSaveGrunddaten() {
 }
 
 async function adminSaveKonz(kid) {
-    const res = await fetch(`/api/admin/konzentrationen/${kid}`, {
+    const res = await apiFetch(`/api/admin/konzentrationen/${kid}`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             beschreibung: document.getElementById(`admin-konz-desc-${kid}`).value,
@@ -235,13 +235,13 @@ async function adminSaveKonz(kid) {
             basisnoten: document.getElementById(`admin-konz-basis-${kid}`).value,
             bild_url: document.getElementById(`admin-konz-bild-${kid}`).value
         })
-    }).then(r => r.json());
+    }).catch(e => e.body || { fehler: e.message });
     if (res.erfolg) await adminZeigeDetailView(adminArtikelDetail.id);
 }
 
 async function adminDeleteKonz(kid) {
     if (!confirm('Konzentration und alle zugehörigen Varianten löschen?')) return;
-    await fetch(`/api/admin/konzentrationen/${kid}`, { method: 'DELETE' });
+    await apiFetch(`/api/admin/konzentrationen/${kid}`, { method: 'DELETE' });
     await adminZeigeDetailView(adminArtikelDetail.id);
 }
 
@@ -251,24 +251,24 @@ async function adminNeueKonzentration() {
     const name = map[konz] || konz;
     if (!name) return;
 
-    const res = await fetch('/api/admin/konzentrationen', {
+    const res = await apiFetch('/api/admin/konzentrationen', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ artikel_id: adminArtikelDetail.id, konzentration: name })
-    }).then(r => r.json());
+    }).catch(e => e.body || { fehler: e.message });
     if (res.fehler) return alert(res.fehler);
     await adminZeigeDetailView(adminArtikelDetail.id);
 }
 
 async function adminSaveVariante(vid, feld, wert) {
     if (isNaN(wert)) return;
-    await fetch(`/api/admin/varianten/${vid}`, {
+    await apiFetch(`/api/admin/varianten/${vid}`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [feld]: wert })
-    });
+    }).catch(() => {});
 }
 
 async function adminDeleteVariante(vid, kid) {
-    await fetch(`/api/admin/varianten/${vid}`, { method: 'DELETE' });
+    await apiFetch(`/api/admin/varianten/${vid}`, { method: 'DELETE' });
     await adminZeigeDetailView(adminArtikelDetail.id);
 }
 
@@ -277,10 +277,10 @@ async function adminAddVariante(kid) {
     const preis = parseFloat(document.getElementById(`admin-new-preis-${kid}`).value);
     if (!ml || !preis || preis <= 0) return alert('ml und Preis ausfüllen!');
 
-    const res = await fetch('/api/admin/varianten', {
+    const res = await apiFetch('/api/admin/varianten', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ konzentration_id: kid, ml, preis })
-    }).then(r => r.json());
+    }).catch(e => e.body || { fehler: e.message });
     if (res.fehler) return alert(res.fehler);
     await adminZeigeDetailView(adminArtikelDetail.id);
 }
@@ -292,7 +292,7 @@ async function ladeAdminUsers() {
     const container = document.getElementById('admin-users-liste');
     let users;
     try {
-        users = await fetch('/api/admin/users').then(r => r.json());
+        users = await apiFetch('/api/admin/users');
     } catch { container.innerHTML = '<p>Laden fehlgeschlagen.</p>'; return; }
     container.innerHTML = `
         <table class="admin-table">
@@ -319,7 +319,7 @@ async function ladeAdminOrders() {
     const container    = document.getElementById('admin-orders-liste');
     let bestellungen;
     try {
-        bestellungen = await fetch('/api/admin/bestellungen').then(r => r.json());
+        bestellungen = await apiFetch('/api/admin/bestellungen');
     } catch { container.innerHTML = '<p>Laden fehlgeschlagen.</p>'; return; }
     container.innerHTML = `
         <table class="admin-table">

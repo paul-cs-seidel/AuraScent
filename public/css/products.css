@@ -732,16 +732,48 @@
     .pm-grid         { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) {
+    /* Product modal: full height on mobile with safe areas */
+    .produkt-modal.pm-peek .pm-inner {
+        height:        100vh;
+        height:        100dvh;
+        border-radius: 0;
+    }
+    .produkt-modal.pm-full .pm-inner {
+        height:        100vh;
+        height:        100dvh;
+        border-radius: 0;
+    }
+    .produkt-modal .modal-bar {
+        border-radius:       0;
+        padding-top:         env(safe-area-inset-top, 0px);
+    }
+
     .pm-hero {
         padding-bottom: 0;
     }
+
+    /* Buy section: full width across the modal */
     .pm-hero-buy {
-        padding: 0.5rem 1rem 1.5rem;
-        box-sizing: border-box;
+        position:       sticky;
+        bottom:         0;
+        left:           0;
+        right:          0;
+        padding:        0.75rem 1rem;
+        padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+        box-sizing:     border-box;
+        background:     var(--white);
+        border-top:     1px solid var(--border);
+        width:          100%;
+        gap:            0.5rem;
     }
     .pm-hero-buy .merge-wrap {
         flex: 1;
         min-width: 0;
+    }
+    .pm-hero-buy .herz-btn {
+        flex:    0 0 44px;
+        width:   44px;
+        height:  44px;
     }
     .pm-hero-buy .merge-kaufen-btn {
         max-width: none;
@@ -763,4 +795,9 @@
         width: 44px;
     }
     .pm-hero-buy:has(.merge-expanded:not(.hidden)) .herz-btn { display: none; }
+
+    /* Grid section safe area padding */
+    .pm-grid-section {
+        padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    }
 }

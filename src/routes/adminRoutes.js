@@ -1,10 +1,19 @@
 const { Router } = require('express');
+const { body, param, validationResult } = require('express-validator');
 const { db } = require('../database');
 const { istAdmin } = require('../middleware/authMiddleware');
+const categoryRoutes = require('./categoriesRoutes');
 
 const router = Router();
 
 router.use(istAdmin);
+
+function handleValidationErrors(req, res, next) {
+    const errors = validationResult(req);
+    if (!errors.isEmpty())
+        return res.status(400).json({ fehler: errors.array()[0].msg });
+    next();
+}
 
 // Alle Artikel (mit Varianten-Anzahl und Min-Preis)
 router.get('/artikel', (req, res) => {
@@ -49,17 +58,19 @@ router.put('/artikel/:id', (req, res) => {
         geschlecht = COALESCE(?, geschlecht)
         WHERE id = ?`
     ).run(name || null, marke ?? null, duftfamilie ?? null, geschlecht || null, id);
+    categoryRoutes.invalidateCache();
     res.json({ erfolg: true });
 });
 
 // Artikel anlegen (nur Grunddaten – Konzentrationen + Varianten über Detail-View)
-router.post('/artikel', (req, res) => {
+router.post('/artikel', [
+    body('kategorie_id').isInt({ min: 1 }).withMessage('kategorie_id erforderlich'),
+    body('name').trim().escape().isLength({ min: 1, max: 255 }).withMessage('Name erforderlich (max. 255 Zeichen)'),
+    body('marke').optional().trim().escape().isLength({ max: 255 }),
+    body('duftfamilie').optional().trim().escape().isLength({ max: 255 }),
+    body('geschlecht').optional().isIn(['Herren', 'Damen', 'Unisex']).withMessage('Ungültiges Geschlecht'),
+], handleValidationErrors, (req, res) => {
     const { kategorie_id, name, marke, duftfamilie, geschlecht } = req.body;
-    if (!kategorie_id || !name)
-        return res.status(400).json({ fehler: 'kategorie_id und name erforderlich' });
-
-    if (typeof name !== 'string' || name.length > 255)
-        return res.status(400).json({ fehler: 'Ungültiger Artikelname' });
 
     const kat = db.prepare('SELECT id FROM kategorien WHERE id = ?').get(kategorie_id);
     if (!kat) return res.status(404).json({ fehler: 'Kategorie nicht gefunden' });
@@ -69,12 +80,13 @@ router.post('/artikel', (req, res) => {
             'INSERT INTO artikel (kategorie_id,name,marke,duftfamilie,geschlecht) VALUES (?,?,?,?,?)'
         ).run(
             kategorie_id,
-            name.trim(),
-            (marke || '').trim(),
-            (duftfamilie || '').trim(),
+            name,
+            marke || '',
+            duftfamilie || '',
             geschlecht || 'Unisex'
         );
 
+        categoryRoutes.invalidateCache();
         res.json({ erfolg: true, id });
     } catch (err) {
         res.status(500).json({ fehler: 'Artikel konnte nicht erstellt werden.' });
@@ -86,23 +98,31 @@ router.delete('/artikel/:id', (req, res) => {
     const id = parseInt(req.params.id);
     if (!Number.isInteger(id) || id < 1) return res.status(400).json({ fehler: 'Ungültige ID' });
     db.prepare('DELETE FROM artikel WHERE id = ?').run(id);
+    categoryRoutes.invalidateCache();
     res.json({ erfolg: true });
 });
 
 // ── KONZENTRATIONEN ───────────────────────────────────────────
 
 // Konzentration hinzufügen
-router.post('/konzentrationen', (req, res) => {
+router.post('/konzentrationen', [
+    body('artikel_id').isInt({ min: 1 }).withMessage('artikel_id erforderlich'),
+    body('konzentration').trim().escape().notEmpty().withMessage('konzentration erforderlich'),
+    body('beschreibung').optional().trim().escape(),
+    body('kopfnoten').optional().trim().escape(),
+    body('herznoten').optional().trim().escape(),
+    body('basisnoten').optional().trim().escape(),
+    body('bild_url').optional().trim(),
+], handleValidationErrors, (req, res) => {
     const { artikel_id, konzentration, beschreibung, kopfnoten, herznoten, basisnoten, bild_url } = req.body;
-    if (!artikel_id || !konzentration)
-        return res.status(400).json({ fehler: 'artikel_id und konzentration erforderlich' });
     const a = db.prepare('SELECT id FROM artikel WHERE id = ?').get(artikel_id);
     if (!a) return res.status(404).json({ fehler: 'Artikel nicht gefunden' });
 
     try {
         const { lastInsertRowid: id } = db.prepare(
             'INSERT INTO artikel_konzentrationen (artikel_id,konzentration,beschreibung,kopfnoten,herznoten,basisnoten,bild_url) VALUES (?,?,?,?,?,?,?)'
-        ).run(artikel_id, konzentration, (beschreibung || '').trim(), (kopfnoten || '').trim(), (herznoten || '').trim(), (basisnoten || '').trim(), (bild_url || '').trim() || null);
+        ).run(artikel_id, konzentration, beschreibung || '', kopfnoten || '', herznoten || '', basisnoten || '', bild_url || null);
+        categoryRoutes.invalidateCache();
         res.json({ erfolg: true, id });
     } catch (err) {
         if (err.message?.includes('UNIQUE')) return res.status(409).json({ fehler: 'Konzentration existiert bereits' });
@@ -129,6 +149,7 @@ router.put('/konzentrationen/:id', (req, res) => {
         (bild_url ?? '').trim() || null,
         id
     );
+    categoryRoutes.invalidateCache();
     res.json({ erfolg: true });
 });
 
@@ -137,6 +158,7 @@ router.delete('/konzentrationen/:id', (req, res) => {
     const id = parseInt(req.params.id);
     if (!Number.isInteger(id) || id < 1) return res.status(400).json({ fehler: 'Ungültige ID' });
     db.prepare('DELETE FROM artikel_konzentrationen WHERE id = ?').run(id);
+    categoryRoutes.invalidateCache();
     res.json({ erfolg: true });
 });
 
@@ -154,6 +176,7 @@ router.post('/varianten', (req, res) => {
         const { lastInsertRowid: id } = db.prepare(
             'INSERT INTO artikel_varianten (konzentration_id,ml,preis,bestand) VALUES (?,?,?,?)'
         ).run(konzentration_id, ml, preis, 10);
+        categoryRoutes.invalidateCache();
         res.json({ erfolg: true, id });
     } catch (err) {
         if (err.message?.includes('UNIQUE')) return res.status(409).json({ fehler: 'ml-Variante existiert bereits' });
@@ -170,13 +193,14 @@ router.put('/varianten/:id', (req, res) => {
     if (!v) return res.status(404).json({ fehler: 'Variante nicht gefunden' });
 
     if (preis !== undefined) {
-        if (typeof preis !== 'number' || preis <= 0) return res.status(400).json({ fehler: 'Ungültiger Preis' });
+        if (typeof preis !== 'number' || preis <= 0 || preis > 99999) return res.status(400).json({ fehler: 'Ungültiger Preis' });
         db.prepare('UPDATE artikel_varianten SET preis = ? WHERE id = ?').run(preis, id);
     }
     if (bestand !== undefined) {
-        if (!Number.isInteger(bestand) || bestand < 0) return res.status(400).json({ fehler: 'Ungültiger Bestand' });
+        if (!Number.isInteger(bestand) || bestand < 0 || bestand > 99999) return res.status(400).json({ fehler: 'Ungültiger Bestand' });
         db.prepare('UPDATE artikel_varianten SET bestand = ? WHERE id = ?').run(bestand, id);
     }
+    categoryRoutes.invalidateCache();
     res.json({ erfolg: true });
 });
 
@@ -185,6 +209,7 @@ router.delete('/varianten/:id', (req, res) => {
     const id = parseInt(req.params.id);
     if (!Number.isInteger(id) || id < 1) return res.status(400).json({ fehler: 'Ungültige ID' });
     db.prepare('DELETE FROM artikel_varianten WHERE id = ?').run(id);
+    categoryRoutes.invalidateCache();
     res.json({ erfolg: true });
 });
 

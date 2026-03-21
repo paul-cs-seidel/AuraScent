@@ -7,43 +7,87 @@ const router = Router();
 // GET /api/user/bestellungen/meine
 router.get('/bestellungen/meine', istEingeloggt, (req, res) => {
     const bestellungen = db.prepare(
-        'SELECT * FROM bestellungen WHERE user_id = ? ORDER BY id DESC'
+        'SELECT * FROM bestellungen WHERE user_id = ? ORDER BY id DESC LIMIT 50'
     ).all(req.session.userId);
+
+    if (!bestellungen.length) return res.json([]);
+
+    const bIds = bestellungen.map(b => b.id);
+    const placeholders = bIds.map(() => '?').join(',');
+    const alleArtikel = db.prepare(
+        `SELECT * FROM bestellung_artikel WHERE bestellung_id IN (${placeholders})`
+    ).all(...bIds);
+
+    const artikelMap = new Map();
+    for (const a of alleArtikel) {
+        if (!artikelMap.has(a.bestellung_id)) artikelMap.set(a.bestellung_id, []);
+        artikelMap.get(a.bestellung_id).push(a);
+    }
 
     res.json(bestellungen.map(b => ({
         ...b,
-        artikel: db.prepare(
-            'SELECT * FROM bestellung_artikel WHERE bestellung_id = ?'
-        ).all(b.id)
+        artikel: artikelMap.get(b.id) || []
     })));
 });
 
 // GET /api/user/wishlist
 router.get('/wishlist', istEingeloggt, (req, res) => {
-    const items = db.prepare(`
+    const wishItems = db.prepare(`
         SELECT a.*, w.id as wishlist_id
         FROM wishlist w
         JOIN artikel a ON a.id = w.artikel_id
         WHERE w.user_id = ?
-    `).all(req.session.userId).map(a => {
-        const konzList = db.prepare('SELECT * FROM artikel_konzentrationen WHERE artikel_id = ? ORDER BY id').all(a.id);
+    `).all(req.session.userId);
+
+    if (!wishItems.length) return res.json([]);
+
+    const artikelIds = wishItems.map(a => a.id);
+    const placeholders = artikelIds.map(() => '?').join(',');
+
+    // Bulk load all concentrations + variants
+    const alleKonz = db.prepare(
+        `SELECT * FROM artikel_konzentrationen WHERE artikel_id IN (${placeholders}) ORDER BY id`
+    ).all(...artikelIds);
+
+    const konzMap = new Map();
+    const konzIds = [];
+    for (const kz of alleKonz) {
+        if (!konzMap.has(kz.artikel_id)) konzMap.set(kz.artikel_id, []);
+        konzMap.get(kz.artikel_id).push(kz);
+        konzIds.push(kz.id);
+    }
+
+    let variantenMap = new Map();
+    if (konzIds.length) {
+        const vPlaceholders = konzIds.map(() => '?').join(',');
+        const alleVarianten = db.prepare(
+            `SELECT * FROM artikel_varianten WHERE konzentration_id IN (${vPlaceholders})`
+        ).all(...konzIds);
+        for (const v of alleVarianten) {
+            if (!variantenMap.has(v.konzentration_id)) variantenMap.set(v.konzentration_id, []);
+            variantenMap.get(v.konzentration_id).push(v);
+        }
+    }
+
+    const items = wishItems.map(a => {
+        const konzList = konzMap.get(a.id) || [];
         const firstKonz = konzList[0] || {};
         const varianten = [];
         for (const kz of konzList) {
-            const vars = db.prepare('SELECT * FROM artikel_varianten WHERE konzentration_id = ?').all(kz.id);
+            const vars = variantenMap.get(kz.id) || [];
             for (const v of vars) {
                 varianten.push({ ...v, konzentration: kz.konzentration, bild_url: kz.bild_url });
             }
         }
-        const konzentrationen = konzList.map(kz => kz.konzentration);
         return {
             ...a,
             beschreibung: firstKonz.beschreibung || '',
             bild_url: firstKonz.bild_url || null,
-            konzentrationen,
+            konzentrationen: konzList.map(kz => kz.konzentration),
             preis: varianten.length ? Math.min(...varianten.map(v => v.preis)) : 0
         };
     });
+
     res.json(items);
 });
 

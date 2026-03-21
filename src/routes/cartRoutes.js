@@ -13,21 +13,39 @@ router.get('/', (req, res) => {
     const wk = req.session.warenkorb || [];
     if (!wk.length) return res.json([]);
 
+    const ids = wk.map(item => item.variante_id);
+    const placeholders = ids.map(() => '?').join(',');
+
+    const varianten = db.prepare(`
+        SELECT v.id, v.konzentration_id, v.ml, v.preis, v.bestand,
+               ak.konzentration, ak.bild_url, ak.bild_url as artikel_bild_url, ak.artikel_id,
+               a.name as artikel_name, a.marke
+        FROM artikel_varianten v
+        JOIN artikel_konzentrationen ak ON ak.id = v.konzentration_id
+        JOIN artikel a ON a.id = ak.artikel_id
+        WHERE v.id IN (${placeholders})
+    `).all(...ids);
+
+    const variantenMap = new Map(varianten.map(v => [v.id, v]));
+
+    // Alle benötigten Geschwister auf einmal laden
+    const konzIds = [...new Set(varianten.map(v => v.konzentration_id))];
+    let geschwisterMap = new Map();
+    if (konzIds.length) {
+        const kPlaceholders = konzIds.map(() => '?').join(',');
+        const alleSchwester = db.prepare(
+            `SELECT id, ml, konzentration_id FROM artikel_varianten WHERE konzentration_id IN (${kPlaceholders})`
+        ).all(...konzIds);
+        for (const g of alleSchwester) {
+            if (!geschwisterMap.has(g.konzentration_id)) geschwisterMap.set(g.konzentration_id, []);
+            geschwisterMap.get(g.konzentration_id).push({ id: g.id, ml: g.ml });
+        }
+    }
+
     const result = wk.map(item => {
-        const v = db.prepare(`
-            SELECT v.id, v.konzentration_id, v.ml, v.preis, v.bestand,
-                   ak.konzentration, ak.bild_url, ak.bild_url as artikel_bild_url, ak.artikel_id,
-                   a.name as artikel_name, a.marke
-            FROM artikel_varianten v
-            JOIN artikel_konzentrationen ak ON ak.id = v.konzentration_id
-            JOIN artikel a ON a.id = ak.artikel_id
-            WHERE v.id = ?
-        `).get(item.variante_id);
+        const v = variantenMap.get(item.variante_id);
         if (!v) return null;
-        const geschwister = db.prepare(
-            'SELECT id, ml FROM artikel_varianten WHERE konzentration_id = ?'
-        ).all(v.konzentration_id);
-        return { ...v, menge: item.menge, geschwister };
+        return { ...v, menge: item.menge, geschwister: geschwisterMap.get(v.konzentration_id) || [] };
     }).filter(Boolean);
 
     res.json(result);

@@ -7,7 +7,7 @@ const router = Router();
 router.post('/', (req, res) => {
     const wk = req.session.warenkorb || [];
     if (!wk.length)
-        return res.json({ erfolg: false, meldung: 'Warenkorb ist leer!' });
+        return res.status(400).json({ erfolg: false, meldung: 'Warenkorb ist leer!' });
 
     try {
         // Preise serverseitig ermitteln
@@ -27,7 +27,7 @@ router.post('/', (req, res) => {
         }).filter(Boolean);
 
         if (!positionen.length)
-            return res.json({ erfolg: false, meldung: 'Keine gültigen Artikel im Warenkorb.' });
+            return res.status(400).json({ erfolg: false, meldung: 'Keine gültigen Artikel im Warenkorb.' });
 
         // Atomare Transaktion: Bestand prüfen + reduzieren + Bestellung anlegen
         const bestellen = db.transaction(() => {
@@ -61,7 +61,7 @@ router.post('/', (req, res) => {
         req.session.warenkorb = [];
         req.session.save(() => res.json({ erfolg: true, bestellungId: bid }));
     } catch (err) {
-        res.json({ erfolg: false, meldung: err.message || 'Bestellung fehlgeschlagen.' });
+        res.status(409).json({ erfolg: false, meldung: err.message || 'Bestellung fehlgeschlagen.' });
     }
 });
 

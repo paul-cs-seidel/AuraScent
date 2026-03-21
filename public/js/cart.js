@@ -131,7 +131,7 @@ function entfernenAnimiert(varianteId) {
         }
     }, 160);
 
-    fetch(`/api/warenkorb/${varianteId}`, { method: 'DELETE' })
+    apiFetch(`/api/warenkorb/${varianteId}`, { method: 'DELETE' })
         .then(() => setTimeout(ladeWarenkorb, 200))
         .catch(e => console.error('Entfernen fehlgeschlagen:', e));
 }
@@ -148,7 +148,7 @@ async function aenderCartMenge(varianteId, delta) {
             return;
         }
     }
-    await fetch('/api/warenkorb', {
+    await apiFetch('/api/warenkorb', {
         method:  'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ variante_id: varianteId, delta })
@@ -159,7 +159,7 @@ async function aenderCartMenge(varianteId, delta) {
 // ── ML ÄNDERN ─────────────────────────────────────────────────
 async function aenderCartMl(alteVarianteId, neueVarianteId) {
     if (alteVarianteId === neueVarianteId) return;
-    await fetch('/api/warenkorb/variante', {
+    await apiFetch('/api/warenkorb/variante', {
         method:  'PUT',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ variante_id: alteVarianteId, neue_variante_id: neueVarianteId })
@@ -187,13 +187,12 @@ async function bezahlen(methode) {
     const btn = document.querySelector(`.pay-${methode}`);
     if (btn) { btn.style.opacity = '0.6'; btn.style.pointerEvents = 'none'; }
 
-    await new Promise(r => setTimeout(r, 900));
-
-    const res = await fetch('/api/bestellen', { method: 'POST' }).then(r => r.json()).catch(() => null);
-
-    if (!res) {
+    let res;
+    try {
+        res = await apiFetch('/api/bestellen', { method: 'POST' });
+    } catch (e) {
         if (btn) { btn.style.opacity = ''; btn.style.pointerEvents = ''; }
-        alert('Verbindungsfehler. Bitte erneut versuchen.');
+        alert(e.body?.meldung || 'Verbindungsfehler. Bitte erneut versuchen.');
         return;
     }
 
@@ -203,13 +202,13 @@ async function bezahlen(methode) {
             <div class="checkout-success">
                 <div class="checkout-success-icon">✓</div>
                 <h3>Bestellung aufgegeben!</h3>
-                <p>Bestellung #${res.bestellungId} · ${labels[methode]}</p>
+                <p>Bestellung #${escapeHtml(String(res.bestellungId))} · ${escapeHtml(labels[methode] || methode)}</p>
                 <button class="btn-primary" onclick="nachBestellung()">Fertig</button>
             </div>
         `;
     } else {
         if (btn) { btn.style.opacity = ''; btn.style.pointerEvents = ''; }
-        alert(`❌ ${res.meldung}`);
+        alert(res.meldung || 'Bestellung fehlgeschlagen.');
     }
 }
 

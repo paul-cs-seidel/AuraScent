@@ -3,6 +3,7 @@ let alleKategorien    = [];
 let currentUser       = null;
 let wishlistIds       = new Set();
 const modalKarteState = {};
+let _csrfToken        = null;
 
 // ── HELPERS ────────────────────────────────────────────────────
 function escapeHtml(str) {
@@ -14,9 +15,30 @@ function safeColor(c) {
     return /^#[0-9A-Fa-f]{6}$/.test(c) ? c : '#CCCCCC';
 }
 
-async function apiFetch(url, opts) {
+async function fetchCsrfToken() {
+    try {
+        const res = await fetch('/api/csrf-token');
+        const data = await res.json();
+        _csrfToken = data.token;
+    } catch (e) {
+        console.error('CSRF-Token laden fehlgeschlagen:', e);
+    }
+}
+
+async function apiFetch(url, opts = {}) {
+    // Automatisch CSRF-Token für zustandsverändernde Requests setzen
+    const method = (opts.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD' && _csrfToken) {
+        opts.headers = { ...opts.headers, 'X-CSRF-Token': _csrfToken };
+    }
     const r = await fetch(url, opts);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    if (!r.ok) {
+        const body = await r.json().catch(() => ({}));
+        const err = new Error(body.meldung || body.fehler || `HTTP ${r.status}`);
+        err.status = r.status;
+        err.body = body;
+        throw err;
+    }
     return r.json();
 }
 
@@ -204,6 +226,7 @@ const ICON_ARROW_RIGHT = `<svg width="9" height="15" viewBox="0 0 9 15" fill="no
 
 // ── INIT ───────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
+    await fetchCsrfToken();
     try {
         alleKategorien = await apiFetch('/api/kategorien');
     } catch (e) {
@@ -695,6 +718,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 drawer.style.transform  = '';
                 drawer.style.width      = '';
                 document.body.style.overflow = '';
+            }, 350);
+        }
+    });
+});
+
+// ── MOBILE MENU DRAG ──────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+    setupHorizontalDrag('menu-drag-handle', 'mobile-menu', 'mobile-menu-backdrop', {
+        closeThreshold: 80,
+        onClose: (drawer, backdrop) => {
+            setTimeout(() => {
+                closeMobileMenu();
+                drawer.style.transition = '';
+                drawer.style.transform  = '';
+                drawer.style.width      = '';
             }, 350);
         }
     });
