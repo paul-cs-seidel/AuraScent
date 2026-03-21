@@ -195,7 +195,7 @@ async function _mergeKaufen(ctx, itemId) {
 }
 
 // ── CARD MERGE API ─────────────────────────────────────────────
-function mergeExpand(itemId)                { _mergeExpand('card', itemId); }
+function mergeExpand(itemId)                { openProduktModal(itemId); }
 function mergeCollapse(itemId)              { _mergeCollapse('card', itemId); }
 function toggleMergePopup(typ, itemId)      { _mergeTogglePopup('card', typ, itemId); }
 function waehleKonzentration(itemId, konz)  { _mergeWaehleKonz('card', itemId, konz); }

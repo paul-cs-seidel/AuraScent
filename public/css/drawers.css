@@ -224,6 +224,76 @@
     .info-body   { padding: 1.5rem 1.5rem 3rem; }
 }
 
+@media (max-width: 480px) {
+    /* Drawers full-width */
+    #auth-drawer,
+    #cart-drawer        { width: 100vw; }
+    .drawer-header      { padding: 1rem 1.25rem; }
+    .drawer-header h2   { font-size: 1.05rem; }
+
+    /* Info modal */
+    .info-body          { padding: 1.25rem 1.25rem 2.5rem; }
+    .info-body h3       { font-size: 1.1rem; margin: 1.5rem 0 0.6rem; }
+    .info-body p,
+    .info-body li       { font-size: 0.85rem; }
+    .modal-bar-content  { padding: 0.5rem 1rem 0.6rem; }
+    .modal-bar-title    { font-size: 1rem; }
+
+    /* Cart */
+    #cart-items         { padding: 0.75rem 1.25rem; }
+    #cart-footer        { padding: 1rem 1.25rem 0.75rem; }
+    .checkout-body      { padding: 0.5rem 1.25rem 2rem; }
+    .checkout-handle    { padding: 0.75rem 1.25rem 0.4rem; }
+
+    /* Auth */
+    .auth-form-body     { padding: 1.25rem 1.25rem 1.5rem; }
+    .user-tabs          { padding: 0 1.25rem; }
+    .user-tab-content   { padding: 1rem 1.25rem; }
+
+    /* Admin */
+    .admin-inner        { padding: 0 1rem 3rem; }
+    .admin-header       { padding: 1.25rem 0 1rem; margin-bottom: 1rem; }
+    .admin-header h2    { font-size: 1.15rem; }
+
+    /* Tabs: horizontal scroll if needed */
+    .admin-tabs         { overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 0; margin-bottom: 1.25rem; }
+    .admin-tab          { font-size: 0.78rem; padding: 0.65rem 0.75rem; white-space: nowrap; }
+
+    /* Forms */
+    .admin-neu-form     { padding: 1rem; }
+    .admin-form-grid    { grid-template-columns: 1fr; }
+    .admin-form-grid-3  { grid-template-columns: 1fr; }
+
+    /* Tables: scrollable container */
+    .admin-tab-content  { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+    /* Detail view */
+    .admin-detail-head  { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+    .admin-detail-head h3 { font-size: 1.1rem; }
+    .admin-detail-meta  { font-size: 0.75rem; }
+    .admin-section      { padding: 1rem; margin-bottom: 1rem; }
+    .admin-section h4   { font-size: 0.85rem; }
+    .admin-section-head { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+
+    /* Concentration cards */
+    .admin-konz-card    { padding: 1rem; }
+    .admin-konz-head h5 { font-size: 0.88rem; }
+    .admin-konz-bild-row { flex-direction: column; align-items: stretch; }
+    .admin-konz-thumb   { width: 44px; height: 44px; }
+    .admin-textarea     { font-size: 0.82rem; min-height: 50px; }
+
+    /* Variant rows */
+    .admin-var-header   { grid-template-columns: 42px 1fr 1fr 28px; font-size: 0.62rem; }
+    .admin-var-row      { grid-template-columns: 42px 1fr 1fr 28px; }
+    .admin-var-ml       { font-size: 0.75rem; }
+    .admin-input-sm     { font-size: 0.75rem; padding: 0.3rem 0.4rem; }
+    .admin-var-add      { grid-template-columns: 42px 1fr auto; }
+
+    /* Buttons */
+    .admin-btn-sm       { font-size: 0.75rem; padding: 0.35rem 0.75rem; }
+    .admin-back-btn     { font-size: 0.8rem; }
+}
+
 /* ── MAGAZINE ARTICLE STYLES (Transparent Lab) ───────────────── */
 .mag-article { padding: 0; }
 
@@ -553,6 +623,17 @@
     .mag-fig-wide figcaption { padding: 0.75rem 1.5rem 0.5rem; }
     .mag-stats       { flex-direction: column; gap: 1.5rem; }
     .mag-compare     { flex-direction: column; }
+}
+
+@media (max-width: 480px) {
+    .mag-hero         { padding: 2.5rem 1rem 2rem; }
+    .mag-hero-title   { font-size: 1.7rem; }
+    .mag-hero-sub     { font-size: 0.9rem; }
+    .mag-body         { padding: 1.5rem 1rem 3rem; }
+    .mag-body p       { font-size: 0.88rem; }
+    .mag-quote        { font-size: 1.1rem; padding: 1.25rem 1.5rem; }
+    .mag-fig          { margin-left: -1rem; margin-right: -1rem; }
+    .mag-fig-wide     { margin-left: -1rem; margin-right: -1rem; }
 }
 
 /* ── AUTH DRAWER ─────────────────────────────────────────────── */

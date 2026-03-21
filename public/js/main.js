@@ -221,12 +221,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 // ── NAV ────────────────────────────────────────────────────────
 function renderNav() {
     const nav = document.getElementById('nav-links');
+    const mobileLinks = document.getElementById('mobile-menu-links');
     const alle = document.createElement('a');
     alle.className   = 'nav-link nav-link-alle';
     alle.textContent = 'Alle Parfüms';
     alle.href        = '#';
     alle.onclick     = (e) => { e.preventDefault(); openGridAll(); };
     nav.appendChild(alle);
+
+    // Mobile menu: "Alle Parfüms"
+    const mAlle = document.createElement('a');
+    mAlle.textContent = 'Alle Parfüms';
+    mAlle.href        = '#';
+    mAlle.onclick     = (e) => { e.preventDefault(); closeMobileMenu(); openGridAll(); };
+    mobileLinks.appendChild(mAlle);
+
     alleKategorien.forEach(k => {
         const a = document.createElement('a');
         a.className   = 'nav-link';
@@ -234,7 +243,38 @@ function renderNav() {
         a.href        = '#';
         a.onclick     = (e) => { e.preventDefault(); openGridWithKategorie(k.name); };
         nav.appendChild(a);
+
+        // Mobile menu link
+        const m = document.createElement('a');
+        m.textContent = k.name;
+        m.href        = '#';
+        m.onclick     = (e) => { e.preventDefault(); closeMobileMenu(); openGridWithKategorie(k.name); };
+        mobileLinks.appendChild(m);
     });
+}
+
+// ── MOBILE MENU ──────────────────────────────────────────────
+function toggleMobileMenu() {
+    const menu     = document.getElementById('mobile-menu');
+    const backdrop = document.getElementById('mobile-menu-backdrop');
+    const isOpen   = menu.classList.contains('mobile-menu-open');
+    if (isOpen) {
+        closeMobileMenu();
+    } else {
+        backdrop.classList.remove('hidden');
+        menu.classList.remove('mobile-menu-closed');
+        menu.classList.add('mobile-menu-open');
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function closeMobileMenu() {
+    const menu     = document.getElementById('mobile-menu');
+    const backdrop = document.getElementById('mobile-menu-backdrop');
+    menu.classList.remove('mobile-menu-open');
+    menu.classList.add('mobile-menu-closed');
+    backdrop.classList.add('hidden');
+    document.body.style.overflow = '';
 }
 
 // ── SCROLL REVEAL (Apple-Style staggered) ────────────────────
@@ -394,44 +434,44 @@ function renderPmHero(artikel) {
             ` : ''}
             <div class="pm-hero-preis">ab € ${artikel.preis.toFixed(2)}</div>
             <div class="pm-hero-buy">
-                <div class="merge-wrap" id="m-merge-${artikel.id}">
-                    <div class="merge-collapsed" id="m-merge-collapsed-${artikel.id}">
-                        <button class="merge-kaufen-btn" onclick="modalExpand(${artikel.id})">Kaufen</button>
-                    </div>
-                    <div class="merge-expanded hidden" id="m-merge-expanded-${artikel.id}">
-                        <div class="merge-pills">
-                            <div class="merge-pill-wrap" id="m-pill-konz-${artikel.id}">
-                                <button class="merge-pill" onclick="modalTogglePopup('konz',${artikel.id})">
-                                    <span class="merge-pill-label" id="m-pill-konz-label-${artikel.id}">Konz.</span>
-                                </button>
-                                <div class="merge-popup hidden" id="m-popup-konz-${artikel.id}">${mergeKonzOpts}</div>
-                            </div>
-                            <div class="merge-pill-wrap" id="m-pill-ml-${artikel.id}">
-                                <button class="merge-pill" onclick="modalTogglePopup('ml',${artikel.id})">
-                                    <span class="merge-pill-label" id="m-pill-ml-label-${artikel.id}">ml</span>
-                                </button>
-                                <div class="merge-popup hidden" id="m-popup-ml-${artikel.id}"></div>
-                            </div>
-                            <div class="merge-pill-wrap" id="m-pill-menge-${artikel.id}">
-                                <div class="merge-pill merge-pill-menge">
-                                    <button class="menge-minus" onclick="modalAenderMenge(${artikel.id},-1)">−</button>
-                                    <span class="merge-pill-label" id="m-pill-menge-label-${artikel.id}">1</span>
-                                    <button class="menge-plus" onclick="modalAenderMenge(${artikel.id},+1)">+</button>
-                                </div>
-                            </div>
-                            <button class="merge-cart-btn merge-cart-btn-disabled" id="m-merge-cart-btn-${artikel.id}"
-                                    onclick="modalKaufen(${artikel.id})">${ICON_CART}</button>
-                        </div>
-                        <button class="merge-close-btn" onclick="modalCollapse(${artikel.id})">✕</button>
-                    </div>
+            <div class="merge-wrap" id="m-merge-${artikel.id}">
+                <div class="merge-collapsed" id="m-merge-collapsed-${artikel.id}">
+                    <button class="merge-kaufen-btn" onclick="modalExpand(${artikel.id})">Kaufen</button>
                 </div>
-                <button class="herz-btn ${wishlistIds.has(artikel.id) ? 'herz-aktiv' : ''}"
-                    data-id="${artikel.id}"
-                    onclick="wishlistToggle(event,${artikel.id})"
-                    title="Zur Wunschliste">
-                    ${herzSVG(wishlistIds.has(artikel.id))}
-                </button>
+                <div class="merge-expanded hidden" id="m-merge-expanded-${artikel.id}">
+                    <div class="merge-pills">
+                        <div class="merge-pill-wrap" id="m-pill-konz-${artikel.id}">
+                            <button class="merge-pill" onclick="modalTogglePopup('konz',${artikel.id})">
+                                <span class="merge-pill-label" id="m-pill-konz-label-${artikel.id}">Konz.</span>
+                            </button>
+                            <div class="merge-popup hidden" id="m-popup-konz-${artikel.id}">${mergeKonzOpts}</div>
+                        </div>
+                        <div class="merge-pill-wrap" id="m-pill-ml-${artikel.id}">
+                            <button class="merge-pill" onclick="modalTogglePopup('ml',${artikel.id})">
+                                <span class="merge-pill-label" id="m-pill-ml-label-${artikel.id}">ml</span>
+                            </button>
+                            <div class="merge-popup hidden" id="m-popup-ml-${artikel.id}"></div>
+                        </div>
+                        <div class="merge-pill-wrap" id="m-pill-menge-${artikel.id}">
+                            <div class="merge-pill merge-pill-menge">
+                                <button class="menge-minus" onclick="modalAenderMenge(${artikel.id},-1)">−</button>
+                                <span class="merge-pill-label" id="m-pill-menge-label-${artikel.id}">1</span>
+                                <button class="menge-plus" onclick="modalAenderMenge(${artikel.id},+1)">+</button>
+                            </div>
+                        </div>
+                        <button class="merge-cart-btn merge-cart-btn-disabled" id="m-merge-cart-btn-${artikel.id}"
+                                onclick="modalKaufen(${artikel.id})">${ICON_CART}</button>
+                    </div>
+                    <button class="merge-close-btn" onclick="modalCollapse(${artikel.id})">✕</button>
+                </div>
             </div>
+            <button class="herz-btn ${wishlistIds.has(artikel.id) ? 'herz-aktiv' : ''}"
+                data-id="${artikel.id}"
+                onclick="wishlistToggle(event,${artikel.id})"
+                title="Zur Wunschliste">
+                ${herzSVG(wishlistIds.has(artikel.id))}
+            </button>
+        </div>
         </div>
     `;
 }

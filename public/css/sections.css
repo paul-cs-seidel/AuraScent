@@ -624,6 +624,56 @@
     .banner-section           { padding: 3rem var(--pad) 4rem; }
 }
 
+@media (max-width: 480px) {
+    /* Accordion highlight */
+    .accordion-section       { padding: 2.5rem var(--pad) 3rem; }
+    .accordion-item-name     { font-size: 1rem; }
+    .accordion-item-text     { font-size: 0.85rem; }
+    .accordion-right         { min-height: 300px; border-radius: 18px; }
+
+    /* Wide highlight */
+    .wide-highlight-section  { padding: 2rem var(--pad) 2.5rem; }
+    .wide-highlight-card     { padding: 2rem 1.5rem; border-radius: 18px; min-height: auto; flex-direction: column; }
+    .wide-hl-content         { flex: none; width: 100%; padding: 1.5rem; border-radius: 14px; }
+    .wide-hl-title           { font-size: 1.6rem; }
+    .wide-hl-text            { font-size: 0.82rem; max-width: none; }
+    .wide-hl-visual          { position: static; width: 100%; margin-top: 1.5rem; padding: 0; }
+    .wide-hl-shape           { width: 50px; border-radius: 8px 8px 0 0; }
+
+    /* Video */
+    .video-section           { padding: 2rem var(--pad) 2.5rem; }
+    .video-card              { border-radius: 18px; }
+    .video-content           { padding: 1.5rem 1rem 2rem; }
+    .video-title             { font-size: 1.5rem; }
+    .video-text              { font-size: 0.85rem; }
+    .video-sound-hint        { bottom: 0.75rem; right: 0.75rem; }
+
+    /* Spotlight */
+    .spotlight-section       { padding: 2rem var(--pad) 2.5rem; }
+    .spotlight-card          { border-radius: 18px; min-height: auto; }
+    .spotlight-visual        { min-height: 200px; padding: 1.5rem; }
+    .spotlight-content       { padding: 1.5rem; }
+    .spotlight-name          { font-size: 1.6rem; }
+    .spotlight-desc          { font-size: 0.88rem; }
+
+    /* Duo */
+    .duo-spotlight-section   { padding: 2rem var(--pad) 2.5rem; }
+    .duo-card                { padding: 2rem 1.25rem; border-radius: 18px; }
+    .duo-header              { margin-bottom: 2rem; }
+    .duo-title               { font-size: 1.5rem; }
+    .duo-text                { font-size: 0.88rem; }
+    .duo-visual              { border-radius: 16px; }
+
+    /* Banner */
+    .banner-section          { padding: 2rem var(--pad) 2.5rem; }
+    .banner-card             { padding: 3rem 1.5rem; border-radius: 18px; }
+    .banner-title            { font-size: 1.5rem; }
+    .banner-text             { font-size: 0.88rem; margin-bottom: 1.5rem; }
+    .banner-cta              { max-width: 100%; border-radius: 12px; }
+    .banner-input            { padding: 0.8rem 1rem; font-size: 0.82rem; }
+    .banner-btn              { padding: 0.8rem 1.2rem; font-size: 0.82rem; }
+}
+
 /* ── FEATURE CARDS CAROUSEL ─────────────────────────────────── */
 .feature-carousel-section {
     max-width: var(--max);
@@ -899,6 +949,25 @@
     .fc-prod-body         { padding: 1rem 1.6rem 2.5rem; }
     .fc-card-lab          { padding: 0 1.6rem 2.5rem; }
     .feature-carousel-section { margin-top: 3rem; }
+}
+
+@media (max-width: 480px) {
+    .feature-carousel-section { margin-top: 2rem; }
+    .fc-header            { margin-bottom: 1.2rem; }
+    .fc-section-title     { font-size: 1.6rem; }
+    .fc-card              { min-height: 400px; border-radius: 18px; }
+    .fc-card-title        { font-size: 1.2rem; }
+    .fc-card-text         { padding: 1.2rem 1.2rem 0; }
+    .fc-prod-body         { padding: 0.8rem 1.2rem 2rem; }
+    .fc-card-lab          { padding: 0 1.2rem 2rem; }
+    .fc-track             { gap: 12px; }
+    .fc-arrows            { gap: 0.35rem; margin-top: 0.75rem; }
+    .passt-section        { margin-top: 2.5rem; padding: 0 var(--pad) 2.5rem; }
+    .passt-title          { font-size: 1.6rem; margin-bottom: 1.2rem; }
+    .passt-card           { border-radius: 18px; height: auto; min-height: 400px; }
+    .passt-left           { padding: 1.5rem; }
+    .passt-item-name      { font-size: 1.05rem; }
+    .passt-item-text      { font-size: 0.85rem; }
 }
 
 /* ── PASST PERFEKT ACCORDION ───────────────────────────────── */

@@ -38,3 +38,10 @@ body {
 a { text-decoration: none; color: inherit; }
 button, input, select, textarea { font-family: inherit; }
 .hidden { display: none; }
+
+@media (max-width: 480px) {
+    :root {
+        --pad: 1rem;
+    }
+    body { padding-top: 48px; }
+}

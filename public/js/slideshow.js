@@ -61,9 +61,7 @@ function slideBuyHTML(artikel) {
 
 // ── SLIDE MERGE WRAPPERS (delegate to unified merge) ───────────
 function slideExpand(itemId) {
-    slideshowWasPlaying = slideshowPlaying;
-    if (slideshowPlaying) pauseSlideshow();
-    _mergeExpand('slide', itemId);
+    openProduktModal(itemId);
 }
 
 function slideCollapse(itemId) {

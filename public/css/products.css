@@ -2,6 +2,15 @@
 .kategorien-wrapper { padding: 5rem 0 7rem; }
 .kat-sektion        { margin-bottom: 10rem; }
 
+@media (max-width: 480px) {
+    .kategorien-wrapper { padding: 2.5rem 0 3rem; }
+    .kat-sektion        { margin-bottom: 4rem; }
+    .kat-header         { margin-bottom: 1.5rem; }
+    .kat-titel          { font-size: 1.6rem; }
+    .show-all-link      { font-size: 0.75rem; }
+    .slider-track       { gap: 16px; }
+}
+
 .kat-header {
     max-width:       var(--max);
     margin:          0 auto 2.5rem;
@@ -649,7 +658,6 @@
     gap:         0.5rem;
     flex-wrap:   wrap;
 }
-.pm-hero-buy .merge-kaufen-btn { max-width: 180px; }
 
 /* Grid section */
 .pm-grid-section {
@@ -722,4 +730,37 @@
     .pm-hero-img     { flex: 0 0 30%; }
     .pm-hero-name    { font-size: 1.1rem; }
     .pm-grid         { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+    .pm-hero {
+        padding-bottom: 0;
+    }
+    .pm-hero-buy {
+        padding: 0.5rem 1rem 1.5rem;
+        box-sizing: border-box;
+    }
+    .pm-hero-buy .merge-wrap {
+        flex: 1;
+        min-width: 0;
+    }
+    .pm-hero-buy .merge-kaufen-btn {
+        max-width: none;
+        width:     100%;
+    }
+    .pm-hero-buy .merge-expanded {
+        width: 100%;
+    }
+    .pm-hero-buy .merge-pills {
+        width:     100%;
+        flex-wrap: nowrap;
+    }
+    .pm-hero-buy .merge-pill {
+        flex:    1;
+        justify-content: center;
+    }
+    .pm-hero-buy .merge-cart-btn {
+        flex: 0 0 44px;
+        width: 44px;
+    }
+    .pm-hero-buy:has(.merge-expanded:not(.hidden)) .herz-btn { display: none; }
 }
