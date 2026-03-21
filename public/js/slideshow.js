@@ -5,7 +5,7 @@
 /** @type {SlideshowSlide[]} */
 const slideshowData = [
     {
-        name: 'Burberry Hero',
+        name: 'Hero',
         marke: 'Burberry',
         beschreibung: 'Burberrys Vision von modernem Heldentum fordert traditionelle Stereotypen heraus. Hero verbindet Stärke und Subtilität, Kraft und Empfindlichkeit zu einem fesselnden Duft voller Gegensätze.',
         kopf: 'Bergamotte-Essenz',
