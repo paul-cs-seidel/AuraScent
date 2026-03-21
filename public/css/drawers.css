@@ -660,16 +660,12 @@
 /* ── MOBILE FULL-BLEED KAUFEN BUTTON ─────────────────────────── */
 @media (max-width: 480px) {
 
-    /* generischer kaufen button (anpassen falls andere klasse) */
-    .kaufen-btn,
-    .btn-kaufen,
-    .product-buy-btn,
-    .info-body button {
+    .info-body .merge-kaufen-btn {
         display: block;
         width: calc(100% + 2.5rem);   /* gleicht parent padding (1.25rem links + rechts) aus */
         margin-left: -1.25rem;        /* zieht bis ganz links */
-        margin-right: -1.25rem;       /* optional: auch rechts bündig */
-        border-radius: 0;             /* optional: edge-to-edge */
+        margin-right: -1.25rem;
+        border-radius: 0;             /* edge-to-edge */
     }
 
 }
