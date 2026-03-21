@@ -22,12 +22,19 @@ const adminRoutes    = require('./src/routes/adminRoutes');
 const isProd = process.env.NODE_ENV === 'production';
 
 // ── Session secret validation ──────────────────────────────────
-const SESSION_SECRET = process.env.SESSION_SECRET;
-if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
-    console.error('FATAL: SESSION_SECRET muss in .env gesetzt sein (mind. 32 Zeichen).');
-    console.error('Generieren mit: node -e "console.log(require(\'crypto\').randomBytes(48).toString(\'hex\'))"');
-    process.exit(1);
-}
+const SESSION_SECRET = (() => {
+    const secret = process.env.SESSION_SECRET;
+    if (!secret || secret.length < 32) {
+        if (isProd) {
+            console.error('FATAL: SESSION_SECRET muss in .env gesetzt sein (mind. 32 Zeichen).');
+            console.error('Generieren mit: node -e "console.log(require(\'crypto\').randomBytes(48).toString(\'hex\'))"');
+            process.exit(1);
+        }
+        console.warn('⚠️  Kein SESSION_SECRET gesetzt – zufälliger Schlüssel wird für Development generiert.');
+        return crypto.randomBytes(48).toString('hex');
+    }
+    return secret;
+})();
 
 const app = express();
 
