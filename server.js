@@ -15,6 +15,7 @@ const userRoutes     = require('./src/routes/userRoutes');
 const adminRoutes    = require('./src/routes/adminRoutes');
 
 const app = express();
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 app.use(express.json({ limit: '100kb' }));
 
 app.use((req, res, next) => {
