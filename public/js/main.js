@@ -375,6 +375,16 @@ function openProduktModal(artikelId) {
     aktuellesModalArtikelId = artikelId;
     renderPmHero(artikel);
 
+    // On mobile, auto-expand the selection pills so suggestions are visible immediately
+    if (window.innerWidth <= 480) {
+        const collapsed = document.getElementById(`m-merge-collapsed-${artikelId}`);
+        const expanded  = document.getElementById(`m-merge-expanded-${artikelId}`);
+        if (collapsed && expanded) {
+            collapsed.classList.add('hidden');
+            expanded.classList.remove('hidden');
+        }
+    }
+
     if (isOpen) {
         document.getElementById('pm-scroll').scrollTo({ top: 0, behavior: 'smooth' });
         if (modal.classList.contains('pm-full')) {
@@ -454,7 +464,8 @@ function renderPmHero(artikel) {
                 </div>
             ` : ''}
             <div class="pm-hero-preis">ab € ${artikel.preis.toFixed(2)}</div>
-            <div class="pm-hero-buy">
+        </div>
+        <div class="pm-hero-buy">
             <div class="merge-wrap" id="m-merge-${artikel.id}">
                 <div class="merge-collapsed" id="m-merge-collapsed-${artikel.id}">
                     <button class="merge-kaufen-btn" onclick="modalExpand(${artikel.id})">Kaufen</button>
@@ -492,7 +503,6 @@ function renderPmHero(artikel) {
                 title="Zur Wunschliste">
                 ${herzSVG(wishlistIds.has(artikel.id))}
             </button>
-        </div>
         </div>
     `;
 }
