@@ -109,8 +109,7 @@
     .grid-overlay-inner {
         max-width:     100%;
         border-radius: 0;
-        height:        100vh;
-        height:        100dvh;
+        height:        100%;
     }
     .grid-overlay-inner .modal-bar {
         border-radius:       0;

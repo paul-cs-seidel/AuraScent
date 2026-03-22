@@ -96,7 +96,7 @@
     position:   fixed;
     top:        0;
     right:      0;
-    height:     100%;
+    bottom:     0;
     width:      420px;
     max-width:  100vw;
     background: var(--white);
@@ -254,8 +254,7 @@
     .info-inner  {
         max-width:     100%;
         border-radius: 0;
-        height:        100vh;
-        height:        100dvh;
+        height:        100%;
     }
     .info-inner .modal-bar {
         border-radius:       0;
@@ -272,8 +271,6 @@
     #auth-drawer,
     #cart-drawer        {
         width:  100vw;
-        height: 100vh;
-        height: 100dvh;
     }
     .drawer-header      {
         padding:     1rem 1.25rem;

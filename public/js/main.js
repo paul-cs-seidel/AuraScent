@@ -31,7 +31,12 @@ function unlockScroll() {
         const scrollY = parseInt(document.body.dataset.scrollY || '0', 10);
         document.body.classList.remove('no-scroll');
         document.body.style.top = '';
+        // instant scroll restore – bypass smooth scrolling
+        const html = document.documentElement;
+        const prev = html.style.scrollBehavior;
+        html.style.scrollBehavior = 'auto';
         window.scrollTo(0, scrollY);
+        html.style.scrollBehavior = prev;
     }
 }
 

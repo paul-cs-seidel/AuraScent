@@ -323,7 +323,7 @@
     position:        fixed;
     top:             0;
     right:           0;
-    height:          100%;
+    bottom:          0;
     width:           300px;
     max-width:       85vw;
     z-index:         700;
@@ -388,12 +388,8 @@
 .mobile-menu-links a:hover,
 .mobile-menu-links a:active { background: var(--bg); }
 
-/* Mobile menu: full height + safe areas on phones */
+/* Mobile menu: safe areas on phones */
 @media (max-width: 480px) {
-    .mobile-menu {
-        height: 100vh;
-        height: 100dvh;
-    }
     .mobile-menu .drawer-header {
         padding-top: calc(1.5rem + env(safe-area-inset-top, 0px));
     }

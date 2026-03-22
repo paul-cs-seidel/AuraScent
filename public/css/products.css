@@ -743,13 +743,11 @@
 @media (max-width: 650px) {
     /* Product modal: full height on mobile with safe areas */
     .produkt-modal.pm-peek .pm-inner {
-        height:        100vh;
-        height:        100dvh;
+        height:        100%;
         border-radius: 0;
     }
     .produkt-modal.pm-full .pm-inner {
-        height:        100vh;
-        height:        100dvh;
+        height:        100%;
         border-radius: 0;
     }
     .produkt-modal .modal-bar {

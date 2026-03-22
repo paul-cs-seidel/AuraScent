@@ -127,13 +127,13 @@ function erstelleVideoSection(opts) {
                 <div class="video-eyebrow">${escapeHtml(opts.eyebrow || '')}</div>
                 <h2 class="video-title">${escapeHtml(opts.title || '')}</h2>
                 <p class="video-text">${escapeHtml(opts.text || '')}</p>
+                <button class="video-read-btn" onclick="openInfoModal('article-progress')" aria-label="Artikel lesen">
+                    <span class="fc-card-read-label">Lesen</span>
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                        <path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
             </div>
-            <button class="video-read-btn" onclick="openInfoModal('article-progress')" aria-label="Artikel lesen">
-                <span class="fc-card-read-label">Lesen</span>
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </button>
         </div>
     `;
     return section;
