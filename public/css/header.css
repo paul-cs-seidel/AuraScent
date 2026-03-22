@@ -9,6 +9,7 @@
     backdrop-filter:         var(--backdrop-blur);
     -webkit-backdrop-filter: var(--backdrop-blur);
     border-bottom:           1px solid var(--border);
+    padding-top:             env(safe-area-inset-top, 0px);
 }
 
 .header-nav {
