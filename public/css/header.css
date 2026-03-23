@@ -33,11 +33,12 @@
 }
 
 .logo-icon {
-    width:        28px;
-    height:       28px;
+    width:        36px;
+    height:       36px;
     display:      block;
     flex-shrink:  0;
     object-fit:   contain;
+    margin-right: -0.75rem;
 }
 
 .nav-links-wrap {
