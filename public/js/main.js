@@ -371,7 +371,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 inner.style.transition = '';
                 inner.style.transform  = '';
                 inner.style.height     = '';
-                document.body.style.overflow = '';
+                unlockScroll();
                 document.getElementById('grid-overlay-items').innerHTML = '';
             }, 400);
         }
@@ -385,7 +385,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 drawer.style.transition = '';
                 drawer.style.transform  = '';
                 drawer.style.width      = '';
-                document.body.style.overflow = '';
+                unlockScroll();
             }, 350);
         }
     });
@@ -398,7 +398,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 drawer.style.transition = '';
                 drawer.style.transform  = '';
                 drawer.style.width      = '';
-                document.body.style.overflow = '';
+                unlockScroll();
             }, 350);
         }
     });

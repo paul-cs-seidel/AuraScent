@@ -46,7 +46,9 @@ router.get('/wishlist', istEingeloggt, (req, res) => {
 
     // Bulk load all concentrations + variants
     const alleKonz = db.prepare(
-        `SELECT * FROM artikel_konzentrationen WHERE artikel_id IN (${placeholders}) ORDER BY id`
+        `SELECT * FROM artikel_konzentrationen WHERE artikel_id IN (${placeholders}) ORDER BY CASE konzentration
+            WHEN 'Eau de Cologne' THEN 1 WHEN 'Eau de Toilette' THEN 2 WHEN 'Eau de Parfum' THEN 3
+            WHEN 'Parfum' THEN 4 WHEN 'Elixir' THEN 5 WHEN 'Extrait de Parfum' THEN 6 ELSE 99 END`
     ).all(...artikelIds);
 
     const konzMap = new Map();

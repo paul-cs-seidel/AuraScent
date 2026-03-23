@@ -51,7 +51,9 @@ router.get('/artikel/:id', (req: Request, res: Response) => {
     const a = db.prepare('SELECT a.*, k.name as kategorie_name FROM artikel a JOIN kategorien k ON k.id = a.kategorie_id WHERE a.id = ?').get(id) as Record<string, unknown> | undefined;
     if (!a) return res.status(404).json({ fehler: 'Artikel nicht gefunden' });
 
-    const konzentrationen = db.prepare('SELECT * FROM artikel_konzentrationen WHERE artikel_id = ? ORDER BY id').all(id) as Array<Record<string, unknown>>;
+    const konzentrationen = db.prepare(`SELECT * FROM artikel_konzentrationen WHERE artikel_id = ? ORDER BY CASE konzentration
+        WHEN 'Eau de Cologne' THEN 1 WHEN 'Eau de Toilette' THEN 2 WHEN 'Eau de Parfum' THEN 3
+        WHEN 'Parfum' THEN 4 WHEN 'Elixir' THEN 5 WHEN 'Extrait de Parfum' THEN 6 ELSE 99 END`).all(id) as Array<Record<string, unknown>>;
     for (const k of konzentrationen) {
         k.varianten = db.prepare('SELECT * FROM artikel_varianten WHERE konzentration_id = ? ORDER BY id').all(k.id as number);
     }

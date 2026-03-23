@@ -57,9 +57,7 @@ body {
     color:                  var(--ink);
     -webkit-font-smoothing: antialiased;
     overflow-x:             hidden;
-    min-height:             100vh;
     min-height:             100dvh;
-    padding-top:            calc(52px + env(safe-area-inset-top));
 }
 a { text-decoration: none; color: inherit; }
 button, input, select, textarea { font-family: inherit; }
@@ -76,27 +74,4 @@ body.no-scroll {
     right: 0;
     overflow: hidden;
     overscroll-behavior: none;
-}
-
-@media (max-width: 480px) {
-    :root {
-        --pad: 1rem;
-    }
-    body { padding-top: calc(48px + env(safe-area-inset-top)); }
-}
-
-/* ── iOS VIEWPORT FIX ───────────────────────────────────────── */
-@supports (height: 100dvh) {
-    html, body {
-        min-height: 100dvh;
-    }
-}
-
-/* ── MODAL SAFE AREAS ────────────────────────────────────────── */
-.info-body {
-    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
-}
-
-.modal-bar {
-    padding-top: env(safe-area-inset-top);
 }

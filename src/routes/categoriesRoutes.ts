@@ -20,7 +20,9 @@ router.get('/', (_req: Request, res: Response) => {
         SELECT ak.*, a.kategorie_id
         FROM artikel_konzentrationen ak
         JOIN artikel a ON a.id = ak.artikel_id
-        ORDER BY ak.artikel_id, ak.id
+        ORDER BY ak.artikel_id, CASE ak.konzentration
+            WHEN 'Eau de Cologne' THEN 1 WHEN 'Eau de Toilette' THEN 2 WHEN 'Eau de Parfum' THEN 3
+            WHEN 'Parfum' THEN 4 WHEN 'Elixir' THEN 5 WHEN 'Extrait de Parfum' THEN 6 ELSE 99 END
     `).all() as Array<Record<string, unknown>>;
     const alleVarianten = db.prepare(`
         SELECT v.*, ak.artikel_id, ak.konzentration
