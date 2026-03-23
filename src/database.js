@@ -29,8 +29,14 @@ db.exec(`CREATE TABLE IF NOT EXISTS artikel (
     marke        TEXT NOT NULL DEFAULT '',
     duftfamilie  TEXT,
     geschlecht   TEXT NOT NULL DEFAULT 'Unisex',
+    sort_order   INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (kategorie_id) REFERENCES kategorien(id)
 )`);
+
+// Migration: add sort_order column if missing
+try {
+    db.exec(`ALTER TABLE artikel ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0`);
+} catch { /* column already exists */ }
 
 db.exec(`CREATE TABLE IF NOT EXISTS artikel_konzentrationen (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,

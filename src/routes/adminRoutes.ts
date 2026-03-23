@@ -24,8 +24,25 @@ router.get('/artikel', (_req: Request, res: Response) => {
                (SELECT MIN(v.preis) FROM artikel_varianten v JOIN artikel_konzentrationen ak ON ak.id = v.konzentration_id WHERE ak.artikel_id = a.id) as preis
         FROM artikel a
         JOIN kategorien k ON k.id = a.kategorie_id
+        ORDER BY a.kategorie_id, a.sort_order, a.id
     `).all();
     res.json(artikel);
+});
+
+router.put('/artikel/reorder', (req: Request, res: Response) => {
+    const { order } = req.body;
+    if (!Array.isArray(order)) return res.status(400).json({ fehler: 'order muss ein Array sein' });
+    const stmt = db.prepare('UPDATE artikel SET sort_order = ? WHERE id = ?');
+    const run = db.transaction((items: Array<{ id: number; sort_order: number }>) => {
+        for (const item of items) {
+            if (!Number.isInteger(item.id) || item.id < 1) continue;
+            if (!Number.isInteger(item.sort_order)) continue;
+            stmt.run(item.sort_order, item.id);
+        }
+    });
+    run(order);
+    invalidateCache();
+    res.json({ erfolg: true });
 });
 
 router.get('/artikel/:id', (req: Request, res: Response) => {

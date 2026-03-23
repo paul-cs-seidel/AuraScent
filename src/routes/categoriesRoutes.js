@@ -17,7 +17,7 @@ router.get('/', (req, res) => {
     const kats = db.prepare('SELECT * FROM kategorien').all();
 
     // Alle Daten in einem Durchgang laden (statt N+1 Queries)
-    const alleArtikel = db.prepare('SELECT * FROM artikel ORDER BY kategorie_id, id').all();
+    const alleArtikel = db.prepare('SELECT * FROM artikel ORDER BY kategorie_id, sort_order, id').all();
     const alleKonz = db.prepare(`
         SELECT ak.*, a.kategorie_id
         FROM artikel_konzentrationen ak

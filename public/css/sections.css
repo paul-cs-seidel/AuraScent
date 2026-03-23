@@ -20,7 +20,7 @@
     position:      relative;
     overflow:      hidden;
     flex-shrink:   0;
-    flex-basis:    60%;
+    flex-basis:    70%;
 }
 .video-embed video {
     position:   absolute;
@@ -195,6 +195,11 @@
     white-space: nowrap;
 }
 .banner-btn:hover { background: #0060C0; }
+
+/* ── DESKTOP VIDEO 16:9 ───────────────────────────────────────── */
+@media (min-width: 769px) {
+    .video-card               { aspect-ratio: 1 / 1; }
+}
 
 /* ── RESPONSIVE VIDEO & BANNER ────────────────────────────────── */
 @media (max-width: 768px) {

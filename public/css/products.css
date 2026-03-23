@@ -524,7 +524,7 @@
     overflow:        hidden;
     will-change:     transform;
 }
-.produkt-modal.pm-peek .pm-inner { height: 65vh; }
+.produkt-modal.pm-peek .pm-inner { height: 620px; }
 .produkt-modal.pm-full .pm-inner {
     height:        92vh;
     height:        92dvh;

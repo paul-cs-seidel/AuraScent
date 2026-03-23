@@ -4,6 +4,10 @@
 // ── ADMIN PANEL ───────────────────────────────────────────────
 /** @type {AdminArtikelDetail | null} */
 let adminArtikelDetail = null;
+/** @type {Array<any>} */
+let adminArtikelCache = [];
+let adminFilterKat = '';
+let adminFilterSearch = '';
 
 async function oeffneAdmin() {
     document.getElementById('admin-panel').classList.remove('hidden');
@@ -59,14 +63,55 @@ async function ladeAdminArtikel() {
     try {
         artikel = await apiFetch('/api/admin/artikel');
     } catch { container.innerHTML = '<p>Laden fehlgeschlagen.</p>'; return; }
+    adminArtikelCache = artikel;
+    adminRenderArtikelListe();
+}
+
+function adminRenderArtikelListe() {
+    const container = document.getElementById('admin-artikel-liste');
+    const artikel = adminArtikelCache;
+
+    // Unique categories for filter
+    const kats = [...new Set(artikel.map(a => a.kategorie_name))].sort();
+
+    let filtered = artikel;
+    if (adminFilterKat) {
+        filtered = filtered.filter(a => a.kategorie_name === adminFilterKat);
+    }
+    if (adminFilterSearch) {
+        const q = adminFilterSearch.toLowerCase();
+        filtered = filtered.filter(a =>
+            a.name.toLowerCase().includes(q) ||
+            (a.marke || '').toLowerCase().includes(q) ||
+            String(a.id).includes(q)
+        );
+    }
+
     container.innerHTML = `
+        <div class="admin-filter-bar">
+            <div class="admin-search-wrap">
+                <svg class="admin-search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <input id="admin-search" class="admin-input admin-search-input" placeholder="Artikel suchen…" value="${escapeHtml(adminFilterSearch)}" oninput="adminFilterSearch=this.value;adminRenderArtikelListe()">
+            </div>
+            <select id="admin-filter-kat" class="admin-input admin-filter-select" onchange="adminFilterKat=this.value;adminRenderArtikelListe()">
+                <option value="">Alle Kategorien</option>
+                ${kats.map(k => `<option value="${escapeHtml(k)}" ${k === adminFilterKat ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
+            </select>
+            <span class="admin-filter-count">${filtered.length} von ${artikel.length}</span>
+        </div>
         <table class="admin-table">
             <thead>
-                <tr><th>ID</th><th>Name</th><th>Marke</th><th>Kategorie</th><th>Preis ab</th><th>Varianten</th><th>Aktion</th></tr>
+                <tr><th>Pos.</th><th>ID</th><th>Name</th><th>Marke</th><th>Kategorie</th><th>Preis ab</th><th>Varianten</th><th>Aktion</th></tr>
             </thead>
             <tbody>
-                ${artikel.map(a => `
+                ${filtered.map((a, idx) => `
                     <tr class="admin-row-clickable" onclick="adminZeigeDetailView(${a.id})">
+                        <td class="admin-pos-cell" onclick="event.stopPropagation()">
+                            <div class="admin-pos-btns">
+                                <button class="admin-pos-btn" onclick="adminMoveArtikel(${a.id},-1)" title="Nach oben" ${idx === 0 ? 'disabled' : ''}>&#9650;</button>
+                                <button class="admin-pos-btn" onclick="adminMoveArtikel(${a.id},1)" title="Nach unten" ${idx === filtered.length - 1 ? 'disabled' : ''}>&#9660;</button>
+                            </div>
+                        </td>
                         <td>${a.id}</td>
                         <td><strong>${escapeHtml(a.name)}</strong></td>
                         <td>${escapeHtml(a.marke || '')}</td>
@@ -79,6 +124,37 @@ async function ladeAdminArtikel() {
             </tbody>
         </table>
     `;
+}
+
+async function adminMoveArtikel(id, direction) {
+    // Get the current filtered list (reorder within same category)
+    const artikel = adminArtikelCache;
+    const item = artikel.find(a => a.id === id);
+    if (!item) return;
+
+    // Get items in same category, sorted by current sort_order
+    const katItems = artikel
+        .filter(a => a.kategorie_id === item.kategorie_id)
+        .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id);
+
+    const idx = katItems.findIndex(a => a.id === id);
+    const swapIdx = idx + direction;
+    if (swapIdx < 0 || swapIdx >= katItems.length) return;
+
+    // Swap sort_order values
+    const order = katItems.map((a, i) => {
+        let newOrder = i;
+        if (i === idx) newOrder = swapIdx;
+        if (i === swapIdx) newOrder = idx;
+        return { id: a.id, sort_order: newOrder };
+    });
+
+    await apiFetch('/api/admin/artikel/reorder', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order })
+    }).catch(() => {});
+    await ladeAdminArtikel();
 }
 
 async function ladeAdminKategorien() {

@@ -15,7 +15,7 @@ router.get('/', (_req: Request, res: Response) => {
 
     const kats = db.prepare('SELECT * FROM kategorien').all() as Array<Record<string, unknown>>;
 
-    const alleArtikel = db.prepare('SELECT * FROM artikel ORDER BY kategorie_id, id').all() as Array<Record<string, unknown>>;
+    const alleArtikel = db.prepare('SELECT * FROM artikel ORDER BY kategorie_id, sort_order, id').all() as Array<Record<string, unknown>>;
     const alleKonz = db.prepare(`
         SELECT ak.*, a.kategorie_id
         FROM artikel_konzentrationen ak

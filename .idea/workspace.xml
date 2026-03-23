@@ -5,7 +5,16 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e9d9e420-885b-492f-a32f-b5c124336c0a" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.env.example" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/css/drawers.css" beforeDir="false" afterPath="$PROJECT_DIR$/public/css/drawers.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/css/products.css" beforeDir="false" afterPath="$PROJECT_DIR$/public/css/products.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/css/sections.css" beforeDir="false" afterPath="$PROJECT_DIR$/public/css/sections.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/js/admin.js" beforeDir="false" afterPath="$PROJECT_DIR$/public/js/admin.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/database.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/database.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/database.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/database.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/routes/adminRoutes.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/routes/adminRoutes.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/routes/adminRoutes.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/routes/adminRoutes.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/routes/categoriesRoutes.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/routes/categoriesRoutes.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/routes/categoriesRoutes.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/routes/categoriesRoutes.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -84,7 +93,7 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1774248088686</updated>
-      <workItem from="1774248090029" duration="1207000" />
+      <workItem from="1774248090029" duration="1958000" />
     </task>
     <servers />
   </component>
