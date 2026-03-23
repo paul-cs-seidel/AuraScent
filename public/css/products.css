@@ -526,8 +526,7 @@
 }
 .produkt-modal.pm-peek .pm-inner { height: 620px; }
 .produkt-modal.pm-full .pm-inner {
-    height:        92vh;
-    height:        92dvh;
+    height:        92%;
     border-radius: 20px 20px 0 0;
 }
 
