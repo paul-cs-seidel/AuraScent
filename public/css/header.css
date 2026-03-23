@@ -22,7 +22,23 @@
     gap:         2rem;
 }
 
-.logo { font-size: 1rem; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.logo {
+    display:        inline-flex;
+    align-items:    center;
+    gap:            0.35rem;
+    font-size:      1rem;
+    font-weight:    600;
+    color:          var(--ink);
+    white-space:    nowrap;
+}
+
+.logo-icon {
+    width:        28px;
+    height:       28px;
+    display:      block;
+    flex-shrink:  0;
+    object-fit:   contain;
+}
 
 .nav-links-wrap {
     flex:                1;
