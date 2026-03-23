@@ -66,7 +66,7 @@ function hideSheet(innerId, backdropId, opts = {}) {
     setTimeout(() => {
         if (backdropId) {
             const bd = document.getElementById(backdropId);
-            if (bd) { bd.classList.add('hidden'); bd.style.transition = ''; bd.style.opacity = ''; }
+            if (bd) { bd.classList.add('hidden'); bd.style.opacity = ''; bd.style.transition = ''; }
         }
         inner.style.transition = '';
         inner.style.transform = '';
@@ -98,7 +98,7 @@ function closeDrawer(drawerId, backdropId, openCls, closedCls, animate) {
         if (backdrop) { backdrop.style.transition = 'opacity 0.3s ease'; backdrop.style.opacity = '0'; }
         setTimeout(() => {
             drawer.classList.replace(openCls, closedCls);
-            if (backdrop) { backdrop.classList.add('hidden'); backdrop.style.transition = ''; backdrop.style.opacity = ''; }
+            if (backdrop) { backdrop.classList.add('hidden'); backdrop.style.opacity = ''; backdrop.style.transition = ''; }
             drawer.style.transition = '';
             drawer.style.transform = '';
             unlockScroll();
@@ -230,18 +230,26 @@ function setupVerticalDrag(handleId, innerId, overlayId, opts = {}) {
         const inner = document.getElementById(innerId);
         const overlay = document.getElementById(overlayId);
         inner.style.transition = upTransition;
-        if (overlay) {
-            if (isOverlayBg) { overlay.style.transition = 'background 0.3s ease'; overlay.style.background = ''; }
-            else { overlay.style.transition = 'opacity 0.3s ease'; overlay.style.opacity = ''; }
-        }
         if (dy > closeThreshold) {
+            if (overlay) {
+                if (isOverlayBg) { overlay.style.transition = 'background 0.3s ease'; overlay.style.background = 'rgba(0,0,0,0)'; }
+                else { overlay.style.transition = 'opacity 0.3s ease'; overlay.style.opacity = '0'; }
+            }
             inner.style.height = baseH + 'px';
             if (onClose) onClose(inner, overlay);
         } else if (expandThreshold && dy < -expandThreshold && onExpand) {
+            if (overlay) {
+                if (isOverlayBg) { overlay.style.transition = 'background 0.3s ease'; overlay.style.background = ''; }
+                else { overlay.style.transition = 'opacity 0.3s ease'; overlay.style.opacity = ''; }
+            }
             inner.style.height = '';
             inner.style.transform = 'translateY(0)';
             onExpand();
         } else {
+            if (overlay) {
+                if (isOverlayBg) { overlay.style.transition = 'background 0.3s ease'; overlay.style.background = ''; }
+                else { overlay.style.transition = 'opacity 0.3s ease'; overlay.style.opacity = ''; }
+            }
             inner.style.height = baseH + 'px';
             inner.style.transform = 'translateY(0)';
             setTimeout(() => { inner.style.height = ''; }, 500);
@@ -300,12 +308,13 @@ function setupHorizontalDrag(handleId, drawerId, backdropId, opts = {}) {
         const drawer = document.getElementById(drawerId);
         const backdrop = document.getElementById(backdropId);
         drawer.style.transition = 'transform 0.5s cubic-bezier(.22,1,.36,1), width 0.5s cubic-bezier(.22,1,.36,1)';
-        if (backdrop) { backdrop.style.transition = 'opacity 0.3s ease'; backdrop.style.opacity = ''; }
         if (dx > closeThreshold) {
+            if (backdrop) { backdrop.style.transition = 'opacity 0.3s ease'; backdrop.style.opacity = '0'; }
             drawer.style.width = baseW + 'px';
             drawer.style.transform = 'translateX(100%)';
             if (onClose) onClose(drawer, backdrop);
         } else {
+            if (backdrop) { backdrop.style.transition = 'opacity 0.3s ease'; backdrop.style.opacity = ''; }
             drawer.style.width = baseW + 'px';
             drawer.style.transform = 'translateX(0)';
             setTimeout(() => { drawer.style.width = ''; }, 500);
@@ -381,7 +390,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         onClose: (drawer, backdrop) => {
             setTimeout(() => {
                 drawer.classList.replace('cart-open', 'cart-closed');
-                if (backdrop) backdrop.classList.add('hidden');
+                if (backdrop) { backdrop.classList.add('hidden'); backdrop.style.opacity = ''; backdrop.style.transition = ''; }
                 drawer.style.transition = '';
                 drawer.style.transform  = '';
                 drawer.style.width      = '';
@@ -394,7 +403,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         onClose: (drawer, backdrop) => {
             setTimeout(() => {
                 drawer.classList.replace('auth-open', 'auth-closed');
-                if (backdrop) backdrop.classList.add('hidden');
+                if (backdrop) { backdrop.classList.add('hidden'); backdrop.style.opacity = ''; backdrop.style.transition = ''; }
                 drawer.style.transition = '';
                 drawer.style.transform  = '';
                 drawer.style.width      = '';
