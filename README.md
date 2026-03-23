@@ -41,7 +41,7 @@
 ## Tech-Stack
 
 ```
-Backend:    Node.js 18+ · Express 4.21 · better-sqlite3 11
+Backend:    Node.js 20.14+ · Express 4.21 · better-sqlite3 11
 Auth:       bcryptjs (12 Runden) · express-session · session-file-store
 Frontend:   Vanilla JS (modular) · JSDoc + @ts-check Typsicherheit · CSS Custom Properties · Responsive Design
 Typen:      jsconfig.json · frontend.d.ts (30+ Interfaces) · TypeScript-Level Checking ohne Build-Schritt
@@ -297,13 +297,13 @@ graph LR
 
 | Datei | Zeilen | Verantwortung |
 |-------|--------|--------------|
-| `base.css` | 46 | CSS-Reset, Custom Properties (Farben, Spacing, Easing), Button-Stile |
-| `header.css` | 412 | Feste Header-Navigation, Suche-Dropdown, Mobile Menu |
+| `base.css` | 77 | CSS-Reset, Custom Properties (Farben, Spacing, Easing), Button-Stile |
+| `header.css` | 472 | Feste Header-Navigation, Suche-Dropdown, Mobile Menu |
 | `slideshow.css` | 385 | Carousel-Layout mit Slide-Transitions, Dots, responsive Anpassung |
-| `products.css` | 766 | Produkt-Karten, Merge-Buy-System, Produkt-Modal |
-| `sections.css` | 1157 | Homepage-Sektionen, Video, Feature Carousel, Accordion, Banner |
-| `grid.css` | 138 | Grid-Overlay mit Filter-Pills, responsive Grid-Layout |
-| `drawers.css` | 1141 | Auth/Cart-Drawers, Info-Modal, Admin-Panel, Checkout, Magazine |
+| `products.css` | 859 | Produkt-Karten, Merge-Buy-System, Produkt-Modal |
+| `sections.css` | 606 | Homepage-Sektionen, Video, Feature Carousel, Accordion, Banner |
+| `grid.css` | 127 | Grid-Overlay mit Filter-Pills, responsive Grid-Layout |
+| `drawers.css` | 1281 | Auth/Cart-Drawers, Info-Modal, Admin-Panel, Checkout, Magazine |
 | `footer.css` | 59 | Footer-Layout mit Spalten-Links |
 
 ---
@@ -450,7 +450,7 @@ sequenceDiagram
 
 ### Voraussetzungen
 
-- **Node.js** ≥ 18
+- **Node.js** ≥ 20.14
 - **npm** ≥ 9
 
 ### Setup
@@ -458,7 +458,7 @@ sequenceDiagram
 ```bash
 # Repository klonen
 git clone <repo-url>
-cd NoName
+cd AuraScent
 
 # Abhängigkeiten installieren
 npm install
@@ -485,7 +485,7 @@ Der Server startet auf `http://localhost:3000`. Beim ersten Start wird die Daten
 ## Projektstruktur
 
 ```
-NoName/
+AuraScent/
 ├── server.js                    # Express-Server, Middleware, Routen-Mount
 ├── package.json                 # Abhängigkeiten und Scripts
 ├── shop.db                      # SQLite-Datenbank (auto-generiert)
