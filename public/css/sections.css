@@ -20,7 +20,7 @@
     position:      relative;
     overflow:      hidden;
     flex-shrink:   0;
-    flex-basis:    60%;
+    flex-basis:    55%;
 }
 .video-embed video {
     position:   absolute;
