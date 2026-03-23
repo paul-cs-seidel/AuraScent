@@ -10,7 +10,7 @@
     "seed": "node -e \"require('./src/seed').seed(); require('./src/seed').seedAdmin();\""
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.14.0"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
