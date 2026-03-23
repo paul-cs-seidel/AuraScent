@@ -196,9 +196,9 @@
 }
 .banner-btn:hover { background: #0060C0; }
 
-/* ── DESKTOP VIDEO 16:9 ───────────────────────────────────────── */
+/* ── DESKTOP VIDEO 16:12 ───────────────────────────────────────── */
 @media (min-width: 769px) {
-    .video-card               { aspect-ratio: 1 / 1; }
+    .video-card               { aspect-ratio: 16 / 12; }
 }
 
 /* ── RESPONSIVE VIDEO & BANNER ────────────────────────────────── */

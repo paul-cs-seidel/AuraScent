@@ -5,16 +5,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e9d9e420-885b-492f-a32f-b5c124336c0a" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/public/css/drawers.css" beforeDir="false" afterPath="$PROJECT_DIR$/public/css/drawers.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/css/products.css" beforeDir="false" afterPath="$PROJECT_DIR$/public/css/products.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/public/css/sections.css" beforeDir="false" afterPath="$PROJECT_DIR$/public/css/sections.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/js/admin.js" beforeDir="false" afterPath="$PROJECT_DIR$/public/js/admin.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/database.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/database.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/database.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/database.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/routes/adminRoutes.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/routes/adminRoutes.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/routes/adminRoutes.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/routes/adminRoutes.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/routes/categoriesRoutes.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/routes/categoriesRoutes.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/routes/categoriesRoutes.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/routes/categoriesRoutes.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -32,26 +24,26 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
-  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
-  "lastFilter": {
-    "state": "OPEN",
-    "assignee": "CedricSeidel"
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;CedricSeidel&quot;
   }
-}]]></component>
-  <component name="GithubPullRequestsUISettings"><![CDATA[{
-  "selectedUrlAndAccountId": {
-    "url": "https://github.com/CedricSeidel/AuraScent.git",
-    "accountId": "59b47d1e-e8c3-43d5-a610-c66595234e74"
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/CedricSeidel/AuraScent.git&quot;,
+    &quot;accountId&quot;: &quot;59b47d1e-e8c3-43d5-a610-c66595234e74&quot;
   }
-}]]></component>
+}</component>
   <component name="McpProjectServerCommands">
     <commands />
     <urls />
   </component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "customColor": "",
-  "associatedIndex": 1
-}]]></component>
+  <component name="ProjectColorInfo">{
+  &quot;customColor&quot;: &quot;&quot;,
+  &quot;associatedIndex&quot;: 1
+}</component>
   <component name="ProjectId" id="3BKqPgbsvhCU2TLESJnQfraRDbk" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
@@ -76,6 +68,7 @@
     "nodejs_package_manager_path": "npm",
     "settings.editor.selected.configurable": "preferences.pluginManager",
     "to.speed.mode.migration.done": "true",
+    "ts.external.directory.path": "/Users/cedricseidel/Documents/GitHub/mensuraTemporis/NoName/node_modules/typescript/lib",
     "vue.rearranger.settings.migration": "true"
   }
 }]]></component>
@@ -93,7 +86,7 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1774248088686</updated>
-      <workItem from="1774248090029" duration="1958000" />
+      <workItem from="1774248090029" duration="3054000" />
     </task>
     <servers />
   </component>
