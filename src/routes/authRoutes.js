@@ -53,8 +53,8 @@ router.post('/register', rateLimitLogin, [
 
     const hash = hashPassword(passwort);
     const { lastInsertRowid: id } = db.prepare(
-        'INSERT INTO users (name,email,salt,passwort,rolle,erstellt_am) VALUES (?,?,?,?,?,?)'
-    ).run(name, email, '', hash, 'user', new Date().toISOString().split('T')[0]);
+        'INSERT INTO users (name,email,passwort,rolle,erstellt_am) VALUES (?,?,?,?,?)'
+    ).run(name, email, hash, 'user', new Date().toISOString().split('T')[0]);
 
     req.session.regenerate(() => {
         req.session.userId = id;
@@ -78,7 +78,7 @@ router.post('/login', rateLimitLogin, [
 
     req.session.regenerate(() => {
         req.session.userId = user.id;
-        const { salt, passwort: pw, ...safe } = user;
+        const { passwort: pw, ...safe } = user;
         req.session.save(() => res.json({ erfolg: true, user: safe }));
     });
 });

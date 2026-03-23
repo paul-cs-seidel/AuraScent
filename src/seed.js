@@ -324,11 +324,11 @@ function seedAdmin() {
     const vorhanden = db.prepare("SELECT id FROM users WHERE email = 'admin@shop.de'").get();
     const hash = hashPassword('admin123');
     if (vorhanden) {
-        db.prepare('UPDATE users SET salt = ?, passwort = ? WHERE id = ?').run('', hash, vorhanden.id);
+        db.prepare('UPDATE users SET passwort = ? WHERE id = ?').run(hash, vorhanden.id);
         return;
     }
-    db.prepare('INSERT INTO users (name,email,salt,passwort,rolle,erstellt_am) VALUES (?,?,?,?,?,?)')
-        .run('Admin', 'admin@shop.de', '', hash, 'admin', new Date().toISOString().split('T')[0]);
+    db.prepare('INSERT INTO users (name,email,passwort,rolle,erstellt_am) VALUES (?,?,?,?,?)')
+        .run('Admin', 'admin@shop.de', hash, 'admin', new Date().toISOString().split('T')[0]);
     console.log('✅ Seed: Admin-User erstellt (admin@shop.de / admin123)');
 }
 

@@ -65,11 +65,15 @@ db.exec(`CREATE TABLE IF NOT EXISTS users (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     name        TEXT NOT NULL,
     email       TEXT NOT NULL UNIQUE,
-    salt        TEXT NOT NULL,
     passwort    TEXT NOT NULL,
     rolle       TEXT NOT NULL DEFAULT 'user',
     erstellt_am TEXT NOT NULL
 )`);
+
+// Migration: remove legacy salt column
+try {
+    db.exec('ALTER TABLE users DROP COLUMN salt');
+} catch { /* column already removed or never existed */ }
 
 db.exec(`CREATE TABLE IF NOT EXISTS bestellungen (
     id      INTEGER PRIMARY KEY AUTOINCREMENT,

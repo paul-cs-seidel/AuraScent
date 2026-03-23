@@ -245,16 +245,25 @@ router.get('/users', (req, res) => {
 
 // Alle Bestellungen
 router.get('/bestellungen', (req, res) => {
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 200);
+    const offset = Math.max(parseInt(req.query.offset) || 0, 0);
     const bestellungen = db.prepare(`
         SELECT b.*, u.name as user_name, u.email as user_email
         FROM bestellungen b
         LEFT JOIN users u ON u.id = b.user_id
         ORDER BY b.id DESC
-    `).all();
-    res.json(bestellungen.map(b => ({
-        ...b,
-        artikel: db.prepare('SELECT * FROM bestellung_artikel WHERE bestellung_id = ?').all(b.id)
-    })));
+        LIMIT ? OFFSET ?
+    `).all(limit, offset);
+    const total = db.prepare('SELECT COUNT(*) as c FROM bestellungen').get().c;
+    res.json({
+        bestellungen: bestellungen.map(b => ({
+            ...b,
+            artikel: db.prepare('SELECT * FROM bestellung_artikel WHERE bestellung_id = ?').all(b.id)
+        })),
+        total,
+        limit,
+        offset
+    });
 });
 
 module.exports = router;

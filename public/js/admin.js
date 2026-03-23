@@ -410,7 +410,8 @@ async function ladeAdminOrders() {
     const container    = document.getElementById('admin-orders-liste');
     let bestellungen;
     try {
-        bestellungen = await apiFetch('/api/admin/bestellungen');
+        const data = await apiFetch('/api/admin/bestellungen');
+        bestellungen = Array.isArray(data) ? data : data.bestellungen;
     } catch { container.innerHTML = '<p>Laden fehlgeschlagen.</p>'; return; }
     container.innerHTML = `
         <table class="admin-table">

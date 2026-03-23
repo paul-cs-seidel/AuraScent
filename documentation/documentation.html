@@ -565,7 +565,6 @@
     <tr><td>id</td><td>INTEGER PRIMARY KEY</td><td>Eindeutige Benutzer-ID</td></tr>
     <tr><td>name</td><td>TEXT</td><td>Benutzername</td></tr>
     <tr><td>email</td><td>TEXT UNIQUE</td><td>E-Mail-Adresse</td></tr>
-    <tr><td>salt</td><td>TEXT</td><td>Leeres Feld (bcryptjs verwaltet Salt intern)</td></tr>
     <tr><td>passwort</td><td>TEXT</td><td>bcrypt-gehashtes Passwort (12 Runden)</td></tr>
     <tr><td>rolle</td><td>TEXT</td><td><code>user</code> oder <code>admin</code></td></tr>
     <tr><td>erstellt_am</td><td>DATETIME</td><td>Registrierungszeitpunkt</td></tr>
