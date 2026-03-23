@@ -12,7 +12,7 @@
     display:        flex;
     flex-direction: column;
     color:          #fff;
-    aspect-ratio:   3 / 4;
+    aspect-ratio:   3 / 5;
 }
 
 .video-embed {
