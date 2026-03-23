@@ -57,6 +57,8 @@ function seed() {
     addParfum(bs, { name:'Black Opium', marke:'Yves Saint Laurent', beschreibung:'Der süchtig machende Kaffeeduft – dunkel und verführerisch.', duftfamilie:'Gourmand Orientalisch', geschlecht:'Damen', kopf:'Pink Pepper, Birne, Orange', herz:'Kaffee, Jasmin, Bittermandelöl', basis:'Vanille, Patchouli, Zedernholz, Kaschmir', farbe:'#2A1A2A', bild:'https://cdn.flaconi.net/media/catalog/product/3/3/3365440787858-1_c_live.jpeg?w=600&q=80',
         varianten:[{konz:'Eau de Parfum',mls:{'30ml':65,'50ml':92,'90ml':130}},{konz:'Parfum',mls:{'50ml':115,'90ml':160},bild:'https://cdn.flaconi.net/media/catalog/product/3/6/3614273921725.jpg?w=600&q=80'}] });
 
+    addParfum(bs, { name:'The One For Men', marke:'Dolce & Gabbana', beschreibung:'Ein Herrenparfum, das Möglichkeiten aufzeigt und inspiriert.', duftfamilie:'Orientalisch Würzig', geschlecht:'Herren', kopf:'Basilikum, Tarocco Orange, Bergamotte', herz:'französischer Muskatellersalbei, Orangenblüten, französischer Lavendel', basis:'australisches Sandelholz, Amber, Zedernholz', farbe:'#C8A080', bild:'https://cdn.flaconi.de/media/catalog/product/8/0/8057971180561.jpg?r=1SmKiR&w=600&q=80',
+        varianten:[{konz:'Eau de Parfum',mls:{'50ml':92,'100ml':120}, bild:'https://cdn.flaconi.de/media/catalog/product/8/0/8057971180561.jpg?r=1SmKiR&w=600&q=80'}] });
     // ═══════════════════════════════════════════════════════════
     // 2. SÜSSE DÜFTE
     // ═══════════════════════════════════════════════════════════
@@ -173,7 +175,7 @@ function seed() {
     addParfum(hm, { name:'Gentleman', marke:'Givenchy', beschreibung:'Klassisch und raffiniert – maskulin mit modernem Twist.', duftfamilie:'Holzig Blumig', geschlecht:'Herren', kopf:'Iris, Lavendel', herz:'Iris, Orris', basis:'Patschuli, Zedernholz', farbe:'#2A2A3A', bild:'https://cdn.flaconi.de/media/catalog/product/g/i/givenchy-gentleman-givenchy-eau-de-parfum-50-ml-3274872424982.jpg?w=600&q=80',
         varianten:[{konz:'Eau de Toilette',mls:{'50ml':60,'100ml':85}},{konz:'Eau de Parfum',mls:{'50ml':72,'100ml':100}}] });
 
-    addParfum(hm, { name:'Burberry Hero', marke:'Burberry', beschreibung:'Stärke und Subtilität vereint – ein moderner Duft voller Gegensätze.', duftfamilie:'Holzig Aromatisch', geschlecht:'Herren', kopf:'Bergamotte, Schwarzer Pfeffer, Wacholder', herz:'Zedernholz-Trio (Virginia, Atlas, Himalaya)', basis:'Schwarzer Pfeffer, Benzoe, Kakao', farbe:'#F3EDE8', bild:'https://cdn.flaconi.net/media/catalog/product/3/6/3614228838016_c.jpg?w=600&q=80',
+    addParfum(hm, { name:'Hero', marke:'Burberry', beschreibung:'Stärke und Subtilität vereint – ein moderner Duft voller Gegensätze.', duftfamilie:'Holzig Aromatisch', geschlecht:'Herren', kopf:'Bergamotte, Schwarzer Pfeffer, Wacholder', herz:'Zedernholz-Trio (Virginia, Atlas, Himalaya)', basis:'Schwarzer Pfeffer, Benzoe, Kakao', farbe:'#F3EDE8', bild:'https://cdn.flaconi.net/media/catalog/product/3/6/3614228838016_c.jpg?w=600&q=80',
         varianten:[{konz:'Eau de Toilette',mls:{'50ml':72,'100ml':100,'150ml':130}},{konz:'Eau de Parfum',mls:{'50ml':85,'100ml':120,'150ml':155}}] });
 
     // ═══════════════════════════════════════════════════════════
