@@ -431,6 +431,18 @@
 </footer>
 
 <!-- JS: Reihenfolge wichtig – infoContent + main zuerst (globaler State + Helpers), dann Module -->
+
+<!-- ── CUSTOM DIALOG ─────────────────────────────────────────── -->
+<div id="dialog-backdrop" class="dialog-backdrop hidden" aria-hidden="true"></div>
+<div id="dialog-modal" class="dialog-modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-message">
+    <div class="dialog-card">
+        <div class="dialog-icon" id="dialog-icon"></div>
+        <h3 class="dialog-title" id="dialog-title"></h3>
+        <p class="dialog-message" id="dialog-message"></p>
+        <div class="dialog-actions" id="dialog-actions"></div>
+    </div>
+</div>
+
 <script src="js/infoContent.js"></script>
 <script src="js/main.js"></script>
 <script src="js/shop.js"></script>

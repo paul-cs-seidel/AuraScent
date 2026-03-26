@@ -47,8 +47,8 @@ async function adminZeigeDetailView(id) {
     let data;
     try {
         data = await apiFetch(`/api/admin/artikel/${id}`);
-    } catch { return alert('Fehler beim Laden.'); }
-    if (data.fehler) return alert(data.fehler);
+    } catch { return showAlert('Fehler beim Laden.', { type: 'warn' }); }
+    if (data.fehler) return showAlert(data.fehler, { type: 'warn' });
     adminArtikelDetail = data;
 
     document.getElementById('admin-artikel-listen-view').classList.add('hidden');
@@ -70,6 +70,11 @@ async function ladeAdminArtikel() {
 function adminRenderArtikelListe() {
     const container = document.getElementById('admin-artikel-liste');
     const artikel = adminArtikelCache;
+
+    // Fokus + Cursor-Position merken
+    const searchEl = document.getElementById('admin-search');
+    const hadFocus = searchEl && document.activeElement === searchEl;
+    const cursorPos = searchEl ? searchEl.selectionStart : 0;
 
     // Unique categories for filter
     const kats = [...new Set(artikel.map(a => a.kategorie_name))].sort();
@@ -124,6 +129,15 @@ function adminRenderArtikelListe() {
             </tbody>
         </table>
     `;
+
+    // Fokus + Cursor wiederherstellen
+    if (hadFocus) {
+        const newSearch = document.getElementById('admin-search');
+        if (newSearch) {
+            newSearch.focus();
+            newSearch.setSelectionRange(cursorPos, cursorPos);
+        }
+    }
 }
 
 async function adminMoveArtikel(id, direction) {
@@ -174,15 +188,15 @@ async function artikelHinzufuegen() {
     const duftfamilie = document.getElementById('admin-duft').value.trim();
     const geschlecht  = document.getElementById('admin-geschlecht').value;
 
-    if (!kat_id || !name) return alert('Kategorie und Name sind Pflichtfelder!');
-    if (name.length > 200 || marke.length > 200) return alert('Name/Marke darf max. 200 Zeichen lang sein.');
+    if (!kat_id || !name) return showAlert('Kategorie und Name sind Pflichtfelder!', { type: 'warn' });
+    if (name.length > 200 || marke.length > 200) return showAlert('Name/Marke darf max. 200 Zeichen lang sein.', { type: 'warn' });
 
     const res = await apiFetch('/api/admin/artikel', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ kategorie_id: parseInt(kat_id, 10), name, marke, duftfamilie, geschlecht })
     }).catch(e => e.body || { fehler: e.message });
 
-    if (res.fehler) return alert(res.fehler);
+    if (res.fehler) return showAlert(res.fehler, { type: 'warn' });
 
     ['admin-name', 'admin-marke', 'admin-duft'].forEach(id =>
         document.getElementById(id).value = ''
@@ -193,7 +207,7 @@ async function artikelHinzufuegen() {
 
 /** @param {number} id */
 async function artikelLoeschen(id) {
-    if (!confirm('Artikel wirklich löschen?')) return;
+    if (!await showConfirm('Artikel wirklich löschen?', { danger: true, confirmText: 'Löschen' })) return;
     await apiFetch(`/api/admin/artikel/${id}`, { method: 'DELETE' });
     adminZeigeListenView();
     await ladeAdminArtikel();
@@ -324,7 +338,7 @@ async function adminSaveKonz(kid) {
 }
 
 async function adminDeleteKonz(kid) {
-    if (!confirm('Konzentration und alle zugehörigen Varianten löschen?')) return;
+    if (!await showConfirm('Konzentration und alle zugehörigen Varianten löschen?', { danger: true, confirmText: 'Löschen' })) return;
     await apiFetch(`/api/admin/konzentrationen/${kid}`, { method: 'DELETE' });
     await adminZeigeDetailView(adminArtikelDetail.id);
 }
@@ -339,7 +353,7 @@ async function adminNeueKonzentration() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ artikel_id: adminArtikelDetail.id, konzentration: name })
     }).catch(e => e.body || { fehler: e.message });
-    if (res.fehler) return alert(res.fehler);
+    if (res.fehler) return showAlert(res.fehler, { type: 'warn' });
     await adminZeigeDetailView(adminArtikelDetail.id);
 }
 
@@ -367,13 +381,13 @@ async function adminDeleteVariante(vid, kid) {
 async function adminAddVariante(kid) {
     const ml = document.getElementById(`admin-new-ml-${kid}`).value;
     const preis = parseFloat(document.getElementById(`admin-new-preis-${kid}`).value);
-    if (!ml || !preis || preis <= 0 || preis > 99999) return alert('Gültige ml und Preis ausfüllen!');
+    if (!ml || !preis || preis <= 0 || preis > 99999) return showAlert('Gültige ml und Preis ausfüllen!', { type: 'warn' });
 
     const res = await apiFetch('/api/admin/varianten', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ konzentration_id: kid, ml, preis })
     }).catch(e => e.body || { fehler: e.message });
-    if (res.fehler) return alert(res.fehler);
+    if (res.fehler) return showAlert(res.fehler, { type: 'warn' });
     await adminZeigeDetailView(adminArtikelDetail.id);
 }
 

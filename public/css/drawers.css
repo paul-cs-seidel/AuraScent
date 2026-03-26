@@ -902,6 +902,19 @@
 }
 .cart-menge-btn:hover  { background: #EBEBED; }
 .cart-menge-btn:active { transform: scale(0.92); }
+.cart-menge-btn-max, .cart-menge-btn:disabled {
+    opacity:        0.35;
+    cursor:         not-allowed;
+    pointer-events: none;
+}
+
+.cart-stock-hint {
+    font-size:   0.65rem;
+    color:       #FF3B30;
+    font-weight: 500;
+    margin-top:  0.15rem;
+    text-align:  right;
+}
 
 .cart-menge-zahl { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 500; min-width: 16px; text-align: center; }
 

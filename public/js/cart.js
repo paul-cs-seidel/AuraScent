@@ -77,8 +77,9 @@ function renderWarenkorb(wk) {
                 <div class="cart-menge-ctrl">
                     <button class="cart-menge-btn" onclick="aenderCartMenge(${item.id},-1)">−</button>
                     <span class="cart-menge-zahl">${item.menge}</span>
-                    <button class="cart-menge-btn" onclick="aenderCartMenge(${item.id},+1)">+</button>
+                    <button class="cart-menge-btn${item.menge >= (item.verfuegbar ?? item.bestand) ? ' cart-menge-btn-max' : ''}" onclick="aenderCartMenge(${item.id},+1)"${item.menge >= (item.verfuegbar ?? item.bestand) ? ' disabled' : ''}>+</button>
                 </div>
+                ${typeof item.verfuegbar === 'number' && item.verfuegbar <= 3 && item.verfuegbar > 0 ? `<span class="cart-stock-hint">Nur noch ${item.verfuegbar} verfügbar</span>` : ''}
             </div>
         `;
         items.appendChild(div);
@@ -127,7 +128,7 @@ async function aenderCartMenge(varianteId, delta) {
         const mengeEl = zeile?.querySelector('.cart-menge-zahl');
         const aktMenge = parseInt(mengeEl?.textContent || '1', 10);
         if (aktMenge <= 1) {
-            if (!confirm('Artikel aus dem Warenkorb entfernen?')) return;
+            if (!await showConfirm('Artikel aus dem Warenkorb entfernen?', { confirmText: 'Entfernen', danger: true })) return;
             entfernenAnimiert(varianteId);
             return;
         }
@@ -140,6 +141,7 @@ async function aenderCartMenge(varianteId, delta) {
         });
     } catch (e) {
         console.error('Menge ändern fehlgeschlagen:', e);
+        if (e.body?.fehler) showAlert(e.body.fehler, { type: 'warn' });
     }
     ladeWarenkorb();
 }
@@ -189,7 +191,7 @@ async function bezahlen(methode) {
         res = await apiFetch('/api/bestellen', { method: 'POST' });
     } catch (e) {
         if (btn) { btn.style.opacity = ''; btn.style.pointerEvents = ''; }
-        alert(e.body?.meldung || 'Verbindungsfehler. Bitte erneut versuchen.');
+        showAlert(e.body?.meldung || 'Verbindungsfehler. Bitte erneut versuchen.', { type: 'warn' });
         return;
     }
 
@@ -205,7 +207,7 @@ async function bezahlen(methode) {
         `;
     } else {
         if (btn) { btn.style.opacity = ''; btn.style.pointerEvents = ''; }
-        alert(res.meldung || 'Bestellung fehlgeschlagen.');
+        showAlert(res.meldung || 'Bestellung fehlgeschlagen.', { type: 'warn' });
     }
 }
 

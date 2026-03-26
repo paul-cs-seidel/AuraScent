@@ -307,6 +307,36 @@
 }
 .merge-kaufen-btn:hover  { background: #2d2d2f; }
 .merge-kaufen-btn:active { transform: scale(0.97); }
+.merge-kaufen-btn-disabled {
+    background:     var(--ink-muted, #999) !important;
+    cursor:         not-allowed;
+    opacity:        0.6;
+}
+.merge-kaufen-btn-disabled:hover { background: var(--ink-muted, #999) !important; }
+
+.karte-ausverkauft {
+    position:       absolute;
+    bottom:         0.7rem;
+    left:           0.7rem;
+    background:     rgba(0,0,0,0.65);
+    color:          #fff;
+    font-size:      0.68rem;
+    font-weight:    600;
+    padding:        0.25rem 0.6rem;
+    border-radius:  6px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    pointer-events: none;
+}
+
+.merge-stock-hinweis {
+    font-size:    0.68rem;
+    color:        #FF3B30;
+    font-weight:  500;
+    margin-top:   0.25rem;
+    white-space:  nowrap;
+}
+.merge-stock-hinweis.hidden { display: none; }
 
 .merge-expanded {
     display:     flex;
@@ -472,6 +502,13 @@
 .merge-groesse-opt:active { transform: scale(0.94); }
 .merge-groesse-opt.aktiv  { color: var(--ink); border-color: rgba(0,0,0,0.18); }
 
+.merge-opt-disabled {
+    opacity:            0.35;
+    cursor:             not-allowed;
+    text-decoration:    line-through;
+    pointer-events:     none;
+}
+
 /* ── HERZ BUTTON ─────────────────────────────────────────────── */
 .herz-btn {
     display:         flex;
@@ -613,12 +650,33 @@
     text-transform: uppercase;
     margin-bottom:  0.25rem;
 }
+.pm-hero-name-row {
+    display:     flex;
+    align-items: baseline;
+    gap:         0.6rem;
+    flex-wrap:   wrap;
+    margin-bottom: 0.3rem;
+}
 .pm-hero-name {
     font-size:      2rem;
     font-weight:    700;
     letter-spacing: -0.03em;
     line-height:    1.15;
-    margin-bottom:  0.3rem;
+    margin-bottom:  0;
+}
+.pm-konz-badge {
+    display:        inline-block;
+    font-size:      0.65rem;
+    font-weight:    600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding:        0.2em 0.55em;
+    border-radius:  6px;
+    background:     var(--ink);
+    color:          #fff;
+    white-space:    nowrap;
+    vertical-align: middle;
+    transition:     opacity 0.2s;
 }
 .pm-hero-kats {
     font-size:     0.75rem;
@@ -706,6 +764,7 @@
 @media (max-width: 900px) {
     .pm-hero         { grid-template-columns: 40% 1fr; column-gap: 1.5rem; padding: 0.5rem 1.5rem 1.5rem; }
     .pm-hero-name    { font-size: 1.5rem; }
+    .pm-konz-badge   { font-size: 0.6rem; }
     .pm-hero-desc    { font-size: 0.85rem; }
     .pm-detail-row   { font-size: 0.78rem; }
     .pm-hero-preis   { font-size: 1.1rem; }
@@ -719,6 +778,7 @@
     .pm-hero-img-main { aspect-ratio: 3 / 4; border-radius: 12px; }
     .pm-hero-thumbs  { display: none; }
     .pm-hero-name    { font-size: 1.25rem; }
+    .pm-konz-badge   { font-size: 0.55rem; padding: 0.15em 0.45em; }
     .pm-hero-marke   { font-size: 0.65rem; }
     .pm-hero-desc    { font-size: 0.8rem; margin-bottom: 0.6rem; }
     .pm-hero-details { margin-bottom: 0.8rem; padding-top: 0.5rem; }
@@ -737,6 +797,7 @@
 @media (max-width: 400px) {
     .pm-hero         { grid-template-columns: 40% 1fr; }
     .pm-hero-name    { font-size: 1.1rem; }
+    .pm-konz-badge   { font-size: 0.5rem; }
     .pm-grid         { grid-template-columns: 1fr; }
 }
 @media (max-width: 650px) {

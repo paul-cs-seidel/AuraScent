@@ -1,5 +1,5 @@
 const { Router } = require('express');
-const { db } = require('../database');
+const { db, cleanupReservierungen } = require('../database');
 
 const router = Router();
 
@@ -10,8 +10,14 @@ const CACHE_TTL = 30000; // 30 Sekunden
 
 router.get('/', (req, res) => {
     const now = Date.now();
+
+    // Cache invalidieren wenn Reservierungen sich geändert haben könnten
+    cleanupReservierungen();
+
     if (cache && (now - cacheTime) < CACHE_TTL) {
-        return res.json(cache);
+        // Stock-Daten sind zeitabhängig wegen Reservierungen, daher live berechnen
+        const result = addLiveStock(cache);
+        return res.json(result);
     }
 
     const kats = db.prepare('SELECT * FROM kategorien').all();
@@ -108,8 +114,29 @@ router.get('/', (req, res) => {
 
     cache = result;
     cacheTime = now;
-    res.json(result);
+
+    // Live-Stock-Daten hinzufügen (Reservierungen berücksichtigen)
+    const resultWithStock = addLiveStock(result);
+    res.json(resultWithStock);
 });
+
+/** Aktive Reservierungen von verfügbarem Bestand abziehen */
+function addLiveStock(kategorien) {
+    // Alle aktiven Reservierungen laden
+    const reservierungen = db.prepare('SELECT variante_id, SUM(menge) as reserviert FROM reservierungen GROUP BY variante_id').all();
+    const reservMap = new Map(reservierungen.map(r => [r.variante_id, r.reserviert]));
+
+    return kategorien.map(k => ({
+        ...k,
+        artikel: k.artikel.map(a => ({
+            ...a,
+            varianten: a.varianten.map(v => {
+                const reserviert = reservMap.get(v.id) || 0;
+                return { ...v, verfuegbar: Math.max(0, v.bestand - reserviert) };
+            })
+        }))
+    }));
+}
 
 // Cache invalidieren (wird von Admin-Routen aufgerufen)
 router.invalidateCache = function() {

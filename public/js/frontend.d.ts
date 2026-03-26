@@ -60,6 +60,10 @@ interface Artikel {
     konz_details: Record<string, KonzDetail>;
     preis: number;
     varianten: Variante[];
+    /** Runtime: per-konz image map set by renderPmHero */
+    _bilderMap?: { url: string; konz: string | null }[];
+    /** Runtime: currently displayed concentration in modal */
+    _activeKonz?: string | null;
 }
 
 /** Kategorie (vom GET /api/kategorien Endpoint) */

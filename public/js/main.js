@@ -154,6 +154,87 @@ async function apiFetch(url, opts = {}) {
     return r.json();
 }
 
+// ── CUSTOM DIALOG ──────────────────────────────────────────────
+/** @type {((value: boolean) => void) | null} */
+let _dialogResolve = null;
+
+/**
+ * Zeigt ein Alert-Modal (Ersatz für window.alert).
+ * @param {string} message
+ * @param {{ title?: string, type?: 'info'|'warn' }} [opts]
+ * @returns {Promise<void>}
+ */
+function showAlert(message, opts = {}) {
+    return new Promise(resolve => {
+        const type = opts.type || 'info';
+        const iconEl = document.getElementById('dialog-icon');
+        iconEl.className = 'dialog-icon ' + (type === 'warn' ? 'dialog-icon-warn' : 'dialog-icon-info');
+        iconEl.textContent = type === 'warn' ? '!' : 'i';
+
+        document.getElementById('dialog-title').textContent = opts.title || (type === 'warn' ? 'Fehler' : 'Hinweis');
+        document.getElementById('dialog-message').textContent = message;
+        document.getElementById('dialog-actions').innerHTML =
+            '<button class="dialog-btn dialog-btn-primary" id="dialog-ok">OK</button>';
+
+        _dialogOpen();
+        _dialogResolve = () => { _dialogClose(); resolve(); };
+        document.getElementById('dialog-ok').onclick = () => _dialogResolve?.(true);
+    });
+}
+
+/**
+ * Zeigt ein Confirm-Modal (Ersatz für window.confirm).
+ * @param {string} message
+ * @param {{ title?: string, confirmText?: string, cancelText?: string, danger?: boolean }} [opts]
+ * @returns {Promise<boolean>}
+ */
+function showConfirm(message, opts = {}) {
+    return new Promise(resolve => {
+        const iconEl = document.getElementById('dialog-icon');
+        iconEl.className = 'dialog-icon dialog-icon-confirm';
+        iconEl.textContent = '?';
+
+        document.getElementById('dialog-title').textContent = opts.title || 'Bestätigung';
+        document.getElementById('dialog-message').textContent = message;
+
+        const btnClass = opts.danger ? 'dialog-btn-danger' : 'dialog-btn-primary';
+        document.getElementById('dialog-actions').innerHTML = `
+            <button class="dialog-btn dialog-btn-cancel" id="dialog-cancel">${escapeHtml(opts.cancelText || 'Abbrechen')}</button>
+            <button class="dialog-btn ${btnClass}" id="dialog-ok">${escapeHtml(opts.confirmText || 'Bestätigen')}</button>
+        `;
+
+        _dialogOpen();
+        _dialogResolve = (val) => { _dialogClose(); resolve(val); };
+        document.getElementById('dialog-ok').onclick = () => _dialogResolve?.(true);
+        document.getElementById('dialog-cancel').onclick = () => _dialogResolve?.(false);
+        document.getElementById('dialog-backdrop').onclick = () => _dialogResolve?.(false);
+    });
+}
+
+function _dialogOpen() {
+    const backdrop = document.getElementById('dialog-backdrop');
+    const modal = document.getElementById('dialog-modal');
+    backdrop.classList.remove('hidden');
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => {
+        backdrop.classList.add('visible');
+        modal.classList.add('visible');
+    });
+}
+
+function _dialogClose() {
+    const backdrop = document.getElementById('dialog-backdrop');
+    const modal = document.getElementById('dialog-modal');
+    backdrop.classList.remove('visible');
+    modal.classList.remove('visible');
+    backdrop.onclick = null;
+    _dialogResolve = null;
+    setTimeout(() => {
+        backdrop.classList.add('hidden');
+        modal.classList.add('hidden');
+    }, 300);
+}
+
 /** @param {string} k @returns {string} */
 function konzKurz(k) {
     const map = {
@@ -590,19 +671,48 @@ function openProduktModal(artikelId) {
 }
 
 function renderPmHero(artikel) {
-    const bilder = [];
-    if (artikel.bild_url) bilder.push(artikel.bild_url);
-    (artikel.varianten || []).forEach(v => {
-        if (v.bild_url && !bilder.includes(v.bild_url)) bilder.push(v.bild_url);
+    // Build per-concentration images (one entry per konz)
+    /** @type {{ url: string, konz: string | null }[]} */
+    const bilderMap = [];
+    const seenUrls  = new Set();
+
+    // Collect one image per concentration from konz_details
+    (artikel.konzentrationen || []).forEach(k => {
+        const kd  = artikel.konz_details?.[k];
+        const url = kd?.bild_url || artikel.varianten?.find(v => v.konzentration === k && v.bild_url)?.bild_url;
+        if (url && !seenUrls.has(url)) {
+            seenUrls.add(url);
+            bilderMap.push({ url, konz: k });
+        }
     });
+    // Fallback: article-level image if no per-konz images
+    if (bilderMap.length === 0 && artikel.bild_url) {
+        bilderMap.push({ url: artikel.bild_url, konz: null });
+    }
+
+    // Determine initial concentration
+    const ersteKonz = artikel.konzentrationen?.[0] || null;
+    const kd = ersteKonz && artikel.konz_details?.[ersteKonz];
+    const beschreibung = kd?.beschreibung || artikel.beschreibung || '';
+    const kopfnoten    = kd?.kopfnoten   || artikel.kopfnoten || '';
+    const herznoten    = kd?.herznoten   || artikel.herznoten || '';
+    const basisnoten   = kd?.basisnoten  || artikel.basisnoten || '';
 
     const details = [
         { label: 'Geschlecht',  val: artikel.geschlecht },
         { label: 'Duftfamilie', val: artikel.duftfamilie },
-        { label: 'Kopfnoten',  val: artikel.kopfnoten },
-        { label: 'Herznoten',  val: artikel.herznoten },
-        { label: 'Basisnoten', val: artikel.basisnoten }
+        { label: 'Kopfnoten',  val: kopfnoten },
+        { label: 'Herznoten',  val: herznoten },
+        { label: 'Basisnoten', val: basisnoten }
     ].filter(d => d.val);
+
+    // Price for the initial concentration
+    const konzVarianten = ersteKonz
+        ? artikel.varianten.filter(v => v.konzentration === ersteKonz)
+        : artikel.varianten;
+    const minPreis = konzVarianten.length
+        ? Math.min(...konzVarianten.map(v => v.preis))
+        : artikel.preis;
 
     document.getElementById('pm-bar-title').textContent = artikel.name;
 
@@ -613,18 +723,22 @@ function renderPmHero(artikel) {
 
     const kats = alleKategorien.filter(k => k.artikel.some(a => a.id === artikel.id)).map(k => k.name);
 
+    // Find image index for initial concentration
+    const initialImgIdx = ersteKonz ? bilderMap.findIndex(b => b.konz === ersteKonz) : 0;
+    const startIdx = initialImgIdx >= 0 ? initialImgIdx : 0;
+
     document.getElementById('pm-hero').innerHTML = `
         <div class="pm-hero-img">
             <div class="pm-hero-img-main" id="pm-bild-main">
-                ${bilder[0]
-                    ? `<img src="${escapeHtml(bilder[0])}" alt="${escapeHtml(artikel.name)}">`
+                ${bilderMap[startIdx]
+                    ? `<img src="${escapeHtml(bilderMap[startIdx].url)}" alt="${escapeHtml(artikel.name)}">`
                     : `<span class="pm-placeholder">${escapeHtml(artikel.name)}</span>`}
             </div>
-            ${bilder.length > 1 ? `
+            ${bilderMap.length > 1 ? `
                 <div class="pm-hero-thumbs" id="pm-thumbs">
-                    ${bilder.map((url, i) => `
-                        <div class="pm-thumb ${i === 0 ? 'active' : ''}" onclick="pmWechselBild(${i})">
-                            <img src="${escapeHtml(url)}" alt="Bild ${i + 1}">
+                    ${bilderMap.map((b, i) => `
+                        <div class="pm-thumb ${i === startIdx ? 'active' : ''}" onclick="pmWechselBild(${i})" title="${escapeHtml(b.konz || '')}">
+                            <img src="${escapeHtml(b.url)}" alt="${escapeHtml(b.konz || 'Bild ' + (i + 1))}">
                         </div>
                     `).join('')}
                 </div>
@@ -632,9 +746,12 @@ function renderPmHero(artikel) {
         </div>
         <div class="pm-hero-info">
             <p class="pm-hero-marke">${escapeHtml(artikel.marke || '')}</p>
-            <h2 class="pm-hero-name">${escapeHtml(artikel.name)}</h2>
+            <div class="pm-hero-name-row">
+                <h2 class="pm-hero-name">${escapeHtml(artikel.name)}</h2>
+                ${ersteKonz ? `<span class="pm-konz-badge" id="pm-konz-badge">${escapeHtml(ersteKonz)}</span>` : ''}
+            </div>
             ${kats.length ? `<p class="pm-hero-kats">${kats.map(k => escapeHtml(k)).join(' · ')}</p>` : ''}
-            <p class="pm-hero-desc">${escapeHtml(artikel.beschreibung || '')}</p>
+            <p class="pm-hero-desc">${escapeHtml(beschreibung)}</p>
             ${details.length ? `
                 <div class="pm-hero-details">
                     ${details.map(d => `
@@ -645,10 +762,10 @@ function renderPmHero(artikel) {
                     `).join('')}
                 </div>
             ` : ''}
-            <div class="pm-hero-preis">ab € ${artikel.preis.toFixed(2)}</div>
+            <div class="pm-hero-preis" id="pm-hero-preis">ab € ${minPreis.toFixed(2)}</div>
         </div>
         <div class="pm-hero-preis-row">
-            <div class="pm-hero-preis">ab € ${artikel.preis.toFixed(2)}</div>
+            <div class="pm-hero-preis" id="pm-hero-preis-mobile">ab € ${minPreis.toFixed(2)}</div>
         </div>
         <div class="pm-hero-buy">
             <div class="merge-wrap" id="m-merge-${artikel.id}">
@@ -690,6 +807,10 @@ function renderPmHero(artikel) {
             </button>
         </div>
     `;
+
+    // Store bilderMap for thumb click lookups
+    artikel._bilderMap = bilderMap;
+    artikel._activeKonz = ersteKonz;
 }
 
 function closeProduktModal() {
@@ -782,15 +903,24 @@ function _notenOverlap(a, b) {
 function pmWechselBild(index) {
     if (!aktuellesModalArtikelId) return;
     const artikel = findeArtikel(aktuellesModalArtikelId);
-    if (!artikel) return;
-    const bilder = [];
-    if (artikel.bild_url) bilder.push(artikel.bild_url);
-    (artikel.varianten || []).forEach(v => {
-        if (v.bild_url && !bilder.includes(v.bild_url)) bilder.push(v.bild_url);
-    });
-    if (!bilder[index]) return;
-    document.getElementById('pm-bild-main').innerHTML = `<img src="${escapeHtml(bilder[index])}" alt="${escapeHtml(artikel.name)}">`;
+    if (!artikel || !artikel._bilderMap) return;
+    const entry = artikel._bilderMap[index];
+    if (!entry) return;
+
+    // Update main image
+    document.getElementById('pm-bild-main').innerHTML = `<img src="${escapeHtml(entry.url)}" alt="${escapeHtml(artikel.name)}">`;
     document.querySelectorAll('#pm-thumbs .pm-thumb').forEach((t, i) => t.classList.toggle('active', i === index));
+
+    // If this thumb corresponds to a concentration, update all details
+    if (entry.konz) {
+        updateModalKonz(artikel, entry.konz);
+
+        // Sync buy pills if the merge is expanded
+        const expanded = document.getElementById(`m-merge-expanded-${artikel.id}`);
+        if (expanded && !expanded.classList.contains('hidden')) {
+            _mergeWaehleKonz('modal', artikel.id, entry.konz);
+        }
+    }
 }
 
 function updateModalBild(itemId, konzentration) {
@@ -799,26 +929,67 @@ function updateModalBild(itemId, konzentration) {
 
     // Bild aktualisieren
     const variantBild = artikel.varianten.find(v => v.konzentration === konzentration && v.bild_url);
-    if (variantBild) {
+    const kd = artikel.konz_details?.[konzentration];
+    const bildUrl = kd?.bild_url || variantBild?.bild_url;
+    if (bildUrl) {
         const el = document.getElementById('pm-bild-main');
-        if (el) el.innerHTML = `<img src="${escapeHtml(variantBild.bild_url)}" alt="${escapeHtml(artikel.name)}">`;
+        if (el) el.innerHTML = `<img src="${escapeHtml(bildUrl)}" alt="${escapeHtml(artikel.name)}">`;
     }
 
-    // Per-Konzentration Details aktualisieren
-    const kd = artikel.konz_details && artikel.konz_details[konzentration];
-    if (kd) {
-        const descEl = document.querySelector('.pm-hero-desc');
-        if (descEl && kd.beschreibung) descEl.textContent = kd.beschreibung;
+    // Sync thumb highlight
+    if (artikel._bilderMap) {
+        const idx = artikel._bilderMap.findIndex(b => b.konz === konzentration);
+        if (idx >= 0) {
+            document.querySelectorAll('#pm-thumbs .pm-thumb').forEach((t, i) => t.classList.toggle('active', i === idx));
+        }
+    }
 
-        const detailRows = document.querySelectorAll('.pm-detail-row');
-        detailRows.forEach(row => {
-            const label = row.querySelector('.pm-detail-label')?.textContent;
-            const valEl = row.querySelector('.pm-detail-value');
-            if (!valEl) return;
-            if (label === 'Kopfnoten' && kd.kopfnoten) valEl.textContent = kd.kopfnoten;
-            if (label === 'Herznoten' && kd.herznoten) valEl.textContent = kd.herznoten;
-            if (label === 'Basisnoten' && kd.basisnoten) valEl.textContent = kd.basisnoten;
-        });
+    // Update all per-concentration details
+    updateModalKonz(artikel, konzentration);
+}
+
+/**
+ * Update description, notes, badge, and price for a given concentration.
+ * @param {Artikel} artikel
+ * @param {string} konzentration
+ */
+function updateModalKonz(artikel, konzentration) {
+    if (artikel._activeKonz === konzentration) return;
+    artikel._activeKonz = konzentration;
+
+    const kd = artikel.konz_details?.[konzentration];
+
+    // Badge
+    const badge = document.getElementById('pm-konz-badge');
+    if (badge) badge.textContent = konzentration;
+
+    // Description
+    const descEl = document.querySelector('.pm-hero-desc');
+    if (descEl) descEl.textContent = kd?.beschreibung || artikel.beschreibung || '';
+
+    // Detail rows (Kopfnoten, Herznoten, Basisnoten)
+    const notenMap = {
+        'Kopfnoten':  kd?.kopfnoten  || artikel.kopfnoten  || '',
+        'Herznoten':  kd?.herznoten  || artikel.herznoten  || '',
+        'Basisnoten': kd?.basisnoten || artikel.basisnoten || ''
+    };
+    document.querySelectorAll('.pm-detail-row').forEach(row => {
+        const label = row.querySelector('.pm-detail-label')?.textContent;
+        const valEl = row.querySelector('.pm-detail-value');
+        if (valEl && notenMap[label] !== undefined) {
+            valEl.textContent = notenMap[label];
+        }
+    });
+
+    // Price for this concentration
+    const konzVarianten = artikel.varianten.filter(v => v.konzentration === konzentration);
+    if (konzVarianten.length) {
+        const minP = Math.min(...konzVarianten.map(v => v.preis));
+        const preisText = `ab € ${minP.toFixed(2)}`;
+        const preisEl = document.getElementById('pm-hero-preis');
+        if (preisEl) preisEl.textContent = preisText;
+        const preisMob = document.getElementById('pm-hero-preis-mobile');
+        if (preisMob) preisMob.textContent = preisText;
     }
 }
 

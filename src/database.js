@@ -104,6 +104,56 @@ db.exec(`CREATE TABLE IF NOT EXISTS wishlist (
     FOREIGN KEY (artikel_id) REFERENCES artikel(id) ON DELETE CASCADE
 )`);
 
+// Reservierungen: Bestand wird beim Hinzufügen zum Warenkorb für 15 Min reserviert
+db.exec(`CREATE TABLE IF NOT EXISTS reservierungen (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id  TEXT NOT NULL,
+    variante_id INTEGER NOT NULL,
+    menge       INTEGER NOT NULL DEFAULT 1,
+    erstellt_am TEXT NOT NULL,
+    FOREIGN KEY (variante_id) REFERENCES artikel_varianten(id) ON DELETE CASCADE
+)`);
+
+// Index für schnelle Abfragen
+try { db.exec('CREATE INDEX IF NOT EXISTS idx_reserv_variante ON reservierungen(variante_id)'); } catch {}
+try { db.exec('CREATE INDEX IF NOT EXISTS idx_reserv_session ON reservierungen(session_id)'); } catch {}
+
+// Reservierungs-TTL: 15 Minuten
+const RESERVATION_TTL_MS = 15 * 60 * 1000;
+
+/** Abgelaufene Reservierungen löschen */
+function cleanupReservierungen() {
+    const cutoff = new Date(Date.now() - RESERVATION_TTL_MS).toISOString();
+    db.prepare('DELETE FROM reservierungen WHERE erstellt_am < ?').run(cutoff);
+}
+
+/** Verfügbaren Bestand berechnen (Bestand minus aktive Reservierungen) */
+function verfuegbarerBestand(varianteId) {
+    cleanupReservierungen();
+    const row = db.prepare(`
+        SELECT v.bestand - COALESCE(SUM(r.menge), 0) as verfuegbar
+        FROM artikel_varianten v
+        LEFT JOIN reservierungen r ON r.variante_id = v.id
+        WHERE v.id = ?
+    `).get(varianteId);
+    return row ? Math.max(0, row.verfuegbar) : 0;
+}
+
+/** Verfügbaren Bestand für eine Session (eigene Reservierung nicht abgezogen) */
+function verfuegbarerBestandFuerSession(varianteId, sessionId) {
+    cleanupReservierungen();
+    const row = db.prepare(`
+        SELECT v.bestand - COALESCE(SUM(CASE WHEN r.session_id != ? THEN r.menge ELSE 0 END), 0) as verfuegbar
+        FROM artikel_varianten v
+        LEFT JOIN reservierungen r ON r.variante_id = v.id
+        WHERE v.id = ?
+    `).get(sessionId, varianteId);
+    return row ? Math.max(0, row.verfuegbar) : 0;
+}
+
+// Cleanup alle 60 Sekunden
+setInterval(cleanupReservierungen, 60_000);
+
 // Constants
 const ML_OPTIONEN     = ['30ml', '50ml', '75ml', '100ml', '150ml', '200ml'];
 const KONZENTRATIONEN = ['Eau de Cologne', 'Eau de Toilette', 'Eau de Parfum', 'Parfum', 'Elixir'];
@@ -131,4 +181,4 @@ function verifyPassword(password, hash) {
     return bcrypt.compareSync(password, hash);
 }
 
-module.exports = { db, hashPassword, verifyPassword, validatePassword, ML_OPTIONEN, KONZENTRATIONEN };
+module.exports = { db, hashPassword, verifyPassword, validatePassword, ML_OPTIONEN, KONZENTRATIONEN, RESERVATION_TTL_MS, cleanupReservierungen, verfuegbarerBestand, verfuegbarerBestandFuerSession };

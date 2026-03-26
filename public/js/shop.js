@@ -136,16 +136,17 @@ function _mergeUpdateMlPopup(ctx, itemId) {
     const artikel = findeArtikel(itemId);
     if (!artikel || !state[itemId].konzentration) return;
 
-    const mlOptionen = artikel.varianten
-        .filter(v => v.konzentration === state[itemId].konzentration)
-        .map(v => v.ml);
+    const mlVarianten = artikel.varianten
+        .filter(v => v.konzentration === state[itemId].konzentration);
 
     const popup = document.getElementById(`${p}popup-ml-${itemId}`);
     if (!popup) return;
-    popup.innerHTML = mlOptionen.map(ml =>
-        `<button class="merge-groesse-opt" data-ml="${ml}">${ml}</button>`
-    ).join('');
-    popup.querySelectorAll('.merge-groesse-opt').forEach(btn => {
+    popup.innerHTML = mlVarianten.map(v => {
+        const verfuegbar = v.verfuegbar ?? v.bestand;
+        const disabled = verfuegbar <= 0;
+        return `<button class="merge-groesse-opt${disabled ? ' merge-opt-disabled' : ''}" data-ml="${v.ml}"${disabled ? ' disabled title="Nicht verfügbar"' : ''}>${v.ml}${disabled ? ' ✕' : ''}</button>`;
+    }).join('');
+    popup.querySelectorAll('.merge-groesse-opt:not(.merge-opt-disabled)').forEach(btn => {
         btn.addEventListener('click', () => _mergeWaehleMl(ctx, itemId, btn.dataset.ml));
     });
 }
@@ -159,7 +160,19 @@ function _mergeWaehleMl(ctx, itemId, ml) {
     const p = _mergePrefix(ctx);
     const state = _mergeState(ctx);
     state[itemId].ml = ml;
+
+    // Menge auf verfügbaren Bestand begrenzen
+    const artikel = findeArtikel(itemId);
+    if (artikel && state[itemId].konzentration) {
+        const v = artikel.varianten.find(v => v.konzentration === state[itemId].konzentration && v.ml === ml);
+        if (v) {
+            const maxMenge = v.verfuegbar ?? v.bestand;
+            state[itemId].menge = Math.min(state[itemId].menge || 1, Math.max(1, maxMenge));
+        }
+    }
+
     document.getElementById(`${p}pill-ml-label-${itemId}`).textContent = ml;
+    document.getElementById(`${p}pill-menge-label-${itemId}`).textContent = String(state[itemId].menge);
     document.getElementById(`${p}popup-ml-${itemId}`)
         .querySelectorAll('.merge-groesse-opt')
         .forEach(btn => btn.classList.toggle('aktiv', btn.textContent === ml));
@@ -175,7 +188,14 @@ function _mergeWaehleMl(ctx, itemId, ml) {
 function _mergeAenderMenge(ctx, itemId, delta) {
     const p = _mergePrefix(ctx);
     const state = _mergeState(ctx);
-    state[itemId].menge = Math.max(1, Math.min(10, (state[itemId].menge || 1) + delta));
+    const artikel = findeArtikel(itemId);
+    // Max = verfügbarer Bestand der gewählten Variante
+    let maxMenge = 10;
+    if (artikel && state[itemId].konzentration && state[itemId].ml) {
+        const v = artikel.varianten.find(v => v.konzentration === state[itemId].konzentration && v.ml === state[itemId].ml);
+        if (v) maxMenge = v.verfuegbar ?? v.bestand;
+    }
+    state[itemId].menge = Math.max(1, Math.min(maxMenge, (state[itemId].menge || 1) + delta));
     document.getElementById(`${p}pill-menge-label-${itemId}`).textContent = String(state[itemId].menge);
 }
 
@@ -184,9 +204,30 @@ function _mergeUpdateCartBtn(ctx, itemId) {
     const state = _mergeState(ctx);
     const btn = document.getElementById(`${p}merge-cart-btn-${itemId}`);
     if (!btn) return;
-    const bereit = !!(state[itemId].konzentration && state[itemId].ml);
+    const artikel = findeArtikel(itemId);
+    let verfuegbar = true;
+    if (artikel && state[itemId].konzentration && state[itemId].ml) {
+        const v = artikel.varianten.find(v => v.konzentration === state[itemId].konzentration && v.ml === state[itemId].ml);
+        if (v && (v.verfuegbar ?? v.bestand) <= 0) verfuegbar = false;
+    }
+    const bereit = !!(state[itemId].konzentration && state[itemId].ml && verfuegbar);
     btn.classList.toggle('merge-cart-btn-aktiv',    bereit);
     btn.classList.toggle('merge-cart-btn-disabled', !bereit);
+    // Stock-Hinweis
+    const hinweisId = `${p}stock-hinweis-${itemId}`;
+    let hinweis = document.getElementById(hinweisId);
+    if (!verfuegbar && state[itemId].konzentration && state[itemId].ml) {
+        if (!hinweis) {
+            hinweis = document.createElement('div');
+            hinweis.id = hinweisId;
+            hinweis.className = 'merge-stock-hinweis';
+            hinweis.textContent = 'Momentan nicht verfügbar';
+            btn.parentElement?.appendChild(hinweis);
+        }
+        hinweis.classList.remove('hidden');
+    } else if (hinweis) {
+        hinweis.classList.add('hidden');
+    }
 }
 
 /**
@@ -205,12 +246,10 @@ async function _mergeKaufen(ctx, itemId) {
         v.konzentration === state[itemId].konzentration && v.ml === state[itemId].ml);
     if (!variante) return;
 
+    // Prüfe ob verfügbar
+    if ((variante.verfuegbar ?? variante.bestand) <= 0) return;
+
     const cartBtn = document.getElementById(`${p}merge-cart-btn-${itemId}`);
-    if (cartBtn) {
-        cartBtn.style.background  = '#34C759';
-        cartBtn.style.borderColor = '#34C759';
-        cartBtn.innerHTML = ICON_CHECK;
-    }
 
     try {
         await apiFetch('/api/warenkorb', {
@@ -218,8 +257,20 @@ async function _mergeKaufen(ctx, itemId) {
             headers: { 'Content-Type': 'application/json' },
             body:    JSON.stringify({ variante_id: variante.id, menge: state[itemId].menge })
         });
+        if (cartBtn) {
+            cartBtn.style.background  = '#34C759';
+            cartBtn.style.borderColor = '#34C759';
+            cartBtn.innerHTML = ICON_CHECK;
+        }
     } catch (err) {
         console.error('Warenkorb Fehler:', err);
+        if (cartBtn) {
+            cartBtn.style.background  = '#FF3B30';
+            cartBtn.style.borderColor = '#FF3B30';
+            setTimeout(() => { cartBtn.style.background = ''; cartBtn.style.borderColor = ''; _mergeUpdateCartBtn(ctx, itemId); }, 1500);
+        }
+        if (err.body?.fehler) showAlert(err.body.fehler, { type: 'warn' });
+        return;
     }
 
     const navBtn = document.getElementById('cart-btn');
@@ -253,6 +304,9 @@ function erstelleKarte(item, katSlug) {
     const karte = document.createElement('div');
     karte.className = 'produkt-karte';
 
+    // Prüfe ob alle Varianten ausverkauft sind
+    const alleAusverkauft = (item.varianten || []).every(v => (v.verfuegbar ?? v.bestand) <= 0);
+
     const konzPills = (item.konzentrationen || []).map((k, i) => `
         <span class="konz-pill ${i === 0 ? 'active' : ''}"
               onclick="konzWechsel(event,${item.id},${i})"
@@ -261,12 +315,19 @@ function erstelleKarte(item, katSlug) {
         </span>
     `).join('');
 
+    // Use first concentration's description if available
+    const ersteKonz = item.konzentrationen?.[0];
+    const kdBeschreibung = ersteKonz && item.konz_details?.[ersteKonz]?.beschreibung
+        ? item.konz_details[ersteKonz].beschreibung
+        : (item.beschreibung || '');
+
     karte.innerHTML = `
         <div class="karte-bild" id="bild-wrap-${item.id}">
             <div class="karte-bild-inner">
                 ${item.bild_url ? `<img src="${escapeHtml(item.bild_url)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display=''">` : ''}
                 <span class="karte-placeholder" ${item.bild_url ? 'style="display:none"' : ''}>${escapeHtml(item.name)}</span>
                 <span class="karte-marke">${escapeHtml(item.marke || '')}</span>
+                ${alleAusverkauft ? '<span class="karte-ausverkauft">Nicht verfügbar</span>' : ''}
             </div>
             <button class="karte-plus-btn" onclick="event.stopPropagation();openProduktModal(${item.id})" title="Details">
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -274,11 +335,13 @@ function erstelleKarte(item, katSlug) {
         </div>
         <div class="karte-konz" id="konz-${item.id}">${konzPills}</div>
         <div class="karte-name">${escapeHtml(item.name)}</div>
-        <div class="karte-desc">${escapeHtml(item.beschreibung || '')}</div>
+        <div class="karte-desc" id="desc-${item.id}">${escapeHtml(kdBeschreibung)}</div>
         <div class="karte-spacer"></div>
         <div class="karte-preis" id="preis-${item.id}">ab € ${item.preis.toFixed(2)}</div>
         <div class="karte-actions">
-            <button class="merge-kaufen-btn" onclick="mergeExpand(${item.id})">Kaufen</button>
+            ${alleAusverkauft
+                ? '<button class="merge-kaufen-btn merge-kaufen-btn-disabled" disabled>Nicht verfügbar</button>'
+                : `<button class="merge-kaufen-btn" onclick="mergeExpand(${item.id})">Kaufen</button>`}
             <button class="herz-btn ${wishlistIds.has(item.id) ? 'herz-aktiv' : ''}"
                 data-id="${item.id}"
                 onclick="wishlistToggle(event,${item.id})"
@@ -295,8 +358,10 @@ function erstelleKarte(item, katSlug) {
 function updateKarteBild(itemId, konzentration) {
     const artikel = findeArtikel(itemId);
     if (!artikel) return;
-    const variantBild = artikel.varianten.find(v => v.konzentration === konzentration && v.bild_url);
-    const bildUrl = variantBild ? variantBild.bild_url : artikel.bild_url;
+    const kd = artikel.konz_details?.[konzentration];
+    const bildUrl = kd?.bild_url
+        || artikel.varianten.find(v => v.konzentration === konzentration && v.bild_url)?.bild_url
+        || artikel.bild_url;
     const inner = document.querySelector(`#bild-wrap-${itemId} .karte-bild-inner`);
     if (!inner) return;
     const img = inner.querySelector('img');
@@ -328,6 +393,11 @@ function konzWechsel(e, itemId, index) {
     const minP  = Math.min(...konzV.map(v => v.preis));
     const preisEl = document.getElementById(`preis-${itemId}`);
     if (preisEl) preisEl.textContent = `ab € ${minP.toFixed(2)}`;
+
+    // Update card description from konz_details
+    const kd = artikel.konz_details?.[sel];
+    const descEl = document.getElementById(`desc-${itemId}`);
+    if (descEl) descEl.textContent = kd?.beschreibung || artikel.beschreibung || '';
 
     updateKarteBild(itemId, sel);
 }

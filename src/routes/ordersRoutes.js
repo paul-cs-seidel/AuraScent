@@ -1,13 +1,17 @@
 const { Router } = require('express');
-const { db } = require('../database');
+const { db, cleanupReservierungen } = require('../database');
 
 const router = Router();
 
 // POST /api/bestellen
 router.post('/', (req, res) => {
+    cleanupReservierungen();
+
     const wk = req.session.warenkorb || [];
     if (!wk.length)
         return res.status(400).json({ erfolg: false, meldung: 'Warenkorb ist leer!' });
+
+    const sessionId = req.sessionID;
 
     try {
         // Preise serverseitig ermitteln
@@ -29,7 +33,7 @@ router.post('/', (req, res) => {
         if (!positionen.length)
             return res.status(400).json({ erfolg: false, meldung: 'Keine gültigen Artikel im Warenkorb.' });
 
-        // Atomare Transaktion: Bestand prüfen + reduzieren + Bestellung anlegen
+        // Atomare Transaktion: Bestand prüfen + reduzieren + Bestellung anlegen + Reservierungen löschen
         const bestellen = db.transaction(() => {
             // Bestand prüfen und reduzieren (atomar)
             const updateBestand = db.prepare(
@@ -53,6 +57,9 @@ router.post('/', (req, res) => {
             for (const p of positionen) {
                 ins.run(bid, p.v.id, p.v.artikel_name, p.v.konzentration, p.v.ml, p.v.preis, p.menge);
             }
+
+            // Reservierungen dieser Session löschen (Bestand wurde ja abgezogen)
+            db.prepare('DELETE FROM reservierungen WHERE session_id = ?').run(sessionId);
 
             return bid;
         });
