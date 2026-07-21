@@ -5,5 +5,7 @@ shop.db-wal
 shop.db-shm
 shop.db.bak
 .env
+.dev.vars
 .DS_Store
 _temp_cleanup/
+.wrangler/

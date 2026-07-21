@@ -1,6 +1,6 @@
 # AuraScent – Parfüm E-Commerce Shop
 
-> Fullstack-Webanwendung für den Verkauf von Parfüms & Düften. Gebaut mit **Node.js**, **Express**, **SQLite** und einem modularen Vanilla-JS-Frontend.
+> Fullstack-Webanwendung für den Verkauf von Parfüms & Düften. Läuft komplett auf **Cloudflare** — **Pages** (statisches Frontend) + **Pages Functions/Workers** (API, [Hono](https://hono.dev)) + **D1** (SQLite-kompatible Edge-Datenbank) + **KV** (Sessions) — mit einem modularen Vanilla-JS-Frontend.
 
 ---
 
@@ -15,7 +15,8 @@
 - [Komponentendiagramm](#komponentendiagramm)
 - [Sequenzdiagramme](#sequenzdiagramme)
 - [Sicherheit](#sicherheit)
-- [Installation & Start](#installation--start)
+- [Installation & lokale Entwicklung](#installation--lokale-entwicklung)
+- [Deployment (Cloudflare)](#deployment-cloudflare)
 - [Projektstruktur](#projektstruktur)
 - [Seed-Daten](#seed-daten)
 - [Admin-Zugang](#admin-zugang)
@@ -41,12 +42,13 @@
 ## Tech-Stack
 
 ```
-Backend:    Node.js 20.14+ · Express 4.21 · better-sqlite3 11
-Auth:       bcryptjs (12 Runden) · express-session · session-file-store
+Hosting:    Cloudflare Pages (Frontend) + Pages Functions/Workers (API)
+Backend:    Hono 4 (Workers-natives Router) · Cloudflare D1 (SQLite-Dialekt) · Cloudflare KV (Sessions)
+Auth:       bcryptjs (12 Runden) · KV-Session mit HMAC-signiertem Cookie · KV-basiertes Login-Rate-Limiting
 Frontend:   Vanilla JS (modular) · JSDoc + @ts-check Typsicherheit · CSS Custom Properties · Responsive Design
 Typen:      jsconfig.json · frontend.d.ts (30+ Interfaces) · TypeScript-Level Checking ohne Build-Schritt
-Database:   SQLite (WAL mode) · Foreign Keys · Atomic Transactions
-Tests:      Node.js Test Runner (node:test) · 22 Tests
+Database:   Cloudflare D1 · Foreign Keys · Batch-Transaktionen (zweiphasig mit Kompensation)
+Tests:      Vitest + @cloudflare/vitest-pool-workers (echte D1/KV-Bindings im Test) · 21 Tests
 ```
 
 ---
@@ -63,27 +65,29 @@ graph TB
         CSS["CSS Modules<br>base · header · products<br>drawers · grid · slideshow · sections · footer"]
     end
 
-    subgraph Server["Node.js / Express"]
-        MW["Middleware<br>Session · CSRF · Security Headers · JSON Parser"]
-        AUTH["authRoutes<br>/api/auth/*"]
-        CAT["categoriesRoutes<br>/api/kategorien"]
-        CART["cartRoutes<br>/api/warenkorb/*"]
-        ORD["ordersRoutes<br>/api/bestellen"]
-        USR["userRoutes<br>/api/user/*"]
-        ADM["adminRoutes<br>/api/admin/*"]
+    subgraph Server["Cloudflare Pages Function (Hono)"]
+        MW["Middleware<br>KV-Session · CSRF · Security Headers"]
+        AUTH["auth.js<br>/api/auth/*"]
+        CAT["categories.js<br>/api/kategorien"]
+        CART["cart.js<br>/api/warenkorb/*"]
+        ORD["orders.js<br>/api/bestellen"]
+        USR["user.js<br>/api/user/*"]
+        ADM["admin.js<br>/api/admin/*"]
         MID["authMiddleware<br>istEingeloggt · istAdmin"]
     end
 
     subgraph Data["Datenschicht"]
-        DB["SQLite<br>shop.db · WAL mode"]
-        SEED["seed.js<br>80+ Parfüms · 10 Kategorien"]
+        DB["Cloudflare D1<br>SQLite-Dialekt"]
+        KV["Cloudflare KV<br>Sessions · Rate-Limiting"]
+        SEED["migrations/0002_seed.sql<br>80+ Parfüms · 10 Kategorien"]
     end
 
-    Client -->|HTTP / JSON| MW
+    Client -->|HTTP / JSON, gleiche Origin| MW
     MW --> AUTH & CAT & CART & ORD & USR & ADM
     USR & ADM --> MID
     AUTH & CAT & CART & ORD & USR & ADM --> DB
-    SEED -->|Initial| DB
+    MW --> KV
+    SEED -->|Migration| DB
 ```
 
 ---
@@ -354,8 +358,8 @@ graph TB
 sequenceDiagram
     actor User
     participant UI as Frontend
-    participant API as Express API
-    participant DB as SQLite
+    participant API as Worker API (Hono)
+    participant DB as Cloudflare D1
 
     User->>UI: Klickt "Kaufen" → wählt EdP, 100ml, Menge 2
     UI->>API: POST /api/warenkorb {variante_id, menge: 2}
@@ -367,12 +371,10 @@ sequenceDiagram
     User->>UI: Öffnet Warenkorb → "Zur Kasse"
     User->>UI: Klickt "Apple Pay"
     UI->>API: POST /api/bestellen
-    API->>DB: BEGIN TRANSACTION
-    API->>DB: UPDATE bestand WHERE bestand >= menge
-    DB-->>API: Bestand ausreichend
+    API->>DB: Batch: UPDATE bestand WHERE bestand >= menge
+    DB-->>API: Bestand ausreichend (changes=1 je Position)
     API->>DB: INSERT INTO bestellungen
-    API->>DB: INSERT INTO bestellung_artikel
-    API->>DB: COMMIT
+    API->>DB: Batch: INSERT bestellung_artikel + DELETE reservierungen
     API-->>UI: {erfolg: true, bestellungId: 42}
     UI->>UI: Bestätigungsscreen anzeigen
 ```
@@ -383,8 +385,8 @@ sequenceDiagram
 sequenceDiagram
     actor User
     participant UI as Frontend
-    participant API as Express API
-    participant DB as SQLite
+    participant API as Worker API (Hono)
+    participant DB as Cloudflare D1
 
     User->>UI: Füllt Registrierungsformular aus
     UI->>API: POST /api/auth/register {name, email, passwort}
@@ -407,7 +409,7 @@ sequenceDiagram
     actor Admin
     participant UI as Admin Panel
     participant API as /api/admin
-    participant DB as SQLite
+    participant DB as Cloudflare D1
 
     Admin->>UI: Öffnet Admin-Panel
     UI->>API: GET /api/admin/artikel
@@ -433,25 +435,26 @@ sequenceDiagram
 
 | Maßnahme | Umsetzung |
 |----------|-----------|
-| **CSRF-Schutz** | Strikte Origin-Prüfung für POST/PUT/DELETE auf `/api` |
-| **Rate-Limiting** | 5 Login/Register-Versuche pro IP alle 15 Minuten |
+| **CSRF-Schutz** | Strikte Origin-Prüfung + signierter CSRF-Token (in KV-Session) für POST/PUT/DELETE auf `/api` |
+| **Rate-Limiting** | 5 Login/Register-Versuche pro IP alle 15 Minuten, KV-basiert (funktioniert über verteilte Worker-Isolates) |
 | **Passwort-Hashing** | bcrypt mit 12 Salt-Runden, Passwort-Policy (≥8 Zeichen, Groß-/Kleinbuchstaben, Ziffer) |
 | **Legacy-Support** | Alte SHA256-Hashes werden bei Login automatisch auf bcrypt migriert |
-| **Session-Sicherheit** | httpOnly-Cookies, SameSite=Lax, Secure im Production-Modus |
+| **Session-Sicherheit** | KV-Session, httpOnly-Cookie mit HMAC-Signatur (SESSION_SECRET), SameSite=Lax, Secure bei HTTPS |
 | **XSS-Prävention** | `escapeHtml()` für alle dynamischen Inhalte im Frontend |
-| **SQL-Injection** | Prepared Statements für alle DB-Operationen |
-| **Security Headers** | X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy |
+| **SQL-Injection** | Prepared Statements (D1) für alle DB-Operationen |
+| **Security Headers** | X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Content-Security-Policy |
 | **Input-Validierung** | Server-seitige Prüfung aller Eingaben (Typ, Länge, Format) |
-| **Atomare Transaktionen** | Bestellungen als DB-Transaktion (Bestand prüfen + reduzieren + speichern) |
+| **Bestand-Sicherheit** | Zweiphasige D1-Batch-Transaktion mit optimistischem Lock + Kompensation bei Konflikt (siehe Sequenzdiagramm) |
 
 ---
 
-## Installation & Start
+## Installation & lokale Entwicklung
 
 ### Voraussetzungen
 
 - **Node.js** ≥ 20.14
 - **npm** ≥ 9
+- Kein Cloudflare-Konto nötig für rein lokale Entwicklung — `wrangler dev` simuliert D1 und KV komplett lokal.
 
 ### Setup
 
@@ -463,22 +466,72 @@ cd AuraScent
 # Abhängigkeiten installieren
 npm install
 
-# Server starten (Port 3000)
-npm start
+# Lokales Secret anlegen (einmalig)
+cp .dev.vars.example .dev.vars
+# .dev.vars öffnen und SESSION_SECRET durch einen zufälligen Wert ersetzen:
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 
-# Oder mit Auto-Reload (Development)
+# Lokale D1-Datenbank mit Schema + Seed-Daten befüllen
+npm run db:migrate:local
+
+# Dev-Server starten (Frontend + API zusammen, lokale D1/KV-Simulation)
 npm run dev
 ```
 
-Der Server startet auf `http://localhost:3000`. Beim ersten Start wird die Datenbank (`shop.db`) automatisch erstellt und mit Seed-Daten befüllt.
+Der Dev-Server startet auf `http://localhost:8788` (Ausgabe von `wrangler pages dev` beachten). Frontend (`public/`) und API (`functions/api/`) laufen unter derselben Origin, genau wie im Deployment.
 
-### Umgebungsvariablen (optional)
+### Tests
 
-| Variable | Default | Beschreibung |
-|----------|---------|-------------|
-| `PORT` | `3000` | Server-Port |
-| `SESSION_SECRET` | `shop-secret-dev-only` | Session-Verschlüsselung (**in Production ändern!**) |
-| `NODE_ENV` | – | Auf `production` setzen für Secure Cookies |
+```bash
+npm test
+```
+
+Läuft mit `vitest` + `@cloudflare/vitest-pool-workers` gegen echte (lokale) D1-/KV-Bindings — kein separater Server nötig.
+
+---
+
+## Deployment (Cloudflare)
+
+Das Projekt läuft als **Cloudflare Pages**-Projekt mit **Pages Functions** (technisch Cloudflare Workers) für die API unter `/api/*`. Kein eigener Domain-Zukauf nötig — funktioniert direkt auf der von Cloudflare vergebenen `*.pages.dev`-Adresse.
+
+### Einmaliges Setup
+
+```bash
+# 1. Wrangler CLI installieren und bei Cloudflare einloggen (öffnet Browser)
+npm install -g wrangler
+wrangler login
+
+# 2. D1-Datenbank anlegen
+wrangler d1 create aurascent-db
+# → gibt eine database_id aus. Diese in wrangler.toml unter [[d1_databases]]
+#   anstelle von "REPLACE_WITH_D1_DATABASE_ID" eintragen.
+
+# 3. KV-Namespace für Sessions anlegen
+wrangler kv namespace create SESSIONS
+# → gibt eine id aus. Diese in wrangler.toml unter [[kv_namespaces]]
+#   anstelle von "REPLACE_WITH_KV_NAMESPACE_ID" eintragen.
+
+# 4. Schema + Seed-Daten in die REMOTE D1-Datenbank laden
+npm run db:migrate:remote
+
+# 5. Session-Secret als Cloudflare-Secret hinterlegen (Wert selbst generieren)
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+wrangler pages secret put SESSION_SECRET --project-name=aurascent
+# (beim ersten Aufruf ggf. vorher einmal "npm run deploy" ausführen, damit das
+#  Pages-Projekt "aurascent" existiert, bevor ein Secret dafür gesetzt werden kann)
+```
+
+### Deployen
+
+```bash
+npm run deploy
+```
+
+Das baut nichts extra — `public/` wird 1:1 als statisches Frontend ausgeliefert, `functions/api/` läuft automatisch als Pages Function. Nach dem ersten Deploy zeigt die Konsole die `*.pages.dev`-URL an.
+
+### Danach ändern sich Dinge, Deploy erneut anstoßen
+
+Jede Änderung an Code, `public/`, `functions/` oder `wrangler.toml` erfordert erneut `npm run deploy`. Schema-Änderungen zusätzlich per `wrangler d1 execute aurascent-db --remote --file=migrations/<neue-datei>.sql`.
 
 ---
 
@@ -486,26 +539,34 @@ Der Server startet auf `http://localhost:3000`. Beim ersten Start wird die Daten
 
 ```
 AuraScent/
-├── server.js                    # Express-Server, Middleware, Routen-Mount
+├── wrangler.toml                # Pages-Projekt-Config: D1-/KV-Bindings, compatibility_date
 ├── package.json                 # Abhängigkeiten und Scripts
-├── shop.db                      # SQLite-Datenbank (auto-generiert)
+├── vitest.config.js             # Testkonfiguration (vitest-pool-workers, D1/KV im Test)
 │
-├── src/
-│   ├── database.ts              # DB-Schema, Migration, Passwort-Helpers, Konstanten
-│   ├── database.js              # Kompilierte Version
-│   ├── types.d.ts               # TypeScript Session-Typen
-│   ├── seed.js                  # 10 Kategorien, 80+ Parfüms, Admin-User
-│   ├── middleware/
-│   │   ├── authMiddleware.ts    # istEingeloggt, istAdmin
-│   │   └── authMiddleware.js    # Kompilierte Version
+├── functions/
+│   └── api/[[route]].js         # Pages-Function-Einstieg – delegiert an die Hono-App
+│
+├── src/worker/
+│   ├── app.js                   # Hono-App: Security-Header, Session, CSRF, Routen-Mount
+│   ├── seed-data.js             # 10 Kategorien, 80+ Parfüms, Admin-User (Quelle für Seed-SQL)
+│   ├── lib/
+│   │   ├── db.js                 # D1-Query-Helper, Passwort-Helpers, Konstanten
+│   │   ├── session.js            # KV-Session (signiertes Cookie, dirty-tracking)
+│   │   ├── authMiddleware.js     # istEingeloggt, istAdmin
+│   │   └── ratelimit.js          # KV-basiertes Login-Rate-Limiting
 │   └── routes/
-│       ├── authRoutes.ts        # Register, Login, Logout, Me
-│       ├── categoriesRoutes.ts  # Kategorien mit verschachtelten Daten
-│       ├── cartRoutes.ts        # Warenkorb CRUD (session-basiert)
-│       ├── ordersRoutes.ts      # Bestellung mit atomarer Transaktion
-│       ├── userRoutes.ts        # Bestellhistorie, Wishlist
-│       ├── adminRoutes.ts       # Artikel/Konzentrationen/Varianten CRUD
-│       └── *.js                 # Kompilierte Versionen
+│       ├── auth.js               # Register, Login, Logout, Me
+│       ├── categories.js         # Kategorien mit verschachtelten Daten
+│       ├── cart.js               # Warenkorb CRUD (session-basiert, Reservierungen)
+│       ├── orders.js             # Bestellung – zweiphasige D1-Batch-Transaktion
+│       ├── user.js               # Bestellhistorie, Wishlist
+│       └── admin.js              # Artikel/Konzentrationen/Varianten CRUD
+│
+├── migrations/
+│   ├── 0001_init.sql            # D1-Schema
+│   └── 0002_seed.sql            # Generiert aus src/worker/seed-data.js
+├── scripts/
+│   └── generate-seed-sql.mjs    # seed-data.js → migrations/0002_seed.sql
 │
 ├── public/
 │   ├── index.html               # SPA-Einstieg, alle UI-Strukturen
@@ -535,11 +596,11 @@ AuraScent/
 │   └── videos/                  # Promo-Videos
 │
 ├── tests/
-│   ├── database.test.js         # Schema-, Passwort- und Konstantentests (11 Tests)
-│   └── routes.test.js           # Auth-, Kategorien- und Warenkorb-API-Tests (11 Tests)
+│   ├── db.test.js               # Schema-, Passwort- und Konstantentests (11 Tests)
+│   ├── routes.test.js           # Auth-, Kategorien-, Warenkorb- und Bestell-API-Tests (10 Tests)
+│   └── helpers/                 # Migrations- und Request-Helper für die Tests
 │
-├── documentation/               # Projekt-Dokumentation, Produkt-Recherche
-└── sessions/                    # Session-Dateien (auto-generiert, gitignored)
+└── documentation/               # Projekt-Dokumentation, Produkt-Recherche
 ```
 
 ---
@@ -585,16 +646,25 @@ Passwort: admin123
 ```mermaid
 classDiagram
     class Database {
-        +db BetterSqlite3
         +hashPassword(pw) string
-        +verifyPassword(pw, hash, salt) bool
+        +verifyPassword(pw, hash) bool
+        +verfuegbarerBestand(DB, varianteId)
         +ML_OPTIONEN string[]
         +KONZENTRATIONEN string[]
     }
 
+    class Session {
+        +KV SESSIONS
+        +get(key)
+        +set(key, value)
+        +regenerate()
+        +destroy()
+        +saveIfDirty()
+    }
+
     class AuthMiddleware {
-        +istEingeloggt(req, res, next)
-        +istAdmin(req, res, next)
+        +istEingeloggt(c, next)
+        +istAdmin(c, next)
     }
 
     class AuthRoutes {
@@ -602,8 +672,7 @@ classDiagram
         +POST /login
         +POST /logout
         +GET /me
-        -loginAttempts Map
-        -rateLimitLogin()
+        -rateLimitLogin() KV
     }
 
     class CategoriesRoutes {

@@ -1,22 +1,24 @@
-const { Router } = require('express');
-const { db } = require('../database');
-const { istEingeloggt } = require('../middleware/authMiddleware');
+import { Hono } from 'hono';
+import { istEingeloggt } from '../lib/authMiddleware.js';
 
-const router = Router();
+const user = new Hono();
+user.use('*', istEingeloggt);
 
 // GET /api/user/bestellungen/meine
-router.get('/bestellungen/meine', istEingeloggt, (req, res) => {
-    const bestellungen = db.prepare(
+user.get('/bestellungen/meine', async (c) => {
+    const DB = c.env.DB;
+    const session = c.get('session');
+    const { results: bestellungen } = await DB.prepare(
         'SELECT * FROM bestellungen WHERE user_id = ? ORDER BY id DESC LIMIT 50'
-    ).all(req.session.userId);
+    ).bind(session.get('userId')).all();
 
-    if (!bestellungen.length) return res.json([]);
+    if (!bestellungen.length) return c.json([]);
 
     const bIds = bestellungen.map(b => b.id);
     const placeholders = bIds.map(() => '?').join(',');
-    const alleArtikel = db.prepare(
+    const { results: alleArtikel } = await DB.prepare(
         `SELECT * FROM bestellung_artikel WHERE bestellung_id IN (${placeholders})`
-    ).all(...bIds);
+    ).bind(...bIds).all();
 
     const artikelMap = new Map();
     for (const a of alleArtikel) {
@@ -24,32 +26,33 @@ router.get('/bestellungen/meine', istEingeloggt, (req, res) => {
         artikelMap.get(a.bestellung_id).push(a);
     }
 
-    res.json(bestellungen.map(b => ({
+    return c.json(bestellungen.map(b => ({
         ...b,
         artikel: artikelMap.get(b.id) || []
     })));
 });
 
 // GET /api/user/wishlist
-router.get('/wishlist', istEingeloggt, (req, res) => {
-    const wishItems = db.prepare(`
+user.get('/wishlist', async (c) => {
+    const DB = c.env.DB;
+    const session = c.get('session');
+    const { results: wishItems } = await DB.prepare(`
         SELECT a.*, w.id as wishlist_id
         FROM wishlist w
         JOIN artikel a ON a.id = w.artikel_id
         WHERE w.user_id = ?
-    `).all(req.session.userId);
+    `).bind(session.get('userId')).all();
 
-    if (!wishItems.length) return res.json([]);
+    if (!wishItems.length) return c.json([]);
 
     const artikelIds = wishItems.map(a => a.id);
     const placeholders = artikelIds.map(() => '?').join(',');
 
-    // Bulk load all concentrations + variants
-    const alleKonz = db.prepare(
+    const { results: alleKonz } = await DB.prepare(
         `SELECT * FROM artikel_konzentrationen WHERE artikel_id IN (${placeholders}) ORDER BY CASE konzentration
             WHEN 'Eau de Cologne' THEN 1 WHEN 'Eau de Toilette' THEN 2 WHEN 'Eau de Parfum' THEN 3
             WHEN 'Parfum' THEN 4 WHEN 'Elixir' THEN 5 WHEN 'Extrait de Parfum' THEN 6 ELSE 99 END`
-    ).all(...artikelIds);
+    ).bind(...artikelIds).all();
 
     const konzMap = new Map();
     const konzIds = [];
@@ -62,9 +65,9 @@ router.get('/wishlist', istEingeloggt, (req, res) => {
     let variantenMap = new Map();
     if (konzIds.length) {
         const vPlaceholders = konzIds.map(() => '?').join(',');
-        const alleVarianten = db.prepare(
+        const { results: alleVarianten } = await DB.prepare(
             `SELECT * FROM artikel_varianten WHERE konzentration_id IN (${vPlaceholders})`
-        ).all(...konzIds);
+        ).bind(...konzIds).all();
         for (const v of alleVarianten) {
             if (!variantenMap.has(v.konzentration_id)) variantenMap.set(v.konzentration_id, []);
             variantenMap.get(v.konzentration_id).push(v);
@@ -90,35 +93,41 @@ router.get('/wishlist', istEingeloggt, (req, res) => {
         };
     });
 
-    res.json(items);
+    return c.json(items);
 });
 
 // POST /api/user/wishlist (toggle)
-router.post('/wishlist', istEingeloggt, (req, res) => {
-    const { artikel_id } = req.body;
+user.post('/wishlist', async (c) => {
+    const DB = c.env.DB;
+    const session = c.get('session');
+    const body = await c.req.json().catch(() => ({}));
+    const { artikel_id } = body;
     if (!Number.isInteger(artikel_id) || artikel_id < 1)
-        return res.status(400).json({ fehler: 'Ungültige Artikel-ID' });
+        return c.json({ fehler: 'Ungültige Artikel-ID' }, 400);
 
-    const exists = db.prepare('SELECT id FROM wishlist WHERE user_id = ? AND artikel_id = ?')
-        .get(req.session.userId, artikel_id);
+    const userId = session.get('userId');
+    const exists = await DB.prepare('SELECT id FROM wishlist WHERE user_id = ? AND artikel_id = ?')
+        .bind(userId, artikel_id).first();
     if (exists) {
-        db.prepare('DELETE FROM wishlist WHERE id = ?').run(exists.id);
-        res.json({ erfolg: true, aktion: 'entfernt' });
+        await DB.prepare('DELETE FROM wishlist WHERE id = ?').bind(exists.id).run();
+        return c.json({ erfolg: true, aktion: 'entfernt' });
     } else {
-        const artikel = db.prepare('SELECT id FROM artikel WHERE id = ?').get(artikel_id);
-        if (!artikel) return res.status(404).json({ fehler: 'Artikel nicht gefunden' });
-        db.prepare('INSERT INTO wishlist (user_id,artikel_id) VALUES (?,?)').run(req.session.userId, artikel_id);
-        res.json({ erfolg: true, aktion: 'hinzugefügt' });
+        const artikel = await DB.prepare('SELECT id FROM artikel WHERE id = ?').bind(artikel_id).first();
+        if (!artikel) return c.json({ fehler: 'Artikel nicht gefunden' }, 404);
+        await DB.prepare('INSERT INTO wishlist (user_id,artikel_id) VALUES (?,?)').bind(userId, artikel_id).run();
+        return c.json({ erfolg: true, aktion: 'hinzugefügt' });
     }
 });
 
 // DELETE /api/user/wishlist/:id
-router.delete('/wishlist/:id', istEingeloggt, (req, res) => {
-    const id = parseInt(req.params.id);
-    if (!Number.isInteger(id) || id < 1) return res.status(400).json({ fehler: 'Ungültige ID' });
-    db.prepare('DELETE FROM wishlist WHERE user_id = ? AND artikel_id = ?')
-        .run(req.session.userId, id);
-    res.json({ erfolg: true });
+user.delete('/wishlist/:id', async (c) => {
+    const DB = c.env.DB;
+    const session = c.get('session');
+    const id = parseInt(c.req.param('id'));
+    if (!Number.isInteger(id) || id < 1) return c.json({ fehler: 'Ungültige ID' }, 400);
+    await DB.prepare('DELETE FROM wishlist WHERE user_id = ? AND artikel_id = ?')
+        .bind(session.get('userId'), id).run();
+    return c.json({ erfolg: true });
 });
 
-module.exports = router;
+export default user;

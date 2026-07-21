@@ -1,59 +1,45 @@
-const { Router } = require('express');
-const { db, cleanupReservierungen } = require('../database');
+import { Hono } from 'hono';
+import { cleanupReservierungen } from '../lib/db.js';
 
-const router = Router();
+const categories = new Hono();
 
-// Cache: Kategorien ändern sich selten, daher kurz cachen
-let cache = null;
-let cacheTime = 0;
-const CACHE_TTL = 30000; // 30 Sekunden
+// Kein In-Memory-Cache mehr (funktioniert nicht über verteilte Worker-Isolates hinweg) —
+// D1-Reads sind schnell genug, siehe Migrationsplan.
+categories.get('/', async (c) => {
+    const DB = c.env.DB;
+    await cleanupReservierungen(DB);
 
-router.get('/', (req, res) => {
-    const now = Date.now();
+    const [{ results: kats }, { results: alleArtikel }, { results: alleKonz }, { results: alleVarianten }] = await Promise.all([
+        DB.prepare('SELECT * FROM kategorien').all(),
+        DB.prepare('SELECT * FROM artikel ORDER BY kategorie_id, sort_order, id').all(),
+        DB.prepare(`
+            SELECT ak.*, a.kategorie_id
+            FROM artikel_konzentrationen ak
+            JOIN artikel a ON a.id = ak.artikel_id
+            ORDER BY ak.artikel_id, CASE ak.konzentration
+                WHEN 'Eau de Cologne' THEN 1 WHEN 'Eau de Toilette' THEN 2 WHEN 'Eau de Parfum' THEN 3
+                WHEN 'Parfum' THEN 4 WHEN 'Elixir' THEN 5 WHEN 'Extrait de Parfum' THEN 6 ELSE 99 END
+        `).all(),
+        DB.prepare(`
+            SELECT v.*, ak.artikel_id, ak.konzentration
+            FROM artikel_varianten v
+            JOIN artikel_konzentrationen ak ON ak.id = v.konzentration_id
+            ORDER BY v.konzentration_id, v.id
+        `).all()
+    ]);
 
-    // Cache invalidieren wenn Reservierungen sich geändert haben könnten
-    cleanupReservierungen();
-
-    if (cache && (now - cacheTime) < CACHE_TTL) {
-        // Stock-Daten sind zeitabhängig wegen Reservierungen, daher live berechnen
-        const result = addLiveStock(cache);
-        return res.json(result);
-    }
-
-    const kats = db.prepare('SELECT * FROM kategorien').all();
-
-    // Alle Daten in einem Durchgang laden (statt N+1 Queries)
-    const alleArtikel = db.prepare('SELECT * FROM artikel ORDER BY kategorie_id, sort_order, id').all();
-    const alleKonz = db.prepare(`
-        SELECT ak.*, a.kategorie_id
-        FROM artikel_konzentrationen ak
-        JOIN artikel a ON a.id = ak.artikel_id
-        ORDER BY ak.artikel_id, CASE ak.konzentration
-            WHEN 'Eau de Cologne' THEN 1 WHEN 'Eau de Toilette' THEN 2 WHEN 'Eau de Parfum' THEN 3
-            WHEN 'Parfum' THEN 4 WHEN 'Elixir' THEN 5 WHEN 'Extrait de Parfum' THEN 6 ELSE 99 END
-    `).all();
-    const alleVarianten = db.prepare(`
-        SELECT v.*, ak.artikel_id, ak.konzentration
-        FROM artikel_varianten v
-        JOIN artikel_konzentrationen ak ON ak.id = v.konzentration_id
-        ORDER BY v.konzentration_id, v.id
-    `).all();
-
-    // Varianten nach konzentration_id gruppieren
     const variantenMap = new Map();
     for (const v of alleVarianten) {
         if (!variantenMap.has(v.konzentration_id)) variantenMap.set(v.konzentration_id, []);
         variantenMap.get(v.konzentration_id).push(v);
     }
 
-    // Konzentrationen nach artikel_id gruppieren
     const konzMap = new Map();
     for (const kz of alleKonz) {
         if (!konzMap.has(kz.artikel_id)) konzMap.set(kz.artikel_id, []);
         konzMap.get(kz.artikel_id).push(kz);
     }
 
-    // Artikel nach kategorie_id gruppieren
     const artikelMap = new Map();
     for (const a of alleArtikel) {
         if (!artikelMap.has(a.kategorie_id)) artikelMap.set(a.kategorie_id, []);
@@ -112,21 +98,13 @@ router.get('/', (req, res) => {
         return { ...k, artikel };
     });
 
-    cache = result;
-    cacheTime = now;
-
     // Live-Stock-Daten hinzufügen (Reservierungen berücksichtigen)
-    const resultWithStock = addLiveStock(result);
-    res.json(resultWithStock);
-});
-
-/** Aktive Reservierungen von verfügbarem Bestand abziehen */
-function addLiveStock(kategorien) {
-    // Alle aktiven Reservierungen laden
-    const reservierungen = db.prepare('SELECT variante_id, SUM(menge) as reserviert FROM reservierungen GROUP BY variante_id').all();
+    const { results: reservierungen } = await DB.prepare(
+        'SELECT variante_id, SUM(menge) as reserviert FROM reservierungen GROUP BY variante_id'
+    ).all();
     const reservMap = new Map(reservierungen.map(r => [r.variante_id, r.reserviert]));
 
-    return kategorien.map(k => ({
+    const resultWithStock = result.map(k => ({
         ...k,
         artikel: k.artikel.map(a => ({
             ...a,
@@ -136,12 +114,8 @@ function addLiveStock(kategorien) {
             })
         }))
     }));
-}
 
-// Cache invalidieren (wird von Admin-Routen aufgerufen)
-router.invalidateCache = function() {
-    cache = null;
-    cacheTime = 0;
-};
+    return c.json(resultWithStock);
+});
 
-module.exports = router;
+export default categories;

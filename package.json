@@ -1,36 +1,28 @@
 {
   "name": "aurascent-shop",
   "version": "1.0.0",
-  "description": "AuraScent – E-Commerce-Shop für Parfüms & Düfte (Node.js/Express/SQLite)",
-  "main": "server.js",
+  "type": "module",
+  "description": "AuraScent – E-Commerce-Shop für Parfüms & Düfte (Cloudflare Pages + Workers, Hono, D1, KV)",
   "scripts": {
-    "start": "NODE_ENV=production node server.js",
-    "dev": "node --watch server.js",
-    "test": "node --test --test-force-exit tests/*.test.js",
-    "seed": "node -e \"require('./src/seed').seed(); require('./src/seed').seedAdmin();\""
+    "dev": "wrangler pages dev public",
+    "test": "vitest run",
+    "seed:sql": "node scripts/generate-seed-sql.mjs",
+    "db:migrate:local": "wrangler d1 execute aurascent-db --local --file=migrations/0001_init.sql && wrangler d1 execute aurascent-db --local --file=migrations/0002_seed.sql",
+    "db:migrate:remote": "wrangler d1 execute aurascent-db --remote --file=migrations/0001_init.sql && wrangler d1 execute aurascent-db --remote --file=migrations/0002_seed.sql",
+    "deploy": "wrangler pages deploy public --project-name=aurascent"
   },
   "engines": {
     "node": ">=20.14.0"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
-    "better-sqlite3": "^11.0.0",
-    "dotenv": "^17.3.1",
-    "express": "^4.21.0",
-    "express-session": "^1.18.0",
-    "express-validator": "^7.3.1",
-    "helmet": "^8.1.0",
-    "morgan": "^1.10.1",
-    "session-file-store": "^1.5.0"
+    "hono": "^4.6.14",
+    "validator": "^13.12.0"
   },
   "devDependencies": {
-    "@types/bcryptjs": "^2.4.6",
-    "@types/better-sqlite3": "^7.6.13",
-    "@types/express": "^5.0.6",
-    "@types/express-session": "^1.18.2",
-    "@types/morgan": "^1.9.10",
-    "@types/node": "^25.5.0",
-    "sharp": "^0.34.5",
-    "typescript": "^5.9.3"
+    "@cloudflare/vitest-pool-workers": "^0.12.0",
+    "@cloudflare/workers-types": "^5.20260721.1",
+    "vitest": "^3.2.7",
+    "wrangler": "^4.113.0"
   }
 }
