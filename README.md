@@ -15,6 +15,7 @@
 - [Komponentendiagramm](#komponentendiagramm)
 - [Sequenzdiagramme](#sequenzdiagramme)
 - [Sicherheit](#sicherheit)
+- [Grenzen](#grenzen)
 - [Installation & lokale Entwicklung](#installation--lokale-entwicklung)
 - [Deployment (Cloudflare)](#deployment-cloudflare)
 - [Projektstruktur](#projektstruktur)
@@ -27,11 +28,11 @@
 
 | Bereich | Funktionen |
 |---------|-----------|
-| **Shop** | 10 Kategorien, 80+ Parfüms, Konzentrations-/Größenwahl, Preisberechnung |
+| **Shop** | 10 Kategorien, 80 Parfüms, Konzentrations-/Größenwahl, Preisberechnung |
 | **Suche** | Echtzeit-Produktsuche nach Name, Marke, Beschreibung |
 | **Warenkorb** | Session-basiert, Mengenänderung, Größenwechsel, max. 10 pro Artikel |
-| **Checkout** | Atomare Bestellungen mit Bestandsprüfung, Apple Pay / Kreditkarte / PayPal (Demo) |
-| **Auth** | Registrierung, Login mit Rate-Limiting, bcrypt-Passwörter, Auto-Upgrade von SHA256 |
+| **Checkout** | Zweiphasiger Bestandsabzug mit optimistischem Lock (siehe [Grenzen](#grenzen)); Apple Pay / Kreditkarte / PayPal nur als Oberfläche, keine echte Zahlung |
+| **Auth** | Registrierung, Login mit Rate-Limiting, bcrypt-Passwörter; Nicht-bcrypt-Alt-Hashes werden abgelehnt |
 | **Wishlist** | Artikel merken, Toggle-Mechanismus, Herz-Buttons überall synchronisiert |
 | **Admin** | CRUD für Artikel, Konzentrationen, Varianten, Nutzer- & Bestellübersicht |
 | **UI** | Slideshow, Drag-Drawers, Modals, Grid-Overlay mit Filter/Sortierung, Scroll-Reveal |
@@ -46,9 +47,9 @@ Hosting:    Cloudflare Pages (Frontend) + Pages Functions/Workers (API)
 Backend:    Hono 4 (Workers-natives Router) · Cloudflare D1 (SQLite-Dialekt) · Cloudflare KV (Sessions)
 Auth:       bcryptjs (12 Runden) · KV-Session mit HMAC-signiertem Cookie · KV-basiertes Login-Rate-Limiting
 Frontend:   Vanilla JS (modular) · JSDoc + @ts-check Typsicherheit · CSS Custom Properties · Responsive Design
-Typen:      jsconfig.json · frontend.d.ts (30+ Interfaces) · TypeScript-Level Checking ohne Build-Schritt
-Database:   Cloudflare D1 · Foreign Keys · Batch-Transaktionen (zweiphasig mit Kompensation)
-Tests:      Vitest + @cloudflare/vitest-pool-workers (echte D1/KV-Bindings im Test) · 21 Tests
+Typen:      jsconfig.json · frontend.d.ts (30+ Interfaces) · TypeScript-Prüfung im Editor ohne Build-Schritt (nicht in CI)
+Database:   Cloudflare D1 · Foreign Keys · db.batch() (zweiphasiger Bestandsabzug, Rückbuchung nur in Phase 1)
+Tests:      Vitest + @cloudflare/vitest-pool-workers (echte D1/KV-Bindings im Test) · 22 Tests · CI auf Node 22 und 24
 ```
 
 ---
@@ -79,7 +80,7 @@ graph TB
     subgraph Data["Datenschicht"]
         DB["Cloudflare D1<br>SQLite-Dialekt"]
         KV["Cloudflare KV<br>Sessions · Rate-Limiting"]
-        SEED["migrations/0002_seed.sql<br>80+ Parfüms · 10 Kategorien"]
+        SEED["migrations/0002_seed.sql<br>80 Parfüms · 10 Kategorien"]
     end
 
     Client -->|HTTP / JSON, gleiche Origin| MW
@@ -139,7 +140,6 @@ erDiagram
         int id PK
         text name
         text email UK
-        text salt
         text passwort
         text rolle
         text erstellt_am
@@ -222,7 +222,7 @@ Kategorie (z.B. "Bestseller")
 
 | Methode | Pfad | Beschreibung | Auth |
 |---------|------|-------------|------|
-| `POST` | `/` | Bestellung aufgeben (atomar: Bestand prüfen → reduzieren → speichern) | ✗ |
+| `POST` | `/` | Bestellung aufgeben (zweiphasig: Bestand per Batch reduzieren → Bestellung speichern) | ✗ |
 
 ### User (`/api/user`)
 
@@ -391,13 +391,13 @@ sequenceDiagram
     User->>UI: Füllt Registrierungsformular aus
     UI->>API: POST /api/auth/register {name, email, passwort}
     API->>API: Rate-Limit prüfen
-    API->>API: Validierung (E-Mail-Format, Passwort >= 6)
+    API->>API: Validierung (E-Mail-Format, Passwort ≥ 8 mit Groß-, Kleinbuchstabe und Ziffer)
     API->>DB: SELECT id FROM users WHERE email = ?
     DB-->>API: Nicht vorhanden
     API->>API: bcrypt.hashSync(passwort, 12)
     API->>DB: INSERT INTO users
-    DB-->>API: lastInsertRowid
-    API->>API: session.userId = id
+    DB-->>API: meta.last_row_id
+    API->>API: session.regenerate(), userId setzen
     API-->>UI: {erfolg: true, user: {id, name, email, rolle}}
     UI->>UI: User-Badge anzeigen, Auth-Drawer schließen
 ```
@@ -435,16 +435,31 @@ sequenceDiagram
 
 | Maßnahme | Umsetzung |
 |----------|-----------|
-| **CSRF-Schutz** | Strikte Origin-Prüfung + signierter CSRF-Token (in KV-Session) für POST/PUT/DELETE auf `/api` |
-| **Rate-Limiting** | 5 Login/Register-Versuche pro IP alle 15 Minuten, KV-basiert (funktioniert über verteilte Worker-Isolates) |
+| **CSRF-Schutz** | Origin-Prüfung (wenn der Header gesetzt ist) + zufälliges CSRF-Token in der KV-Session für alle mutierenden Requests auf `/api` |
+| **Rate-Limiting** | 5 Login/Register-Versuche pro IP alle 15 Minuten, KV-basiert über Worker-Isolates hinweg (Näherungswert, siehe [Grenzen](#grenzen)) |
 | **Passwort-Hashing** | bcrypt mit 12 Salt-Runden, Passwort-Policy (≥8 Zeichen, Groß-/Kleinbuchstaben, Ziffer) |
-| **Legacy-Support** | Alte SHA256-Hashes werden bei Login automatisch auf bcrypt migriert |
+| **Alt-Hashes** | Hashes, die nicht mit `$2` beginnen, werden abgelehnt (kein automatisches Upgrade) |
 | **Session-Sicherheit** | KV-Session, httpOnly-Cookie mit HMAC-Signatur (SESSION_SECRET), SameSite=Lax, Secure bei HTTPS |
-| **XSS-Prävention** | `escapeHtml()` für alle dynamischen Inhalte im Frontend |
-| **SQL-Injection** | Prepared Statements (D1) für alle DB-Operationen |
-| **Security Headers** | X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Content-Security-Policy |
-| **Input-Validierung** | Server-seitige Prüfung aller Eingaben (Typ, Länge, Format) |
-| **Bestand-Sicherheit** | Zweiphasige D1-Batch-Transaktion mit optimistischem Lock + Kompensation bei Konflikt (siehe Sequenzdiagramm) |
+| **XSS-Prävention** | `escapeHtml()` für dynamische Inhalte im Frontend, Namen werden serverseitig mit `validator.escape()` maskiert |
+| **SQL-Injection** | Prepared Statements mit gebundenen Parametern (D1) |
+| **Security Headers** | X-Content-Type-Options, X-Frame-Options, Referrer-Policy, COOP, HSTS, Content-Security-Policy: für `/api` per Hono-Middleware (`src/worker/app.js`), für die statischen Seiten per `public/_headers` |
+| **Input-Validierung** | Server-seitige Prüfung der Eingaben (Typ, Länge, Format) |
+| **Bestand-Sicherheit** | Zweiphasig: Bestandsabzug per `db.batch()` mit optimistischem Lock (`WHERE bestand >= ?`), Rückbuchung bei Konflikt; Race-Test in `tests/routes.test.js` |
+| **Keine Standard-Zugangsdaten** | Der Seed legt keine Benutzerkonten an; Admins werden gezielt befördert (siehe [Admin-Zugang](#admin-zugang)) |
+
+---
+
+## Grenzen
+
+Was der Code bewusst oder noch nicht leistet:
+
+- **Bestellung nicht vollständig atomar.** D1 bietet keine interaktiven Transaktionen. Phase 1 (Bestandsabzug) wird bei einem Konflikt zurückgebucht. Phase 2 (Bestellung anlegen, danach Positionen speichern) läuft in zwei weiteren Schritten ohne Kompensation: Schlägt sie fehl, bleibt der Bestand reduziert und es kann eine Bestellung ohne Positionen entstehen.
+- **Reservierungen sind weich.** Beim Hinzufügen zum Warenkorb zählen fremde Reservierungen mit; beim Bestellen prüft Phase 1 nur den tatsächlichen Bestand.
+- **Rate-Limiting ist ein Näherungswert.** KV ist eventually consistent und `get` + `put` sind nicht atomar; parallele Anfragen können das Limit überschreiten. Erfolgreiche Versuche zählen mit.
+- **Drittanbieter im Browser.** Produktbilder kommen von Händler-CDNs (flaconi, notino, parfumo), Schriften von Google Fonts. Der Browser der Besucher fragt diese Hosts direkt an; die CSP erlaubt genau diese Hosts.
+- **CSP mit Ausnahmen.** `script-src-attr 'unsafe-inline'` (Inline-`onclick` in `index.html`) und `style-src 'unsafe-inline'`.
+- **Keine echte Zahlung.** Die Zahlarten sind reine Oberfläche; eine Bestellung wird ohne Zahlung gespeichert.
+- **Kein Passwort-Reset und keine Passwortänderung** über Oberfläche oder API.
 
 ---
 
@@ -452,7 +467,7 @@ sequenceDiagram
 
 ### Voraussetzungen
 
-- **Node.js** ≥ 20.14
+- **Node.js** ≥ 22 (Wrangler 4 setzt Node 22 voraus)
 - **npm** ≥ 9
 - Kein Cloudflare-Konto nötig für rein lokale Entwicklung — `wrangler dev` simuliert D1 und KV komplett lokal.
 
@@ -486,7 +501,7 @@ Der Dev-Server startet auf `http://localhost:8788` (Ausgabe von `wrangler pages 
 npm test
 ```
 
-Läuft mit `vitest` + `@cloudflare/vitest-pool-workers` gegen echte (lokale) D1-/KV-Bindings — kein separater Server nötig.
+Läuft mit `vitest` + `@cloudflare/vitest-pool-workers` gegen echte (lokale) D1-/KV-Bindings — kein separater Server nötig. GitHub Actions (`.github/workflows/ci.yml`) führt bei Push und Pull Request auf `main` einen Syntax-Check und die Tests auf Node 22 und 24 aus.
 
 ---
 
@@ -511,7 +526,7 @@ wrangler kv namespace create SESSIONS
 # → gibt eine id aus. Diese in wrangler.toml unter [[kv_namespaces]]
 #   anstelle von "REPLACE_WITH_KV_NAMESPACE_ID" eintragen.
 
-# 4. Schema + Seed-Daten in die REMOTE D1-Datenbank laden
+# 4. Schema + Seed-Daten (Katalog, keine Benutzerkonten) in die REMOTE D1-Datenbank laden
 npm run db:migrate:remote
 
 # 5. Session-Secret als Cloudflare-Secret hinterlegen (Wert selbst generieren)
@@ -529,9 +544,9 @@ npm run deploy
 
 Das baut nichts extra — `public/` wird 1:1 als statisches Frontend ausgeliefert, `functions/api/` läuft automatisch als Pages Function. Nach dem ersten Deploy zeigt die Konsole die `*.pages.dev`-URL an.
 
-### Danach ändern sich Dinge, Deploy erneut anstoßen
+### Deploy per Git
 
-Jede Änderung an Code, `public/`, `functions/` oder `wrangler.toml` erfordert erneut `npm run deploy`. Schema-Änderungen zusätzlich per `wrangler d1 execute aurascent-db --remote --file=migrations/<neue-datei>.sql`.
+Dieses GitHub-Repo ist mit Cloudflare Pages verbunden: Jeder Push löst einen Build aus; Pushes auf den Production-Branch (`main`) gehen live, andere Branches werden je nach Pages-Einstellung als Preview-Deployment veröffentlicht. Schema-Änderungen laufen nicht automatisch mit, sondern per `wrangler d1 execute aurascent-db --remote --file=migrations/<neue-datei>.sql`.
 
 ---
 
@@ -548,7 +563,7 @@ AuraScent/
 │
 ├── src/worker/
 │   ├── app.js                   # Hono-App: Security-Header, Session, CSRF, Routen-Mount
-│   ├── seed-data.js             # 10 Kategorien, 80+ Parfüms, Admin-User (Quelle für Seed-SQL)
+│   ├── seed-data.js             # 10 Kategorien, 80 Parfüms (Quelle für Seed-SQL, keine Benutzerkonten)
 │   ├── lib/
 │   │   ├── db.js                 # D1-Query-Helper, Passwort-Helpers, Konstanten
 │   │   ├── session.js            # KV-Session (signiertes Cookie, dirty-tracking)
@@ -569,6 +584,7 @@ AuraScent/
 │   └── generate-seed-sql.mjs    # seed-data.js → migrations/0002_seed.sql
 │
 ├── public/
+│   ├── _headers                 # Security-Header und CSP für die statischen Seiten
 │   ├── index.html               # SPA-Einstieg, alle UI-Strukturen
 │   ├── css/
 │   │   ├── base.css             # Reset, Custom Properties, Buttons
@@ -596,22 +612,22 @@ AuraScent/
 │   └── videos/                  # Promo-Videos
 │
 ├── tests/
-│   ├── db.test.js               # Schema-, Passwort- und Konstantentests (11 Tests)
+│   ├── db.test.js               # Schema-, Seed-, Passwort- und Konstantentests (12 Tests)
 │   ├── routes.test.js           # Auth-, Kategorien-, Warenkorb- und Bestell-API-Tests (10 Tests)
 │   └── helpers/                 # Migrations- und Request-Helper für die Tests
 │
-└── documentation/               # Projekt-Dokumentation, Produkt-Recherche
+└── docs/screenshots/            # Screenshots des Admin-Panels (lokale Beispieldaten)
 ```
 
 ---
 
 ## Seed-Daten
 
-Beim ersten Start werden automatisch eingefügt:
+`npm run db:migrate:local` bzw. `npm run db:migrate:remote` spielt diesen Katalog ein (ohne Benutzerkonten):
 
 | Kategorie | Anzahl | Beispiele |
 |-----------|--------|-----------|
-| Bestseller | 8 | Sauvage, Bleu de Chanel, Aventus, Baccarat Rouge 540 |
+| Bestseller | 9 | Sauvage, Bleu de Chanel, Aventus, Baccarat Rouge 540 |
 | Süße Düfte | 8 | Tobacco Vanille, Hypnotic Poison, Cloud |
 | Zitrisch & Fresh | 8 | Light Blue, CK One, Neroli Portofino |
 | Orientalisch | 8 | Ombré Nomade, Oud Wood, Grand Soir |
@@ -623,8 +639,8 @@ Beim ersten Start werden automatisch eingefügt:
 | Niche & Exklusiv | 8 | Santal 33, Hacivat, Pegasus |
 
 Jeder Artikel enthält:
-- Mehrere **Konzentrationen** (EdT, EdP, Parfum, Elixir, Extrait) mit eigenen Beschreibungen und Bildern
-- Mehrere **Größen** (30ml–200ml) mit individuellen Preisen
+- Eine oder mehrere **Konzentrationen** (Eau de Toilette, Eau de Parfum, Parfum, Elixir, Extrait de Parfum) mit eigenen Beschreibungen und Bildern
+- Eine oder mehrere **Größen** (25ml–250ml) mit individuellen Preisen
 - **Duftpyramide**: Kopf-, Herz- und Basisnoten
 - **Duftfamilie** und **Geschlecht**
 
@@ -632,12 +648,24 @@ Jeder Artikel enthält:
 
 ## Admin-Zugang
 
-```
-E-Mail:   admin@shop.de
-Passwort: admin123
+Es gibt keinen öffentlichen Admin-Login und der Seed legt keine Benutzerkonten an. Einen Admin richtest du so ein:
+
+1. Über die Seite ganz normal registrieren (die Passwort-Policy gilt).
+2. Das Konto zur Admin-Rolle befördern:
+
+```bash
+# lokal
+npx wrangler d1 execute aurascent-db --local --command "UPDATE users SET rolle='admin' WHERE email='du@example.com'"
+
+# Cloudflare (braucht die echte database_id in wrangler.toml; alternativ in der D1-Konsole im Dashboard)
+npx wrangler d1 execute aurascent-db --remote --command "UPDATE users SET rolle='admin' WHERE email='du@example.com'"
 ```
 
-> ⚠️ **Nur für Entwicklungszwecke!** In Production unbedingt ändern.
+So sieht das Admin-Panel aus (lokale Beispieldaten):
+
+![Admin-Panel: Artikel verwalten](docs/screenshots/admin-artikel.png)
+
+![Admin-Panel: Bestellungen](docs/screenshots/admin-bestellungen.png)
 
 ---
 
