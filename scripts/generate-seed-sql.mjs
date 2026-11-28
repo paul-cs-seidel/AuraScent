@@ -6,7 +6,7 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { kategorien, artikel, artikelKonzentrationen, artikelVarianten, adminUser } from '../src/worker/seed-data.js';
+import { kategorien, artikel, artikelKonzentrationen, artikelVarianten } from '../src/worker/seed-data.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -36,9 +36,6 @@ const sql = [
     '',
     '-- Varianten',
     insertStatements('artikel_varianten', ['id', 'konzentration_id', 'ml', 'preis', 'bestand'], artikelVarianten),
-    '',
-    '-- Admin-User (Login: admin@shop.de / admin123 — Passwort direkt nach dem ersten Deploy ändern)',
-    insertStatements('users', ['id', 'name', 'email', 'passwort', 'rolle', 'erstellt_am'], [adminUser]),
     ''
 ].join('\n');
 
