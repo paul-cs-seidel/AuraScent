@@ -519,12 +519,12 @@ wrangler login
 # 2. D1-Datenbank anlegen
 wrangler d1 create aurascent-db
 # → gibt eine database_id aus. Diese in wrangler.toml unter [[d1_databases]]
-#   anstelle von "REPLACE_WITH_D1_DATABASE_ID" eintragen.
+#   anstelle der vorhandenen ID eintragen (sie gehört zum Original-Projekt).
 
 # 3. KV-Namespace für Sessions anlegen
 wrangler kv namespace create SESSIONS
 # → gibt eine id aus. Diese in wrangler.toml unter [[kv_namespaces]]
-#   anstelle von "REPLACE_WITH_KV_NAMESPACE_ID" eintragen.
+#   anstelle der vorhandenen ID eintragen (sie gehört zum Original-Projekt).
 
 # 4. Schema + Seed-Daten (Katalog, keine Benutzerkonten) in die REMOTE D1-Datenbank laden
 npm run db:migrate:remote
@@ -657,7 +657,7 @@ Es gibt keinen öffentlichen Admin-Login und der Seed legt keine Benutzerkonten 
 # lokal
 npx wrangler d1 execute aurascent-db --local --command "UPDATE users SET rolle='admin' WHERE email='du@example.com'"
 
-# Cloudflare (braucht die echte database_id in wrangler.toml; alternativ in der D1-Konsole im Dashboard)
+# Cloudflare (alternativ in der D1-Konsole im Dashboard)
 npx wrangler d1 execute aurascent-db --remote --command "UPDATE users SET rolle='admin' WHERE email='du@example.com'"
 ```
 
