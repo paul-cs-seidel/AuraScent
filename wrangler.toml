@@ -3,13 +3,11 @@ compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]
 pages_build_output_dir = "public"
 
-# Wird von "wrangler d1 create aurascent-db" ausgegeben — database_id danach hier eintragen.
 [[d1_databases]]
 binding = "DB"
 database_name = "aurascent-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "1378eaf1-1f7f-483e-af3c-ec664c6118e5"
 
-# Wird von "wrangler kv namespace create SESSIONS" ausgegeben — id danach hier eintragen.
 [[kv_namespaces]]
 binding = "SESSIONS"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "2edcf4f8e6d5444e943d4b895d46c6cf"

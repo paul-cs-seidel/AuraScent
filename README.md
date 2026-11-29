@@ -504,12 +504,12 @@ wrangler login
 # 2. D1-Datenbank anlegen
 wrangler d1 create aurascent-db
 # → gibt eine database_id aus. Diese in wrangler.toml unter [[d1_databases]]
-#   anstelle von "REPLACE_WITH_D1_DATABASE_ID" eintragen.
+#   anstelle der vorhandenen ID eintragen (sie gehört zum Original-Projekt).
 
 # 3. KV-Namespace für Sessions anlegen
 wrangler kv namespace create SESSIONS
 # → gibt eine id aus. Diese in wrangler.toml unter [[kv_namespaces]]
-#   anstelle von "REPLACE_WITH_KV_NAMESPACE_ID" eintragen.
+#   anstelle der vorhandenen ID eintragen (sie gehört zum Original-Projekt).
 
 # 4. Schema + Seed-Daten in die REMOTE D1-Datenbank laden
 npm run db:migrate:remote
