@@ -591,7 +591,6 @@ AuraScent/
 │   │   ├── admin.js             # Admin CRUD, Detail-View
 │   │   └── infoContent.js       # Statische Seiten (AGB, Datenschutz, Magazine)
 │   ├── assets/
-│   │   ├── font/                # Breul Grotesk (Webfont)
 │   │   └── images/slideshow/    # Slideshow-Bilder
 │   └── videos/                  # Promo-Videos
 │

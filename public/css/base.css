@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&family=IBM+Plex+Mono:wght@400;500&display=swap');
 
 /* ── ACCESSIBILITY ────────────────────────────────────────────── */
 .skip-link {
@@ -35,7 +35,7 @@
     --blue:         #0071E3;
     --blue-hover:   #0077ED;
     --blue-dark:    #0068D0;
-    --font:         'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font:         'Host Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono:    'IBM Plex Mono', monospace;
     --ease:         cubic-bezier(.25,.46,.45,.94);
     --ease-spring:  cubic-bezier(.34,1.56,.64,1);

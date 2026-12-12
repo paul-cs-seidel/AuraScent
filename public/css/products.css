@@ -23,7 +23,7 @@
 .kat-titel {
     font-size:      2.6rem;
     font-weight:    700;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.02em;
     white-space:    nowrap;
 }
 
@@ -210,7 +210,7 @@
 .karte-name {
     font-size:      1.5rem;
     font-weight:    600;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
     margin-bottom:  0.4rem;
     line-height:    1.15;
 }
@@ -661,7 +661,7 @@
 .pm-hero-name {
     font-size:      2rem;
     font-weight:    700;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
     line-height:    1.15;
     margin-bottom:  0;
 }
