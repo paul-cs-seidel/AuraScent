@@ -41,10 +41,23 @@ function unlockScroll() {
 }
 
 // ── PANEL UTILITIES ────────────────────────────────────────────
+/** Offene Sheets (auch während des Ausblendens); jedes hält genau eine Scroll-Sperre
+ *  @type {Set<string>} */
+const _openSheets = new Set();
+/** @type {Record<string, number>} */
+const _hideTimers = {};
+
 function showSheet(innerId, backdropId, transition) {
     const inner = document.getElementById(innerId);
     if (!inner) return;
-    if (backdropId) document.getElementById(backdropId)?.classList.remove('hidden');
+    const bd = backdropId ? document.getElementById(backdropId) : null;
+    if (bd) { bd.classList.remove('hidden'); bd.style.opacity = ''; }
+    clearTimeout(_hideTimers[innerId]);
+    if (_openSheets.has(innerId)) {
+        inner.style.transform = 'translateY(0)';
+        return;
+    }
+    _openSheets.add(innerId);
     lockScroll();
     inner.style.transition = 'none';
     inner.style.transform = 'translateY(100%)';
@@ -63,13 +76,16 @@ function hideSheet(innerId, backdropId, opts = {}) {
         const bd = document.getElementById(backdropId);
         if (bd) { bd.style.transition = `opacity ${ms / 1000}s ease`; bd.style.opacity = '0'; }
     }
-    setTimeout(() => {
+    clearTimeout(_hideTimers[innerId]);
+    _hideTimers[innerId] = setTimeout(() => {
+        if (!_openSheets.delete(innerId)) return;
         if (backdropId) {
             const bd = document.getElementById(backdropId);
             if (bd) { bd.classList.add('hidden'); bd.style.opacity = ''; bd.style.transition = ''; }
         }
         inner.style.transition = '';
         inner.style.transform = '';
+        inner.style.height = '';
         unlockScroll();
         if (opts.onHidden) opts.onHidden();
     }, ms);
@@ -450,21 +466,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupVerticalDrag('grid-drag-handle', 'grid-overlay-inner', 'grid-overlay', {
         closeThreshold: 120,
         isOverlayBg: true,
-        onClose: (inner, overlay) => {
-            inner.style.transform = 'translateY(100%)';
-            setTimeout(() => {
-                if (overlay) {
-                    overlay.classList.add('hidden');
-                    overlay.style.transition = '';
-                    overlay.style.background = '';
-                }
-                inner.style.transition = '';
-                inner.style.transform  = '';
-                inner.style.height     = '';
-                unlockScroll();
-                document.getElementById('grid-overlay-items').innerHTML = '';
-            }, 400);
-        }
+        onClose: () => closeGrid()
     });
     setupHorizontalDrag('cart-drag-handle', 'cart-drawer', 'cart-backdrop', {
         closeThreshold: 100,
@@ -638,6 +640,7 @@ let aktuellesModalArtikelId = null;
 function openProduktModal(artikelId) {
     const artikel = findeArtikel(artikelId);
     if (!artikel) return;
+    if (_openSheets.has('info-inner')) closeInfoModal();
 
     const modal = document.getElementById('produkt-modal');
     const isOpen = !modal.classList.contains('hidden');
@@ -653,6 +656,7 @@ function openProduktModal(artikelId) {
             document.getElementById('pm-bar-title').textContent = isMobile ? 'Ähnliche Düfte' : artikel.name;
             pmPopulateGrid();
         }
+        showSheet('pm-inner', 'pm-backdrop');
     } else {
         modal.classList.remove('hidden', 'pm-full', 'pm-peek');
 
@@ -1019,6 +1023,20 @@ function closeInfoModal() {
             document.getElementById('info-modal').classList.add('hidden');
         }
     });
+}
+
+/** Produkt- und Info-Modal liegen über der Übersicht und müssen weichen, bevor sie neuen Inhalt zeigt */
+function closeDetailSheets() {
+    if (_openSheets.has('pm-inner')) closeProduktModal();
+    if (_openSheets.has('info-inner')) closeInfoModal();
+}
+
+function zurStartseite() {
+    closeDetailSheets();
+    if (_openSheets.has('grid-overlay-inner')) closeGrid();
+    // unlockScroll() springt beim Schließen an diese Stelle
+    document.body.dataset.scrollY = '0';
+    window.scrollTo({ top: 0 });
 }
 
 // ── PARFUM-SUCHE ──────────────────────────────────────────────

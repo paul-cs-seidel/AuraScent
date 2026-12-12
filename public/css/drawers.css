@@ -83,7 +83,7 @@
 #cart-backdrop {
     position:                fixed;
     inset:                   0;
-    z-index:                 700;
+    z-index:                 750;
     background:              rgba(0,0,0,0.3);
     backdrop-filter:         blur(4px);
     -webkit-backdrop-filter: blur(4px);
@@ -199,6 +199,7 @@
     width:           100%;
     max-width:       1200px;
     height:          88%;
+    max-height:      calc(100% - var(--header-h));
     background:      var(--white);
     border-radius:   20px 20px 0 0;
     pointer-events:  auto;
@@ -255,10 +256,7 @@
         border-radius: 0;
         height:        100%;
     }
-    .info-inner .modal-bar {
-        border-radius:       0;
-        padding-top:         env(safe-area-inset-top, 0px);
-    }
+    .info-inner .modal-bar { border-radius: 0; }
     .info-body {
         padding:        1.5rem 1.5rem 3rem;
         padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));

@@ -23,7 +23,7 @@
 <!-- ── HEADER ─────────────────────────────────────────────────── -->
 <header id="main-header">
     <nav class="header-nav" aria-label="Hauptnavigation">
-        <a href="#" class="logo" aria-label="AuraScent – Startseite">
+        <a href="#" class="logo" onclick="event.preventDefault();zurStartseite()" aria-label="AuraScent – Startseite">
             <img src="assets/images/favicon.svg" alt="" class="logo-icon" aria-hidden="true">
             AuraScent
         </a>
@@ -281,7 +281,7 @@
 
 <!-- ── PRODUKT MODAL ────────────────────────────────────────────── -->
 <div id="pm-backdrop" class="pm-backdrop hidden" aria-hidden="true"></div>
-<div id="produkt-modal" class="produkt-modal hidden" role="dialog" aria-modal="true" aria-label="Produktdetails">
+<div id="produkt-modal" class="produkt-modal hidden" role="dialog" aria-label="Produktdetails">
     <div class="pm-inner" id="pm-inner">
         <div class="pm-scroll" id="pm-scroll">
             <div class="modal-bar" id="pm-drag-handle">
@@ -306,7 +306,7 @@
 </div>
 
 <!-- ── GRID OVERLAY ────────────────────────────────────────────── -->
-<div id="grid-overlay" class="hidden" onclick="if(event.target===this)closeGrid()" role="dialog" aria-modal="true" aria-label="Produktübersicht">
+<div id="grid-overlay" class="hidden" onclick="if(event.target===this)closeGrid()" role="dialog" aria-label="Produktübersicht">
     <div class="grid-overlay-inner" id="grid-overlay-inner">
         <div class="grid-overlay-scroll">
             <div class="modal-bar" id="grid-drag-handle">
@@ -368,7 +368,7 @@
     <div id="kategorien-container" class="kategorien-wrapper"></div>
 <!-- ── INFO-SEITE MODAL ──────────────────────────────────────────── -->
 <div id="info-backdrop" class="info-backdrop hidden" aria-hidden="true"></div>
-<div id="info-modal" class="info-modal hidden" role="dialog" aria-modal="true" aria-label="Information">
+<div id="info-modal" class="info-modal hidden" role="dialog" aria-label="Information">
     <div class="info-inner" id="info-inner">
         <div class="info-scroll" id="info-scroll">
             <div class="modal-bar" id="info-drag-handle">

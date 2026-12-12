@@ -4,7 +4,7 @@
     top:                     0;
     left:                    0;
     right:                   0;
-    z-index:                 500;
+    z-index:                 720;
     background:              rgba(255,255,255,0.82);
     backdrop-filter:         var(--backdrop-blur);
     -webkit-backdrop-filter: var(--backdrop-blur);
@@ -16,7 +16,7 @@
     max-width:   var(--max);
     margin:      0 auto;
     padding:     0 var(--pad);
-    height:      52px;
+    height:      var(--nav-h);
     display:     flex;
     align-items: center;
     gap:         2rem;
@@ -330,7 +330,7 @@
 .mobile-menu-backdrop {
     position:                fixed;
     inset:                   0;
-    z-index:                 699;
+    z-index:                 750;
     background:              rgba(0,0,0,0.3);
     backdrop-filter:         blur(4px);
     -webkit-backdrop-filter: blur(4px);
@@ -344,7 +344,7 @@
     bottom:          0;
     width:           300px;
     max-width:       85vw;
-    z-index:         700;
+    z-index:         800;
     background:      var(--white);
     display:         flex;
     flex-direction:  row;
@@ -424,7 +424,7 @@
 
 @media (max-width: 480px) {
     #main-header { backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px); padding-top: env(safe-area-inset-top, 0px); }
-    .header-nav  { height: 48px; gap: 0.5rem; padding: 0 0.75rem; }
+    .header-nav  { gap: 0.5rem; padding: 0 0.75rem; }
     .logo        { font-size: 0.88rem; }
     .nav-links-wrap { display: none; }
     .nav-fade       { display: none; }

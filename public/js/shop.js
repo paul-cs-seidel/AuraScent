@@ -458,6 +458,7 @@ function openGridWithKategorie(katName) {
 }
 
 function openGridAll() {
+    closeDetailSheets();
     gridFilter = { geschlecht: 'alle', duftfamilie: 'alle', sort: 'name' };
     document.getElementById('grid-overlay-title').textContent = 'Alle Parfüms';
 
@@ -478,10 +479,14 @@ function openGridAll() {
     });
 
     document.getElementById('grid-filter-bar').classList.remove('hidden');
-    document.getElementById('grid-overlay').classList.remove('hidden');
+    const overlay = document.getElementById('grid-overlay');
+    overlay.classList.remove('hidden');
+    overlay.style.transition = '';
+    overlay.style.background = '';
     showSheet('grid-overlay-inner', null);
 
     applyGridFilter();
+    document.querySelector('.grid-overlay-scroll').scrollTop = 0;
 }
 
 function setDropdownFilter(type, value) {

@@ -552,6 +552,7 @@
 .pm-inner {
     width:           100%;
     max-width:       1200px;
+    max-height:      calc(100% - var(--header-h));
     background:      var(--white);
     border-radius:   20px 20px 0 0;
     pointer-events:  auto;
@@ -810,10 +811,7 @@
         height:        100%;
         border-radius: 0;
     }
-    .produkt-modal .modal-bar {
-        border-radius:       0;
-        padding-top:         env(safe-area-inset-top, 0px);
-    }
+    .produkt-modal .modal-bar { border-radius: 0; }
 
     /* Two-column: image left, info right */
     .pm-hero {
