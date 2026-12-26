@@ -523,6 +523,3 @@ INSERT INTO artikel_varianten (id,konzentration_id,ml,preis,bestand) VALUES (304
 INSERT INTO artikel_varianten (id,konzentration_id,ml,preis,bestand) VALUES (305,118,'100ml',285,10);
 INSERT INTO artikel_varianten (id,konzentration_id,ml,preis,bestand) VALUES (306,119,'75ml',185,10);
 INSERT INTO artikel_varianten (id,konzentration_id,ml,preis,bestand) VALUES (307,119,'125ml',265,10);
-
--- Admin-User (Login: admin@shop.de / admin123 — Passwort direkt nach dem ersten Deploy ändern)
-INSERT INTO users (id,name,email,passwort,rolle,erstellt_am) VALUES (1,'Admin','admin@shop.de','$2b$12$Wwoaw9TF.q.bqKEVTT0e5.FkwqhyATE1rLGQ9N7kB5G8ZLrPh/qUC','admin','2026-07-21');

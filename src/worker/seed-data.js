@@ -4152,13 +4152,3 @@ export const artikelVarianten = [
         "bestand": 10
     }
 ];
-
-// Admin-User: Passwort-Hash bereits mit bcryptjs (12 Runden) erzeugt (Klartext: admin123, siehe README "Admin-Zugang")
-export const adminUser = {
-    "id": 1,
-    "name": "Admin",
-    "email": "admin@shop.de",
-    "passwort": "$2b$12$Wwoaw9TF.q.bqKEVTT0e5.FkwqhyATE1rLGQ9N7kB5G8ZLrPh/qUC",
-    "rolle": "admin",
-    "erstellt_am": "2026-07-21"
-};

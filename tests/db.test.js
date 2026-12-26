@@ -71,4 +71,9 @@ describe('D1 schema (nach Migration)', () => {
         expect(kat.c).toBe(10);
         expect(art.c).toBe(80);
     });
+
+    it('seed creates no user accounts', async () => {
+        const users = await env.DB.prepare('SELECT COUNT(*) as c FROM users').first();
+        expect(users.c).toBe(0);
+    });
 });
